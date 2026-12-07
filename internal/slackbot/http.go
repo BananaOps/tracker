@@ -380,7 +380,7 @@ func (b *Bot) clearReactions(ctx context.Context, item slack.ItemRef, keep strin
 		slog.Warn("slack: cannot read the reactions, is the reactions:read scope missing?", "error", err)
 	} else {
 		candidates = nil
-		for _, reaction := range current {
+		for _, reaction := range current.Reactions {
 			if slices.Contains(botReactions, reaction.Name) {
 				candidates = append(candidates, reaction.Name)
 			}

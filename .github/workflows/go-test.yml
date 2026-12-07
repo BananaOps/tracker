@@ -46,6 +46,23 @@ jobs:
       with:
         args: -exclude=G103,G115 -exclude-generated ./...
 
+  vulnerabilities:
+    name: Go vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Check out code into the Go module directory
+      uses: actions/checkout@v7
+
+    - name: Set up Go 1.x
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+        check-latest: true
+
+    - name: govulncheck
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
   test:
     name: Go test
     runs-on: ubuntu-latest
