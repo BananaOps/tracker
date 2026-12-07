@@ -1,12 +1,6 @@
-import type { MouseEvent, ReactNode } from 'react'
-import { useTheme } from '../contexts/theme'
-
-export interface ChipVisual {
-  bg: string
-  text: string
-  border: string
-  darkBorder?: string
-}
+import type { ReactNode } from 'react'
+import type { ChipVisual } from '../lib/badgeVisuals'
+import { cn } from '../lib/utils'
 
 export interface ChipOption<T extends string> {
   value: T
@@ -22,65 +16,24 @@ interface ChipSelectProps<T extends string> {
   ariaLabel?: string
 }
 
-/**
- * A badge-style single-select. Renders each option as a clickable chip using
- * the same visual language as the StatusBadge / EnvBadge components, so picking
- * a value is a single click and the selection reads like the badges shown
- * everywhere else in the app.
- */
+/** Single choice among stamps: the selected one is inked like the stamps of the lists. */
 export default function ChipSelect<T extends string>({ options, value, onChange, ariaLabel }: ChipSelectProps<T>) {
-  const { effectiveTheme } = useTheme()
-  const isDark = effectiveTheme === 'dark'
-  const baseBorder = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgb(var(--hud-outline-var) / 0.6)'
-  const baseText = isDark ? 'rgb(var(--hud-on-surface-var))' : 'rgb(var(--hud-on-surface-var))'
-  const baseBg = isDark ? 'rgb(var(--hud-surface-low))' : 'rgb(var(--hud-surface-low))'
-
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={ariaLabel}>
-      {options.map((opt) => {
-        const selected = opt.value === value
-        const selectedBorder = isDark ? (opt.visual.darkBorder ?? opt.visual.border) : opt.visual.border
-
-        const handleEnter = (e: MouseEvent<HTMLButtonElement>) => {
-          if (selected) return
-          e.currentTarget.style.background = opt.visual.bg
-          e.currentTarget.style.color = opt.visual.text
-          e.currentTarget.style.borderColor = selectedBorder
-        }
-        const handleLeave = (e: MouseEvent<HTMLButtonElement>) => {
-          if (selected) return
-          e.currentTarget.style.background = baseBg
-          e.currentTarget.style.color = baseText
-          e.currentTarget.style.borderColor = baseBorder
-        }
-
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ariaLabel}>
+      {options.map((option) => {
+        const selected = option.value === value
         return (
           <button
-            key={opt.value}
+            key={option.value}
             type="button"
             role="radio"
             aria-checked={selected}
-            onClick={() => onChange(opt.value)}
-            onMouseEnter={handleEnter}
-            onMouseLeave={handleLeave}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide border transition-all duration-150 hover:-translate-y-px active:scale-95"
-            style={
-              selected
-                ? {
-                    background: opt.visual.bg,
-                    color: opt.visual.text,
-                    borderColor: selectedBorder,
-                    boxShadow: `0 0 0 1.5px ${selectedBorder}, 0 2px 10px rgb(0 0 0 / ${isDark ? '0.18' : '0.07'})`,
-                  }
-                : {
-                    background: baseBg,
-                    color: baseText,
-                    borderColor: baseBorder,
-                  }
-            }
+            onClick={() => onChange(option.value)}
+            className={cn('inline-flex h-control-sm cursor-pointer items-center gap-1.5 border border-rule-strong px-2.5 text-stamp transition-colors', selected ? '' : 'bg-field font-normal text-ink-2 hover:border-ink-2 hover:text-ink')}
+            style={selected ? { background: option.visual.bg, color: option.visual.text, borderColor: option.visual.border, boxShadow: `inset 0 0 0 1px ${option.visual.border}` } : undefined}
           >
-            {opt.icon}
-            {opt.label}
+            {option.icon}
+            {option.label}
           </button>
         )
       })}

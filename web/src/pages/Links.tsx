@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Link as LinkIcon, RefreshCw, AlertTriangle, Plus, Pencil, Trash2 } from 'lucide-react'
 import { load as yamlLoad } from 'js-yaml'
+import { PageBody } from '@/components/ui/panel'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getLinksConfig, getHomerUrl, type LinkGroup, type LinkItem } from '../config'
@@ -153,28 +154,24 @@ export default function Links() {
   }
 
   return (
-    <div className="p-6 space-y-5">
+    <PageBody>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center space-x-3">
-            <LinkIcon className="w-8 h-8" />
-            <span>Links</span>
-          </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-ink-2">
             Quick access to all your tools and resources
             {homerUrl && (
-              <span className="ml-2 text-xs text-indigo-500 dark:text-indigo-400">· synced from Homer</span>
+              <span className="ml-2 text-xs text-status-run">· synced from Homer</span>
             )}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <input
             type="text"
-            placeholder="Filter… (Ctrl+K)"
+            placeholder="Filter links" aria-label="Filter links"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-52 text-sm pl-3 pr-3 py-1.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+            className="input h-control-sm w-52"
           />
           {homerUrl && (
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={homerLoading} className="gap-2">
@@ -191,10 +188,10 @@ export default function Links() {
 
       {/* Homer error banner */}
       {homerError && (
-        <Card className="border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20">
+        <Card className="border-status-warn bg-status-warn-wash">
           <CardContent className="p-4 flex items-center space-x-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 shrink-0" />
-            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+            <AlertTriangle className="w-5 h-5 text-status-warn shrink-0" />
+            <p className="text-sm text-status-warn">
               Could not load Homer dashboard links. Showing local links only.
             </p>
           </CardContent>
@@ -206,9 +203,9 @@ export default function Links() {
         <div className="columns-1 sm:columns-2 lg:columns-4 gap-4">
           {Array.from({ length: 4 }).map((_, col) => (
             <div key={col} className="break-inside-avoid-column mb-4 space-y-1.5">
-              <div className="h-4 w-20 bg-gray-200 dark:bg-gray-700 rounded-sm animate-pulse mb-3" />
+              <div className="h-4 w-20 bg-raised rounded-sm animate-pulse mb-3" />
               {Array.from({ length: 5 }).map((_, row) => (
-                <div key={row} className="h-11 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
+                <div key={row} className="h-11 bg-raised rounded-lg animate-pulse" />
               ))}
             </div>
           ))}
@@ -217,15 +214,15 @@ export default function Links() {
 
       {/* Empty state */}
       {!isLoading && filtered.length === 0 && (
-        <div className="text-center py-16 text-gray-500 dark:text-gray-400">
+        <div className="text-center py-16 text-ink-2">
           <LinkIcon className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p className="text-sm font-medium">No links found</p>
           <p className="text-xs mt-2">
-            <button onClick={openAdd} className="text-indigo-500 hover:underline">
+            <button onClick={openAdd} className="text-status-run hover:underline">
               Add your first link
             </button>
             {' '}or{' '}
-            <a href="https://github.com/BananaOps/tracker/blob/main/docs/LINKS.md" target="_blank" rel="noopener noreferrer" className="text-indigo-500 hover:underline">
+            <a href="https://github.com/BananaOps/tracker/blob/main/docs/LINKS.md" target="_blank" rel="noopener noreferrer" className="text-status-run hover:underline">
               configure Homer integration
             </a>
           </p>
@@ -254,7 +251,7 @@ export default function Links() {
         initial={editTarget}
         existingGroups={existingGroups}
       />
-    </div>
+    </PageBody>
   )
 }
 
@@ -271,10 +268,10 @@ function GroupColumn({ group, storedLinks, onEdit, onDelete }: GroupColumnProps)
   return (
     <div className="break-inside-avoid-column mb-5">
       <div className="flex items-center gap-2 mb-2 px-1">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+        <span className="text-label text-muted">
           {group.name}
         </span>
-        <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700" />
+        <div className="flex-1 h-px bg-raised" />
       </div>
       <div className="space-y-1">
         {group.items.map((item, idx) => {
@@ -305,14 +302,14 @@ interface LinkRowProps {
 }
 
 function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
-  const iconColor = item.color || '#6366f1'
+  const iconColor = item.color || 'var(--action)'
   const hostname = (() => {
     try { return new URL(item.url).hostname } catch { return '' }
   })()
   const faviconUrl = hostname ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=32` : null
 
   return (
-    <div className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+    <div className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-raised transition-colors">
       {/* Icon */}
       <a
         href={item.url}
@@ -326,8 +323,8 @@ function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
           <img src={item.logo} alt="" className="w-8 h-8 object-contain rounded-lg" />
         ) : item.icon ? (
           <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm"
-            style={{ backgroundColor: iconColor }}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-sm text-on-action"
+            style={{ backgroundColor: iconColor, ...(item.color ? { color: 'white' } : {}) }}
           >
             <i className={item.icon} aria-hidden="true" />
           </div>
@@ -343,17 +340,17 @@ function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
             }}
           />
         ) : (
-          <ExternalLink className="w-4 h-4 text-white" />
+          <ExternalLink className="w-4 h-4 text-on-action" />
         )}
       </a>
 
       {/* Text */}
       <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
+        <p className="text-sm font-medium text-ink truncate group-hover:text-status-run transition-colors leading-tight">
           {item.name}
         </p>
         {item.description && (
-          <p className="text-xs text-gray-400 dark:text-gray-500 truncate leading-tight mt-0.5">
+          <p className="text-xs text-muted truncate leading-tight mt-0.5">
             {item.description}
           </p>
         )}
@@ -364,30 +361,30 @@ function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
         {item._fromHomer && (
           <span
             title="From Homer dashboard"
-            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-500 dark:text-orange-400 opacity-50 group-hover:opacity-100 transition-opacity select-none"
+            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-xs bg-status-warn-wash text-status-warn opacity-50 group-hover:opacity-100 transition-opacity select-none"
           >
             homer
           </span>
         )}
         {stored ? (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
             <button
               onClick={() => onEdit(stored)}
-              className="p-1 rounded-sm text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              className="p-1 rounded-sm text-muted hover:text-status-run hover:bg-raised transition-colors"
               title="Edit"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onDelete(stored.id!)}
-              className="p-1 rounded-sm text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              className="p-1 rounded-sm text-muted hover:text-status-fail hover:bg-raised transition-colors"
               title="Delete"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : !item._fromHomer && (
-          <ExternalLink className="w-3 h-3 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <ExternalLink className="w-3 h-3 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
         )}
       </div>
     </div>

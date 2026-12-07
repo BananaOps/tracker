@@ -95,9 +95,9 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
       const errorMessage = apiErrorMessage(err, 'Error creating lock')
       let displayMessage = errorMessage
       if (errorMessage.includes('already locked') || errorMessage.includes('is already locked')) {
-        displayMessage = `🔒 Service ${formData.service} is already locked in ${formData.environment}. Please check the Locks page.`
+        displayMessage = `Service ${formData.service} is already locked in ${formData.environment}. Please check the Locks page.`
       } else if (errorMessage.toLowerCase().includes('internal error')) {
-        displayMessage = `🔒 Cannot create lock: Service ${formData.service} may already be locked. Please check the Locks page.`
+        displayMessage = `Cannot create lock: Service ${formData.service} may already be locked. Please check the Locks page.`
       }
       setError(displayMessage)
       console.error(err)
@@ -106,42 +106,27 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
     }
   }
 
-  const ha = (v: string, a: number) => `rgb(var(--hud-${v}) / ${a})`
-  const hud = {
-    bg: 'rgb(var(--hud-bg))',
-    surface: 'rgb(var(--hud-surface))',
-    surfaceLow: 'rgb(var(--hud-surface-low))',
-    surfaceHigh: 'rgb(var(--hud-surface-high))',
-    surfaceHighest: 'rgb(var(--hud-surface-highest))',
-    primary: 'rgb(var(--hud-primary))',
-    tertiary: 'rgb(var(--hud-tertiary))',
-    error: 'rgb(var(--hud-error))',
-    success: 'rgb(var(--hud-success))',
-    onSurface: 'rgb(var(--hud-on-surface))',
-    onSurfaceVar: 'rgb(var(--hud-on-surface-var))',
-  }
 
-  const inputCls = "w-full border-0 border-b-2 border-transparent px-4 py-3 rounded-t-lg transition-all text-sm focus:outline-hidden"
-  const inputStyle = { background: 'rgb(var(--hud-surface-low))', color: hud.onSurface }
-  const labelCls = "block text-[10px] uppercase tracking-widest font-bold mb-2"
+  const inputCls = 'input h-auto min-h-control-md py-2'
+  const labelCls = 'mb-1.5 block text-label'
 
   const SectionHeader = ({ icon, title, color }: { icon: ReactNode; title: string; color?: string }) => (
-    <div className="flex items-center gap-3 mb-8">
-      <span style={{ color: color || hud.primary }}>{icon}</span>
-      <h3 className="text-xl font-bold">{title}</h3>
+    <div className="flex items-center gap-2.5 mb-4">
+      <span style={{ color: color || 'var(--ink)' }}>{icon}</span>
+      <h3 className="text-display-sm">{title}</h3>
     </div>
   )
 
-  const gridWrap = asPanel ? 'space-y-6' : 'grid grid-cols-1 md:grid-cols-12 gap-8'
-  const leftCol = asPanel ? 'space-y-6' : 'md:col-span-8 space-y-8'
-  const rightCol = asPanel ? 'space-y-6' : 'md:col-span-4 space-y-8'
+  const gridWrap = asPanel ? 'space-y-4' : 'grid grid-cols-1 md:grid-cols-12 gap-4'
+  const leftCol = asPanel ? 'space-y-4' : 'md:col-span-8 space-y-4'
+  const rightCol = asPanel ? 'space-y-4' : 'md:col-span-4 space-y-4'
 
   // Badge-style option sets
   const envOptions: ChipOption<string>[] = environments.map((env) => ({
     value: env, label: getEnvironmentLabel(env) ?? env, visual: getEnvVisual(env),
   }))
 
-  const neutralVisual = { bg: '#EFF4FF', text: '#1B3575', border: '#C2D0EF' }
+  const neutralVisual = { bg: 'var(--status-run-wash)', text: 'var(--status-run)', border: 'var(--rule-strong)' }
   const resourceOptions: ChipOption<string>[] = resources.map((res) => ({
     value: res, label: res.charAt(0).toUpperCase() + res.slice(1), visual: neutralVisual,
   }))
@@ -152,13 +137,13 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
       {/* ── Left Column ── */}
       <div className={leftCol}>
 
-              <section className="p-8 rounded-xl" style={{ background: hud.surface }}>
+              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <SectionHeader icon={<Lock className="w-5 h-5" />} title="Lock Configuration" />
                 <div className="space-y-6">
 
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>
-                      Service <span style={{ color: hud.error }}>*</span>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
+                      Service <span style={{ color: 'var(--status-fail)' }}>*</span>
                     </label>
                     <ServiceAutocomplete
                       id="service"
@@ -170,7 +155,7 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
                       placeholder="Type to search or select a service"
                     />
                     {services.length === 0 && !loadingServices && (
-                      <p className="text-xs mt-1" style={{ color: hud.tertiary }}>
+                      <p className="text-xs mt-1" style={{ color: 'var(--ink-2)' }}>
                         No services found in catalog. You can enter the name manually.
                       </p>
                     )}
@@ -178,8 +163,8 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>
-                        Locked By <span style={{ color: hud.error }}>*</span>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
+                        Locked By <span style={{ color: 'var(--status-fail)' }}>*</span>
                       </label>
                       <input
                         type="text"
@@ -188,13 +173,12 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
                         onChange={(e) => setFormData({ ...formData, who: e.target.value })}
                         placeholder="e.g., john.doe, team-platform"
                         className={inputCls}
-                        style={inputStyle}
                       />
                     </div>
 
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>
-                        Environment <span style={{ color: hud.error }}>*</span>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
+                        Environment <span style={{ color: 'var(--status-fail)' }}>*</span>
                       </label>
                       <ChipSelect ariaLabel="Environment" options={envOptions}
                         value={formData.environment}
@@ -202,21 +186,20 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
                     </div>
 
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Resource</label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Resource</label>
                       <ChipSelect ariaLabel="Resource" options={resourceOptions}
                         value={formData.resource}
                         onChange={(resource) => setFormData({ ...formData, resource })} />
                     </div>
 
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Event ID</label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Event ID</label>
                       <input
                         type="text"
                         value={formData.event_id}
                         onChange={(e) => setFormData({ ...formData, event_id: e.target.value })}
                         placeholder="e.g., 123e4567-e89b-12d3..."
                         className={inputCls}
-                        style={inputStyle}
                       />
                     </div>
                   </div>
@@ -226,21 +209,18 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
 
             {/* ── Right Column ── */}
             <div className={rightCol}>
-              <section className="p-8 rounded-xl overflow-hidden relative" style={{ background: hud.surfaceHigh, borderLeft: `4px solid ${hud.error}` }}>
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Lock className="w-20 h-20" />
-                </div>
+              <section className="p-5 rounded-xl overflow-hidden relative" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <div className="flex flex-col items-center text-center py-2">
-                  <Lock className="w-10 h-10 mb-4" style={{ color: formData.service ? hud.error : hud.onSurfaceVar }} />
+                  <Lock className="w-10 h-10 mb-4" style={{ color: formData.service ? 'var(--status-fail)' : 'var(--ink-2)' }} />
                   <h4 className="font-bold mb-3">What is a lock?</h4>
-                  <p className="text-xs leading-relaxed" style={{ color: hud.onSurfaceVar }}>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
                     A lock prevents concurrent deployments or operations on a service. Only one team member can deploy or modify a locked service at a time.
                   </p>
                   {formData.service && formData.environment && (
-                    <div className="mt-6 w-full p-3 rounded-lg text-left" style={{ background: ha('error', 0.1), border: `1px solid ${ha('error', 0.2)}` }}>
-                      <p className="text-xs font-bold mb-1" style={{ color: hud.error }}>Will lock</p>
+                    <div className="mt-6 w-full p-3 rounded-lg text-left" style={{ background: 'var(--status-fail-wash)', border: '1px solid var(--status-fail)' }}>
+                      <p className="text-xs font-bold mb-1" style={{ color: 'var(--status-fail)' }}>Will lock</p>
                       <p className="text-sm font-bold">{formData.service}</p>
-                      <p className="text-xs mt-0.5" style={{ color: hud.onSurfaceVar }}>{getEnvironmentLabel(formData.environment)}</p>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--ink-2)' }}>{getEnvironmentLabel(formData.environment)}</p>
                     </div>
                   )}
                 </div>
@@ -255,7 +235,6 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
         icon={<Lock className="w-5 h-5" />}
         title="New Lock"
         subtitle="Prevent concurrent deployments or operations"
-        accent={hud.error}
         onClose={() => onClose?.()}
         onSubmit={handleSubmit}
         submitLabel={loading ? 'Creating...' : 'Create Lock'}
@@ -269,52 +248,46 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
   }
 
   return (
-    <div className="min-h-full overflow-auto" style={{ background: hud.bg, color: hud.onSurface }}>
-      <div className="max-w-5xl mx-auto p-8">
+    <div className="" style={{ background: 'transparent', color: 'var(--ink)' }}>
+      <div className="max-w-5xl p-4 lg:px-space-7">
 
         {/* Header */}
-        <div className="mb-12">
-          <h2 className="text-4xl font-bold tracking-tight mb-2">
+        <div className="mb-5">
+          <h1 className="text-display-lg mb-1">
             New Lock
-          </h2>
-          <p className="max-w-2xl leading-relaxed" style={{ color: hud.onSurfaceVar }}>
+          </h1>
+          <p className="max-w-2xl leading-relaxed" style={{ color: 'var(--ink-2)' }}>
             Lock a service to prevent concurrent deployments or operations.
           </p>
         </div>
 
         {error && (
           <div className="flex items-start gap-3 p-4 rounded-xl mb-8"
-            style={{ background: ha('error', 0.1), border: `1px solid ${ha('error', 0.2)}` }}>
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: hud.error }} />
-            <p className="text-sm font-medium" style={{ color: hud.error }}>{error}</p>
+            style={{ background: 'var(--status-fail-wash)', border: '1px solid var(--status-fail)' }}>
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--status-fail)' }} />
+            <p className="text-sm font-medium" style={{ color: 'var(--status-fail)' }}>{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {body}
 
           {/* Form Actions */}
-          <div className="flex items-center justify-between pt-4" style={{ borderTop: `1px solid ${ha('outline-var', 0.15)}` }}>
+          <div className="flex items-center justify-between pt-4" style={{ borderTop: '1px solid var(--rule)' }}>
             <button
               type="button"
               onClick={() => navigate('/locks')}
-              className="px-8 py-3 font-bold transition-colors hover:opacity-80"
-              style={{ color: hud.onSurfaceVar }}
+              className="btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center gap-2 px-10 py-3 rounded-xl font-bold shadow-lg transition-all hover:opacity-90 hover:scale-[1.02] active:scale-95 disabled:opacity-50"
-              style={{
-                background: `linear-gradient(135deg, ${hud.primary}, ${ha('primary-dim', 1)})`,
-                color: 'var(--on-ink)',
-                boxShadow: `0 4px 20px ${ha('primary', 0.25)}`,
-              }}
+              className="btn-primary"
             >
               {loading
-                ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Creating...</>
+                ? <><div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" /> Creating...</>
                 : <><Plus className="w-4 h-4" /> Create Lock</>
               }
             </button>
@@ -322,9 +295,6 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
         </form>
       </div>
 
-      {/* Decorative Background Glows */}
-      <div className="fixed top-0 right-0 -z-10 w-[600px] h-[600px] rounded-full blur-[120px] pointer-events-none" style={{ background: ha('primary', 0.05) }} />
-      <div className="fixed bottom-0 left-64 -z-10 w-[400px] h-[400px] rounded-full blur-[100px] pointer-events-none" style={{ background: ha('error', 0.04) }} />
     </div>
   )
 }

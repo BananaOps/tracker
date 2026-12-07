@@ -1,498 +1,107 @@
-import { useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-
+import { format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Meter } from '../components/charts'
+import { EventTable, EventTableHead } from '../components/event/EventRows'
+import { FilterBar } from '../components/event/FilterBar'
+import { EmptyState, Loading, MetricTile, PageBody, Panel } from '../components/ui/panel'
+import { useEventFilters } from '../hooks/useEventFilters'
+import { useNow } from '../hooks/useNow'
 import { eventsApi } from '../lib/api'
+import { eventStart } from '../lib/events'
 import { EventType } from '../types/api'
-import type { Event } from '../types/api'
-import { TrendingUp, Clock, Search, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { startOfMonth, endOfMonth } from 'date-fns'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faRobot } from '@fortawesome/free-solid-svg-icons'
-import EventDetailsModal from '../components/EventDetailsModal'
-import { getStatusLabel } from '../lib/eventUtils'
-import { StatusBadge, EnvBadge } from '../components/Badges'
+import { cn } from '../lib/utils'
 
-// ─── Design Tokens ────────────────────────────────────────────────────────────
-const V = {
-  bg:             '--hud-bg',
-  surfaceLow:     '--hud-surface-low',
-  surface:        '--hud-surface',
-  surfaceHigh:    '--hud-surface-high',
-  surfaceHighest: '--hud-surface-highest',
-  primary:        '--hud-primary',
-  tertiary:       '--hud-tertiary',
-  onSurface:      '--hud-on-surface',
-  onSurfaceVar:   '--hud-on-surface-var',
-  outline:        '--hud-outline',
-  outlineVar:     '--hud-outline-var',
-  success:        '--hud-success',
-  error:          '--hud-error',
-}
-const T = Object.fromEntries(Object.entries(V).map(([k, v]) => [k, `rgb(var(${v}))`])) as Record<keyof typeof V, string>
-const a = (key: keyof typeof V, opacity: number) => `rgb(var(${V[key]}) / ${opacity})`
+const PAGE_SIZE = 20
+const MONTHS = 6
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function OwnerAvatar({ name }: { name?: string }) {
-  if (!name) return <span style={{ color: T.onSurfaceVar }}>—</span>
-  const initials = name.split(/[\s._-]/).map(p => p[0]?.toUpperCase() || '').join('').slice(0, 2) || '??'
-  return (
-    <div className="flex items-center gap-2">
-      <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
-        style={{ background: a('primary', 0.2), color: T.primary }}>
-        {initials}
-      </div>
-      <span className="text-xs truncate max-w-[80px]" style={{ color: T.onSurface }} title={name}>{name}</span>
-    </div>
-  )
-}
-
-const PAGE_SIZE = 10
-
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function RpaUsage() {
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const now = useNow(3_600_000)
   const [page, setPage] = useState(0)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['events', 'rpa_usage'],
     queryFn: () => eventsApi.search({ type: EventType.RPA_USAGE }),
+    refetchInterval: 60_000,
   })
 
-  const rpaOperations: Event[] = useMemo(() => data?.events ?? [], [data])
+  const operations = useMemo(() => [...(data?.events ?? [])].sort((a, b) => (eventStart(b)?.getTime() ?? 0) - (eventStart(a)?.getTime() ?? 0)), [data])
+  const state = useEventFilters(operations)
 
-  // ── Computed stats ────────────────────────────────────────────────────────
-  const thisMonthOps = useMemo(() => {
-    const monthStart = startOfMonth(new Date())
-    const monthEnd = endOfMonth(new Date())
-    return rpaOperations.filter(op => {
-      if (!op.metadata?.createdAt) return false
-      const d = new Date(op.metadata.createdAt)
-      return d >= monthStart && d <= monthEnd
-    })
-  }, [rpaOperations])
-
-  const byService = useMemo(() =>
-    rpaOperations.reduce((acc, op) => {
-      const s = op.attributes.service
-      acc[s] = acc[s] || []
-      acc[s].push(op)
-      return acc
-    }, {} as Record<string, Event[]>),
-    [rpaOperations]
-  )
-
-  const maxServiceOps = useMemo(() =>
-    Math.max(1, ...Object.values(byService).map(ops => ops.length)),
-    [byService]
-  )
-
-  // Mini sparkline: last 5 months op counts
-  const sparkline = useMemo(() => {
-    const now = new Date()
-    return Array.from({ length: 5 }, (_, i) => {
-      const month = new Date(now.getFullYear(), now.getMonth() - (4 - i), 1)
-      const end = endOfMonth(month)
-      return rpaOperations.filter(op => {
-        if (!op.metadata?.createdAt) return false
-        const d = new Date(op.metadata.createdAt)
-        return d >= month && d <= end
-      }).length
-    })
-  }, [rpaOperations])
-  const sparkMax = Math.max(1, ...sparkline)
-
-  // All statuses present in ops
-  const uniqueStatuses = useMemo(() =>
-    [...new Set(rpaOperations.map(op => String(op.attributes.status || '').toLowerCase()))].filter(Boolean),
-    [rpaOperations]
-  )
-
-  // Filtered + paginated
-  const filteredOps = useMemo(() => {
-    let list = [...rpaOperations].sort((a, b) => {
-      const da = a.metadata?.createdAt ? new Date(a.metadata.createdAt).getTime() : 0
-      const db = b.metadata?.createdAt ? new Date(b.metadata.createdAt).getTime() : 0
-      return db - da
-    })
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(op =>
-        op.title.toLowerCase().includes(q) ||
-        op.attributes.service?.toLowerCase().includes(q) ||
-        op.attributes.source?.toLowerCase().includes(q)
-      )
+  const { services, months } = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const operation of operations) counts.set(operation.attributes.service, (counts.get(operation.attributes.service) ?? 0) + 1)
+    return {
+      services: [...counts].sort((a, b) => b[1] - a[1]),
+      months: Array.from({ length: MONTHS }, (_, i) => {
+        const month = startOfMonth(subMonths(now, MONTHS - 1 - i))
+        return { month, count: operations.filter((operation) => { const start = eventStart(operation); return !!start && isSameMonth(start, month) }).length }
+      }),
     }
-    if (statusFilter !== 'all') {
-      list = list.filter(op => String(op.attributes.status || '').toLowerCase() === statusFilter)
-    }
-    return list
-  }, [rpaOperations, search, statusFilter])
+  }, [operations, now])
 
-  const totalPages = Math.max(1, Math.ceil(filteredOps.length / PAGE_SIZE))
-  const pageOps = filteredOps.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  if (isLoading) return <Loading label="Loading RPA usage" />
 
-  const hasFilters = search || statusFilter !== 'all'
-  const clearFilters = () => { setSearch(''); setStatusFilter('all'); setPage(0) }
-
-  const getTimeSince = (ts?: string): string => {
-    if (!ts) return '-'
-    const diffMs = Date.now() - new Date(ts).getTime()
-    const mins = Math.floor(diffMs / 60000)
-    if (mins < 1) return '< 1m'
-    if (mins < 60) return `${mins}m ago`
-    const hours = Math.floor(mins / 60)
-    if (hours < 24) return `${hours}h ago`
-    return `${Math.floor(hours / 24)}d ago`
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen" style={{ background: T.bg }}>
-        <div className="text-center">
-          <div className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin mx-auto mb-4"
-            style={{ borderColor: T.primary, borderTopColor: 'transparent' }} />
-          <p className="text-sm font-mono" style={{ color: T.onSurfaceVar }}>Loading RPA data…</p>
-        </div>
-      </div>
-    )
-  }
+  const pages = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const shown = state.filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
+  const maxMonth = Math.max(1, ...months.map((m) => m.count))
+  const pager = 'btn-secondary h-control-sm w-control-sm px-0'
 
   return (
-    <div className="min-h-full overflow-auto" style={{ background: T.bg, color: T.onSurface }}>
-      <div className="p-10 space-y-10">
-
-        {/* ── Header ── */}
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-4xl font-black tracking-tight">RPA Usage</h1>
-            <p className="text-sm mt-2 max-w-xl font-light leading-relaxed" style={{ color: T.onSurfaceVar }}>
-              Real-time monitoring of automated processes. Granular analysis of RPA flows, performance metrics and critical transaction monitoring.
-            </p>
-          </div>
-
-        </div>
-
-        {/* ── KPI Cards ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Total Operations */}
-          <div className="p-6 rounded-xl relative overflow-hidden" style={{ background: T.surface, border: `1px solid ${a('outlineVar', 0.5)}` }}>
-            <div className="flex justify-between items-start mb-4">
-              <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: T.onSurfaceVar }}>Total RPA Operations</p>
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center border" style={{ background: '#EFF4FF', color: '#1B3575', borderColor: '#C2D0EF' }}>
-                <FontAwesomeIcon icon={faRobot} className="w-5 h-5" />
-              </div>
-            </div>
-            <p className="text-4xl font-bold tracking-tight" style={{ color: T.onSurface }}>
-              {rpaOperations.length.toLocaleString()}
-            </p>
-            <div className="mt-5 flex items-center gap-2 text-xs" style={{ color: T.onSurfaceVar }}>
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>{thisMonthOps.length} this month</span>
-            </div>
-          </div>
-
-          {/* This Month + sparkline */}
-          <div className="p-6 rounded-xl relative overflow-hidden" style={{ background: T.surface, border: `1px solid ${a('outlineVar', 0.5)}` }}>
-            <div className="flex justify-between items-start mb-4">
-              <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: T.onSurfaceVar }}>This Month</p>
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center border" style={{ background: '#F3EEFF', color: '#5B21B6', borderColor: '#DDCFFA' }}>
-                <TrendingUp className="w-5 h-5" />
-              </div>
-            </div>
-            <p className="text-4xl font-bold tracking-tight" style={{ color: T.onSurface }}>
-              {thisMonthOps.length.toLocaleString()}
-            </p>
-            {/* Mini sparkline */}
-            <div className="mt-5 h-10 flex items-end gap-1">
-              {sparkline.map((v, i) => {
-                const pct = Math.max(8, (v / sparkMax) * 100)
-                const isCurrent = i === 4
-                return (
-                  <div key={i} className="flex-1 rounded-t-sm" style={{
-                    height: `${pct}%`,
-                    background: isCurrent ? '#5B21B6' : '#DDCFFA',
-                  }} />
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Active Services */}
-          <div className="p-6 rounded-xl relative overflow-hidden" style={{ background: T.surface, border: `1px solid ${a('outlineVar', 0.5)}` }}>
-            <div className="flex justify-between items-start mb-4">
-              <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: T.onSurfaceVar }}>Active RPA Services</p>
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center border" style={{ background: '#ECFDF3', color: '#166534', borderColor: '#BBF7D0' }}>
-                <Clock className="w-5 h-5" />
-              </div>
-            </div>
-            <p className="text-4xl font-bold tracking-tight" style={{ color: T.onSurface }}>
-              {Object.keys(byService).length.toLocaleString()}
-            </p>
-            <p className="mt-5 text-xs" style={{ color: T.onSurfaceVar }}>
-              distinct services
-            </p>
-          </div>
-        </div>
-
-        {/* ── Usage by Service ── */}
-        <div>
-          <div className="p-8 rounded-2xl" style={{ background: T.surface, border: `1px solid ${a('outlineVar', 0.5)}` }}>
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-xl font-bold flex items-center gap-3">
-                <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: T.tertiary }} />
-                Usage by Service
-              </h3>
-            </div>
-
-            {Object.keys(byService).length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <FontAwesomeIcon icon={faRobot} className="w-8 h-8 mb-3" style={{ color: T.onSurfaceVar }} />
-                <p className="text-sm" style={{ color: T.onSurfaceVar }}>No RPA operations recorded yet</p>
-              </div>
-            ) : (
-              <div className="space-y-7">
-                {Object.entries(byService)
-                  .sort((a, b) => b[1].length - a[1].length)
-                  .map(([service, ops]) => {
-                    const pct = Math.round((ops.length / maxServiceOps) * 100)
-                    return (
-                      <div key={service}>
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg border" style={{ background: '#EFF4FF', borderColor: '#C2D0EF' }}>
-                              <FontAwesomeIcon icon={faRobot} className="w-4 h-4" style={{ color: '#1B3575' }} />
-                            </div>
-                            <div>
-                              <p className="text-sm font-bold font-mono" style={{ color: T.onSurface }}>{service}</p>
-                              <p className="text-[10px] uppercase tracking-tighter" style={{ color: T.onSurfaceVar }}>RPA Service</p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-lg font-medium font-mono" style={{ color: T.onSurface }}>{((ops.length / rpaOperations.length) * 100).toFixed(1)}%</span>
-                            <p className="text-[10px]" style={{ color: T.onSurfaceVar }}>{ops.length} ops</p>
-                          </div>
-                        </div>
-                        <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: a('outlineVar', 0.15) }}>
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${pct}%`,
-                              background: T.primary,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-              </div>
-            )}
-          </div>
-
-        </div>
-
-        {/* ── Recent Executions Table ── */}
-        <div className="rounded-2xl overflow-hidden" style={{ background: T.surface, border: `1px solid ${a('outlineVar', 0.5)}` }}>
-
-          {/* Table header + filters */}
-          <div className="px-8 py-6" style={{ borderBottom: `1px solid ${a('outlineVar', 0.08)}` }}>
-            <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-              <div>
-                <h3 className="text-xl font-bold">Recent Executions</h3>
-                <p className="text-xs mt-0.5" style={{ color: T.onSurfaceVar }}>
-                  Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filteredOps.length)} of {filteredOps.length} operations
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Search */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: T.onSurfaceVar }} />
-                  <input
-                    type="text"
-                    placeholder="Search…"
-                    value={search}
-                    onChange={e => { setSearch(e.target.value); setPage(0) }}
-                    className="pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-hidden w-48"
-                    style={{ background: a('outlineVar', 0.07), color: T.onSurface, border: `1px solid ${a('outlineVar', 0.15)}` }}
-                  />
-                </div>
-                {/* Clear */}
-                <button
-                  onClick={clearFilters}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all"
-                  style={{
-                    color: T.onSurfaceVar,
-                    background: a('outlineVar', 0.08),
-                    visibility: hasFilters ? 'visible' : 'hidden',
-                  }}
-                >
-                  <X className="w-3 h-3" /> Clear
-                </button>
-              </div>
-            </div>
-
-            {/* Status quick filters */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-wrap">
-              <span className="text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: T.onSurfaceVar }}>Status</span>
-              {uniqueStatuses.map(s => (
-                <button key={s}
-                  onClick={() => { setStatusFilter(prev => prev === s ? 'all' : s); setPage(0) }}
-                  className="px-2 py-0.5 rounded-sm text-[11px] font-medium transition-all shrink-0"
-                  style={{
-                    background: statusFilter === s ? a('primary', 0.15) : 'transparent',
-                    color: statusFilter === s ? T.primary : T.onSurfaceVar,
-                    border: `1px solid ${statusFilter === s ? a('primary', 0.4) : a('outline', 0.2)}`,
-                  }}
-                >{getStatusLabel(s)}</button>
-              ))}
-            </div>
-          </div>
-
-          {/* Table */}
-          {pageOps.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <FontAwesomeIcon icon={faRobot} className="w-8 h-8 mb-4" style={{ color: T.onSurfaceVar }} />
-              <p className="text-sm font-bold" style={{ color: T.onSurface }}>
-                {hasFilters ? 'No operations match your filters' : 'No RPA operations recorded'}
-              </p>
-              {hasFilters && (
-                <button onClick={clearFilters} className="mt-4 px-4 py-2 rounded-lg text-xs font-bold"
-                  style={{ background: a('outlineVar', 0.1), color: T.onSurfaceVar }}>
-                  Clear filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr style={{ borderBottom: `1px solid ${a('outlineVar', 0.08)}` }}>
-                    {['Task Name', 'Service', 'Source', 'Environment', 'Status', 'Owner', 'Time'].map(col => (
-                      <th key={col} className="px-6 py-4 text-left text-[10px] font-bold uppercase tracking-widest" style={{ color: T.onSurfaceVar }}>
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageOps.map((op, idx) => (
-                    <tr
-                      key={op.metadata?.id || idx}
-                      onClick={() => setSelectedEvent(op)}
-                      className="cursor-pointer transition-all"
-                      style={{ borderBottom: `1px solid ${a('outlineVar', 0.05)}` }}
-                      onMouseEnter={e => (e.currentTarget.style.background = a('outlineVar', 0.05))}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                    >
-                      {/* Task Name */}
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-3">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{
-                            background: ['success', 'done'].includes(String(op.attributes.status).toLowerCase()) ? '#34d399'
-                              : ['failure', 'error'].includes(String(op.attributes.status).toLowerCase()) ? '#ff6e84'
-                              : ['start', 'in_progress'].includes(String(op.attributes.status).toLowerCase()) ? T.tertiary
-                              : T.onSurfaceVar
-                          }} />
-                          <span className="font-medium text-sm font-mono truncate max-w-[160px]" style={{ color: T.onSurface }} title={op.title}>
-                            {op.title}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Service */}
-                      <td className="px-6 py-5">
-                        <span className="text-sm truncate max-w-[100px] block" style={{ color: T.onSurface }} title={op.attributes.service}>
-                          {op.attributes.service}
-                        </span>
-                      </td>
-
-                      {/* Source */}
-                      <td className="px-6 py-5">
-                        <span className="text-sm" style={{ color: a('onSurface', 0.8) }}>
-                          {op.attributes.source || '—'}
-                        </span>
-                      </td>
-
-                      {/* Environment */}
-                      <td className="px-6 py-5">
-                        {op.attributes.environment
-                          ? <EnvBadge env={op.attributes.environment} />
-                          : <span style={{ color: T.onSurfaceVar }}>—</span>
-                        }
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-5">
-                        <StatusBadge status={String(op.attributes.status || '')} />
-                      </td>
-
-                      {/* Owner */}
-                      <td className="px-6 py-5">
-                        <OwnerAvatar name={op.attributes.owner} />
-                      </td>
-
-                      {/* Time */}
-                      <td className="px-6 py-5 text-right">
-                        <span className="text-xs font-mono" style={{ color: T.onSurfaceVar }}>
-                          {getTimeSince(op.metadata?.createdAt)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* Pagination */}
-          <div className="px-8 py-5 flex items-center justify-between" style={{ borderTop: `1px solid ${a('outlineVar', 0.06)}` }}>
-            <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: T.onSurfaceVar }}>
-              {filteredOps.length} result{filteredOps.length !== 1 ? 's' : ''}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage(p => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="w-8 h-8 rounded-sm flex items-center justify-center transition-all disabled:opacity-30"
-                style={{ background: a('outlineVar', 0.1), color: T.onSurfaceVar }}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                const pageNum = totalPages <= 5 ? i : Math.max(0, Math.min(page - 2, totalPages - 5)) + i
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => setPage(pageNum)}
-                    className="w-8 h-8 rounded-sm text-xs font-bold transition-all"
-                    style={pageNum === page
-                      ? { background: T.primary, color: '#1a0050' }
-                      : { background: a('outlineVar', 0.1), color: T.onSurfaceVar }
-                    }
-                  >
-                    {pageNum + 1}
-                  </button>
-                )
-              })}
-
-              <button
-                onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                className="w-8 h-8 rounded-sm flex items-center justify-center transition-all disabled:opacity-30"
-                style={{ background: a('outlineVar', 0.1), color: T.onSurfaceVar }}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+    <PageBody>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MetricTile label="Operations" value={operations.length} sub="Since the start" />
+        <MetricTile label="This month" value={months[MONTHS - 1].count} sub={`${months[MONTHS - 2].count} last month`} />
+        <MetricTile label="Services" value={services.length} sub="Running robots" />
       </div>
 
-      {selectedEvent && (
-        <EventDetailsModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
-      )}
-    </div>
+      <div className="grid items-start gap-3 xl:grid-cols-2">
+        <Panel padded title="Usage by service">
+          <div className="flex max-h-[220px] flex-col gap-3 overflow-y-auto">
+            {services.length === 0 && <p className="text-small text-muted">No operation yet.</p>}
+            {services.map(([name, count]) => (
+              <div key={name} className="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_36px_48px] items-center gap-2.5 text-[13px]">
+                <span className="truncate" title={name}>{name}</span>
+                <Meter value={count} max={services[0][1]} color="var(--chart-4)" />
+                <span className="text-right text-data">{count}</span>
+                <span className="text-right text-data text-muted">{Math.round((count / operations.length) * 100)} %</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel padded title={`Operations · last ${MONTHS} months`}>
+          <div className="flex h-[130px] gap-2">
+            {months.map(({ month, count }, i) => (
+              <div key={month.toISOString()} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                <span className="text-data-sm text-ink-2">{count}</span>
+                <span className="flex w-full flex-1 items-end border-b border-rule-strong"><span className="w-full rounded-t-[3px] bg-chart-4" style={{ height: `${(count / maxMonth) * 100}%` }} /></span>
+                <span className={cn('font-mono text-[10px]', i === MONTHS - 1 ? 'font-bold text-now-text' : 'text-muted')}>{format(month, 'MMM')}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+
+      <FilterBar singleType events={operations} state={state} />
+      <Panel>
+        {shown.length === 0 ? (
+          <EmptyState title={isError ? 'Operations could not be loaded' : 'No operation'}>{isError ? 'Check that the Tracker API is reachable.' : state.active ? 'No operation matches these filters.' : 'Robot runs show up here.'}</EmptyState>
+        ) : (
+          <>
+            <EventTableHead dated />
+            <EventTable events={shown} list={state.filtered} dated />
+          </>
+        )}
+        {pages > 1 && (
+          <div className="flex items-center justify-end gap-2 border-t border-rule px-4 py-2">
+            <span className="text-data-sm text-muted">page {current + 1} of {pages}</span>
+            <button type="button" aria-label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)} className={pager}><ChevronLeft aria-hidden="true" className="h-4 w-4" /></button>
+            <button type="button" aria-label="Next page" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} className={pager}><ChevronRight aria-hidden="true" className="h-4 w-4" /></button>
+          </div>
+        )}
+      </Panel>
+    </PageBody>
   )
 }

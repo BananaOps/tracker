@@ -1,290 +1,88 @@
-import { useState, useEffect } from 'react'
-import { parseTimestamp, type ApiTimestamp } from '../lib/dates'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { format } from 'date-fns'
+import { Lock as LockIcon, Unlock } from 'lucide-react'
+import NameDialog from '../components/event/NameDialog'
+import { EnvStamp } from '../components/event/Stamps'
+import Toast from '../components/Toast'
+import { Cell, DataTable, Row } from '../components/ui/data-table'
+import { EmptyState, Loading, MetricTile, PageBody, Panel } from '../components/ui/panel'
+import { useNow } from '../hooks/useNow'
 import { locksApi, type Lock } from '../lib/api'
-import { Lock as LockIcon, Unlock, RefreshCw, AlertCircle, Eye } from 'lucide-react'
+import { parseTimestamp } from '../lib/dates'
+import { apiErrorMessage } from '../lib/errors'
+import { formatDuration } from '../lib/events'
 import { getEnvironmentLabel } from '../lib/eventUtils'
-import { EnvBadge } from '../components/Badges'
-import { useCreatePanel } from '../contexts/createPanel'
 
 export default function Locks() {
-  const navigate = useNavigate()
-  const { createdTick } = useCreatePanel()
-  const [locks, setLocks] = useState<Lock[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [unlocking, setUnlocking] = useState<string | null>(null)
-  const [showUnlockPrompt, setShowUnlockPrompt] = useState(false)
-  const [selectedLock, setSelectedLock] = useState<Lock | null>(null)
-  const [unlockUser, setUnlockUser] = useState('')
-  const [unlockUserError, setUnlockUserError] = useState(false)
-  const [hoveredRow, setHoveredRow] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const now = useNow()
+  const [selected, setSelected] = useState<Lock | null>(null)
+  const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
 
-  // ── Design tokens ────────────────────────────────────────────────────────────
-  const a = (v: string, o: number) => `rgb(var(--hud-${v}) / ${o})`
-  const T = {
-    bg:             'rgb(var(--hud-bg))',
-    surface:        'rgb(var(--hud-surface))',
-    surfaceLow:     'rgb(var(--hud-surface-low))',
-    surfaceHigh:    'rgb(var(--hud-surface-high))',
-    primary:        'rgb(var(--hud-primary))',
-    primaryDim:     'rgb(var(--hud-primary-dim))',
-    tertiary:       'rgb(var(--hud-tertiary))',
-    error:          'rgb(var(--hud-error))',
-    success:        'rgb(var(--hud-success))',
-    onSurface:      'rgb(var(--hud-on-surface))',
-    onSurfaceVar:   'rgb(var(--hud-on-surface-var))',
-    outlineVar:     'rgb(var(--hud-outline-var))',
-  }
+  const { data, isLoading, isError } = useQuery({ queryKey: ['locks'], queryFn: () => locksApi.list(), refetchInterval: 30_000 })
+  const locks = data?.locks ?? []
 
-  const loadLocks = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await locksApi.list()
-      setLocks(data.locks || [])
-    } catch (err) {
-      setError('Error loading locks')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const unlock = useMutation({
+    mutationFn: (lock: Lock) => locksApi.unlock(lock.id),
+    onSuccess: (_, lock) => setToast({ message: `${lock.service} is unlocked` }),
+    onError: (err) => setToast({ message: apiErrorMessage(err, 'The service could not be unlocked'), tone: 'error' }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['locks'] })
+      queryClient.invalidateQueries({ queryKey: ['event-locks'] })
+    },
+  })
 
-  useEffect(() => {
-    loadLocks()
-  }, [createdTick])
-
-  const handleUnlock = (lock: Lock) => {
-    setSelectedLock(lock)
-    setShowUnlockPrompt(true)
-    setUnlockUser('')
-    setUnlockUserError(false)
-  }
-
-  const handleUnlockConfirm = async () => {
-    if (!unlockUser.trim()) {
-      setUnlockUserError(true)
-      return
-    }
-    if (!selectedLock) return
-    try {
-      setUnlocking(selectedLock.id)
-      setShowUnlockPrompt(false)
-      await locksApi.unlock(selectedLock.id)
-      await loadLocks()
-    } catch (err) {
-      alert('Error unlocking service')
-      console.error(err)
-    } finally {
-      setUnlocking(null)
-    }
-  }
-
-  const formatDate = (timestamp: ApiTimestamp) => {
-    const date = parseTimestamp(timestamp)
-    if (!date) return '-'
-    try {
-      return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
-    } catch { return '-' }
-  }
-
-  const getTimeSince = (timestamp: ApiTimestamp) => {
-    const created = parseTimestamp(timestamp)
-    if (!created) return '-'
-    try {
-      const diffMs = Date.now() - created.getTime()
-      const diffMins = Math.floor(diffMs / 60000)
-      if (diffMins < 1) return '< 1m'
-      if (diffMins < 60) return `${diffMins}m`
-      const diffHours = Math.floor(diffMins / 60)
-      if (diffHours < 24) return `${diffHours}h`
-      return `${Math.floor(diffHours / 24)}j`
-    } catch { return '-' }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen" style={{ background: T.bg }}>
-        <RefreshCw className="w-8 h-8 animate-spin" style={{ color: T.primary }} />
-      </div>
-    )
-  }
+  if (isLoading) return <Loading label="Loading locks" />
 
   return (
-    <div className="min-h-full overflow-auto" style={{ background: T.bg, color: T.onSurface }}>
-      <div className="max-w-7xl mx-auto p-8">
-
-        {/* Header */}
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight">
-              Locks
-            </h1>
-            <p className="mt-1 text-sm" style={{ color: T.onSurfaceVar }}>
-              Manage deployment and operation locks
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="flex items-center gap-3 p-4 rounded-xl mb-8"
-            style={{ background: a('error', 0.1), border: `1px solid ${a('error', 0.2)}` }}>
-            <AlertCircle className="w-5 h-5 shrink-0" style={{ color: T.error }} />
-            <span className="text-sm" style={{ color: T.error }}>{error}</span>
-          </div>
-        )}
-
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {[
-            { label: 'Total Locks', value: locks.length, tint: { bg: '#EFF4FF', color: '#1B3575', border: '#C2D0EF' }, icon: <LockIcon className="w-5 h-5" /> },
-            { label: 'Unique Services', value: new Set(locks.map(l => l.service)).size, tint: { bg: '#F3EEFF', color: '#5B21B6', border: '#DDCFFA' }, icon: <AlertCircle className="w-5 h-5" /> },
-            { label: 'Environments', value: new Set(locks.map(l => l.environment)).size, tint: { bg: '#ECFDF3', color: '#166534', border: '#BBF7D0' }, icon: <Unlock className="w-5 h-5" /> },
-          ].map(({ label, value, tint, icon }) => (
-            <div key={label} className="rounded-xl p-4 flex items-center gap-3"
-              style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.5)}` }}>
-              <span className="w-10 h-10 rounded-lg flex items-center justify-center border shrink-0"
-                style={{ background: tint.bg, color: tint.color, borderColor: tint.border }}>
-                {icon}
-              </span>
-              <div>
-                <p className="text-2xl font-bold leading-none" style={{ color: T.onSurface }}>{value}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider mt-1.5" style={{ color: T.onSurfaceVar }}>{label}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Table */}
-        {locks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 rounded-2xl"
-            style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.5)}` }}>
-            <Unlock className="w-16 h-16 mb-4 opacity-20" style={{ color: T.onSurfaceVar }} />
-            <h3 className="text-lg font-bold mb-2">No active locks</h3>
-            <p className="text-sm mb-6" style={{ color: T.onSurfaceVar }}>All services are currently unlocked</p>
-          </div>
-        ) : (
-          <div className="rounded-2xl overflow-hidden" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.5)}` }}>
-            <table className="w-full">
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${a('outline-var', 0.15)}` }}>
-                  {['Service', 'Environment', 'Resource', 'Locked By', 'Created At', 'Duration', 'Actions'].map(h => (
-                    <th key={h} className="px-5 py-3 text-left text-[10px] uppercase tracking-widest font-bold"
-                      style={{ color: T.onSurfaceVar }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {locks.map((lock) => (
-                  <tr key={lock.id}
-                    onMouseEnter={() => setHoveredRow(lock.id)}
-                    onMouseLeave={() => setHoveredRow(null)}
-                    style={{
-                      borderBottom: `1px solid ${a('outline-var', 0.08)}`,
-                      background: hoveredRow === lock.id ? a('outline-var', 0.05) : 'transparent',
-                      transition: 'background 0.15s'
-                    }}>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <LockIcon className="w-3.5 h-3.5 shrink-0" style={{ color: T.error }} />
-                        <span className="text-sm font-medium">{lock.service}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <EnvBadge env={lock.environment} />
-                    </td>
-                    <td className="px-5 py-3.5 text-sm" style={{ color: T.onSurfaceVar }}>
-                      {lock.resource || '-'}
-                    </td>
-                    <td className="px-5 py-3.5 text-sm font-medium">{lock.who}</td>
-                    <td className="px-5 py-3.5 text-sm" style={{ color: T.onSurfaceVar, fontFamily: 'var(--font-mono)' }}>
-                      {formatDate(lock.createdAt || lock.created_at)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className="px-2 py-0.5 rounded-sm text-xs font-bold"
-                        style={{ background: a('primary', 0.1), color: T.primary, fontFamily: 'var(--font-mono)' }}>
-                        {getTimeSince(lock.createdAt || lock.created_at)}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        {lock.event_id && (
-                          <button onClick={() => navigate(`/events/timeline?event=${lock.event_id}`)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:opacity-80"
-                            style={{ color: T.onSurfaceVar, border: `1px solid ${a('outline-var', 0.3)}`, background: T.surfaceHigh }}>
-                            <Eye className="w-3 h-3" /> View Event
-                          </button>
-                        )}
-                        <button onClick={() => handleUnlock(lock)} disabled={unlocking === lock.id}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:opacity-80 disabled:opacity-50"
-                          style={{ color: 'var(--on-status)', background: T.error }}>
-                          {unlocking === lock.id
-                            ? <><RefreshCw className="w-3 h-3 animate-spin" /> Unlocking...</>
-                            : <><Unlock className="w-3 h-3" /> Unlock</>
-                          }
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+    <PageBody>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MetricTile label="Active locks" value={locks.length} sub={locks.length ? 'Changes are blocked' : 'Nothing is blocked'} />
+        <MetricTile label="Services" value={new Set(locks.map((lock) => lock.service)).size} sub="Locked" />
+        <MetricTile label="Environments" value={new Set(locks.map((lock) => lock.environment)).size} sub="With a lock" />
       </div>
 
-      {/* Unlock Modal */}
-      {showUnlockPrompt && selectedLock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setShowUnlockPrompt(false)} />
-          <div className="relative w-full max-w-md rounded-2xl p-8 shadow-2xl"
-            style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-            <div className="flex items-center gap-3 mb-6">
-              <Unlock className="w-5 h-5" style={{ color: T.primary }} />
-              <h3 className="text-xl font-bold">Unlock Service</h3>
-            </div>
-            <p className="text-sm mb-6" style={{ color: T.onSurfaceVar }}>
-              Enter your name to unlock <strong style={{ color: T.onSurface }}>{selectedLock.service}</strong> in <strong style={{ color: T.onSurface }}>{getEnvironmentLabel(selectedLock.environment)}</strong>
-            </p>
-            <div className="mb-6">
-              <label className="block text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: T.onSurfaceVar }}>
-                Your Name <span style={{ color: T.error }}>*</span>
-              </label>
-              <input
-                type="text"
-                value={unlockUser}
-                onChange={(e) => { setUnlockUser(e.target.value); setUnlockUserError(false) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleUnlockConfirm() }}
-                placeholder="e.g., john.doe"
-                autoFocus
-                className="w-full border-0 border-b-2 px-4 py-3 rounded-t-lg text-sm focus:outline-hidden transition-all"
-                style={{
-                  background: T.surfaceLow,
-                  color: T.onSurface,
-                  borderColor: unlockUserError ? T.error : 'transparent',
-                }}
-              />
-              {unlockUserError && (
-                <p className="mt-1 text-xs" style={{ color: T.error }}>Name is required</p>
-              )}
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setShowUnlockPrompt(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl font-bold text-sm transition-all hover:opacity-80"
-                style={{ color: T.onSurfaceVar }}>
-                Cancel
-              </button>
-              <button onClick={handleUnlockConfirm} disabled={unlocking === selectedLock.id}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all hover:opacity-90 disabled:opacity-50"
-                style={{ background: `linear-gradient(135deg, ${T.primary}, ${T.primaryDim})`, color: 'var(--on-ink)' }}>
-                <Unlock className="w-4 h-4" />
-                {unlocking === selectedLock.id ? 'Unlocking...' : 'Unlock'}
-              </button>
-            </div>
-          </div>
-        </div>
+      <Panel>
+        {locks.length === 0 ? (
+          <EmptyState title={isError ? 'Locks could not be loaded' : 'No active lock'}>{isError ? 'Check that the Tracker API is reachable.' : 'Every service is open to changes.'}</EmptyState>
+        ) : (
+          <DataTable columns={['Service', 'Environment', 'Resource', 'Locked by', 'Since', 'Duration', '']}>
+            {locks.map((lock) => {
+              const since = parseTimestamp(lock.createdAt || lock.created_at)
+              const eventId = lock.eventId || lock.event_id
+              return (
+                <Row key={lock.id}>
+                  <Cell><span className="flex items-center gap-2 font-semibold"><LockIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-status-warn" />{lock.service}</span></Cell>
+                  <Cell><EnvStamp env={lock.environment} quiet /></Cell>
+                  <Cell className="text-ink-2">{lock.resource || '—'}</Cell>
+                  <Cell>{lock.who}</Cell>
+                  <Cell className="text-data text-ink-2">{since ? format(since, 'd MMM HH:mm') : '—'}</Cell>
+                  <Cell className="text-data text-ink-2">{since ? formatDuration(now.getTime() - since.getTime()) : '—'}</Cell>
+                  <Cell>
+                    <span className="flex justify-end gap-1.5">
+                      {eventId && <Link to={`/events/${eventId}`} className="btn-ghost h-control-sm text-xs">View event</Link>}
+                      <button type="button" disabled={unlock.isPending} onClick={() => setSelected(lock)} className="btn-secondary h-control-sm text-xs"><Unlock aria-hidden="true" className="h-3.5 w-3.5" />Unlock</button>
+                    </span>
+                  </Cell>
+                </Row>
+              )
+            })}
+          </DataTable>
+        )}
+      </Panel>
+
+      {selected && (
+        <NameDialog
+          title="Unlock service"
+          description={`${selected.service} · ${getEnvironmentLabel(selected.environment) ?? 'no environment'}, locked by ${selected.who}`}
+          action="Unlock"
+          onConfirm={() => { unlock.mutate(selected); setSelected(null) }}
+          onClose={() => setSelected(null)}
+        />
       )}
-    </div>
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+    </PageBody>
   )
 }

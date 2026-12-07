@@ -1,14 +1,12 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { useTheme } from '../contexts/theme'
+import { cn } from '../lib/utils'
 
 interface FormPanelProps {
   /** Small icon shown in the header badge. */
   icon: ReactNode
   title: string
   subtitle?: string
-  /** Accent color (CSS color) used for the header badge + primary action. */
-  accent?: string
   /** Max width of the panel. */
   size?: 'md' | 'lg'
   onClose: () => void
@@ -26,7 +24,6 @@ export default function FormPanel({
   icon,
   title,
   subtitle,
-  accent,
   size = 'md',
   onClose,
   onSubmit,
@@ -37,16 +34,6 @@ export default function FormPanel({
   error,
   children,
 }: FormPanelProps) {
-  const { effectiveTheme } = useTheme()
-  const ha = (v: string, a: number) => `rgb(var(--hud-${v}) / ${a})`
-  const hud = {
-    surface: 'rgb(var(--hud-surface))',
-    surfaceHigh: 'rgb(var(--hud-surface-high))',
-    primary: 'rgb(var(--hud-primary))',
-    onSurface: 'rgb(var(--hud-on-surface))',
-    onSurfaceVar: 'rgb(var(--hud-on-surface-var))',
-  }
-  const accentColor = accent || hud.primary
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -62,117 +49,33 @@ export default function FormPanel({
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-60 flex justify-end">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-
-      {/* Side Panel */}
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex justify-end">
+      <div className="absolute inset-0 bg-scrim" onClick={onClose} />
       <form
         onSubmit={onSubmit}
-        className={`animate-slide-in relative h-full w-full shadow-2xl overflow-hidden flex flex-col ${
-          size === 'lg' ? 'max-w-3xl' : 'max-w-2xl'
-        }`}
-        style={{
-          background: effectiveTheme === 'dark' ? ha('surface', 0.92) : 'rgba(255,255,255,0.97)',
-          backdropFilter: 'blur(20px)',
-          borderLeft: `1px solid ${ha('outline-var', 0.2)}`,
-          color: hud.onSurface,
-        }}
+        className={cn('relative flex h-full w-full animate-slide-in flex-col border-l border-rule-strong bg-surface text-ink shadow-drawer', size === 'lg' ? 'max-w-3xl' : 'max-w-2xl')}
       >
-        {/* Ambient glow */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div
-            className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[120px]"
-            style={{ background: ha('primary-dim', 0.1) }}
-          />
-          <div
-            className="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] rounded-full blur-[100px]"
-            style={{ background: ha('tertiary', 0.08) }}
-          />
-        </div>
-
-        {/* Header */}
-        <div
-          className="relative z-10 px-7 py-5 shrink-0 flex items-center gap-4"
-          style={{ borderBottom: `1px solid ${ha('outline-var', 0.15)}` }}
-        >
-          <span
-            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: `${accentColor}1a`, color: accentColor, border: `1px solid ${accentColor}33` }}
-          >
-            {icon}
-          </span>
+        <div className="flex h-[30px] shrink-0 items-center bg-action px-5 font-mono text-[11px] uppercase tracking-[0.08em] text-on-action">New sheet</div>
+        <div className="flex shrink-0 items-center gap-3 border-b border-rule px-5 py-3.5">
+          <span aria-hidden="true" className="text-ink-2">{icon}</span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold tracking-tight truncate">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-[13px] mt-0.5 truncate" style={{ color: hud.onSurfaceVar }}>
-                {subtitle}
-              </p>
-            )}
+            <h2 className="truncate text-display">{title}</h2>
+            {subtitle && <p className="truncate text-small text-muted">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-lg transition-colors shrink-0 hover:bg-black/5"
-            style={{ color: hud.onSurfaceVar }}
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost h-[30px] w-[30px] px-0"><X aria-hidden="true" className="h-4 w-4" /></button>
         </div>
 
-        {/* Scrollable body */}
-        <div
-          className="relative z-10 flex-1 overflow-y-auto px-7 py-6"
-          style={{ scrollbarWidth: 'thin', scrollbarColor: `${ha('outline-var', 0.4)} transparent` }}
-        >
-          {error && (
-            <div
-              className="flex items-start gap-3 p-4 rounded-xl mb-6"
-              style={{ background: ha('error', 0.1), border: `1px solid ${ha('error', 0.2)}` }}
-            >
-              <i className="fa-solid fa-circle-exclamation mt-0.5" style={{ color: 'rgb(var(--hud-error))' }} />
-              <div className="text-sm font-medium" style={{ color: 'rgb(var(--hud-error))' }}>
-                {error}
-              </div>
-            </div>
-          )}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {error && <div role="alert" className="mb-5 border border-status-fail bg-status-fail-wash px-3.5 py-2.5 text-small text-status-fail">{error}</div>}
           {children}
         </div>
 
-        {/* Sticky footer */}
-        <div
-          className="relative z-10 px-7 py-4 shrink-0 flex items-center justify-end gap-3"
-          style={{ borderTop: `1px solid ${ha('outline-var', 0.15)}`, background: ha('surface-high', 0.4) }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors hover:opacity-80"
-            style={{ color: hud.onSurfaceVar }}
-          >
-            Cancel
+        <div className="flex shrink-0 items-center gap-2 border-t border-rule px-5 py-3">
+          <button type="submit" disabled={submitting || submitDisabled} className="btn-primary">
+            {submitting ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : submitIcon}
+            {submitLabel}
           </button>
-          <button
-            type="submit"
-            disabled={submitting || submitDisabled}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold text-white shadow-lg transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
-            style={{ background: accentColor, boxShadow: `0 4px 16px ${accentColor}40` }}
-          >
-            {submitting ? (
-              <>
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                {submitLabel}
-              </>
-            ) : (
-              <>
-                {submitIcon}
-                {submitLabel}
-              </>
-            )}
-          </button>
+          <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
         </div>
       </form>
     </div>

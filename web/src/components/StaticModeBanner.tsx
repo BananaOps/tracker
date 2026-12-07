@@ -24,11 +24,11 @@ export default function StaticModeBanner() {
   if (!isStaticMode) return null
 
   return (
-    <div className="bg-amber-500 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2">
+    <div className="flex items-center justify-center gap-2 bg-now px-4 py-1.5 text-center text-[13px] font-medium text-on-now">
       <AlertCircle className="w-4 h-4" />
       <span>
-        📊 Static Demo Mode - Read-only data
-        {lastUpdate && ` - Last updated: ${new Date(lastUpdate).toLocaleDateString()}`}
+        Static demo, read-only data
+        {lastUpdate && ` · updated ${new Date(lastUpdate).toLocaleDateString()}`}
       </span>
     </div>
   )

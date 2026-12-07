@@ -3,11 +3,13 @@ import tokens from './tokens.json'
 /* Data for the design system showcase (pages/ThemeTest.tsx). */
 
 const COLOR_GROUPS: { label: string; names: string[] }[] = [
-  { label: 'Surfaces and rules', names: ['paper', 'surface', 'sunken', 'overlay', 'scrim', 'rule', 'rule-soft', 'rule-strong', 'grid'] },
-  { label: 'Ink', names: ['ink', 'ink-hover', 'on-ink', 'muted'] },
-  { label: 'Signature, the present', names: ['signature', 'on-signature', 'signature-wash', 'needle', 'focus-ring'] },
-  { label: 'Status and impact', names: ['failed', 'failed-wash', 'warning', 'warning-wash', 'on-status', 'tag-line', 'impact', 'on-impact', 'impact-wash'] },
-  { label: 'Charts only', names: ['chart-done', 'chart-open', 'type-deployment', 'type-operation', 'type-drift', 'type-rpa', 'data-1', 'data-2', 'data-3', 'data-4'] },
+  { label: 'Surfaces and rules', names: ['paper', 'grid', 'sidebar', 'surface', 'raised', 'selected', 'field', 'rule', 'rule-strong', 'scrim'] },
+  { label: 'Ink and action', names: ['ink', 'ink-2', 'muted', 'action', 'on-action', 'focus-ring'] },
+  { label: 'Now', names: ['now', 'now-text', 'on-now', 'live'] },
+  { label: 'Event types', names: ['type-deployment', 'type-operation', 'type-drift', 'type-incident', 'type-rpa'] },
+  { label: 'Charts', names: ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] },
+  { label: 'Alert, impact, tiers', names: ['critical', 'on-critical', 'impact', 'impact-wash', 'impact-line', 'neutral-wash', 'prod', 'on-prod'] },
+  { label: 'Statuses', names: ['ok', 'warn', 'fail', 'run', 'plan'].flatMap((f) => [`status-${f}`, `status-${f}-wash`]) },
 ]
 
 const grouped = new Set(COLOR_GROUPS.flatMap((g) => g.names))
@@ -21,16 +23,17 @@ export const colorValues: Record<string, { light: string; dark: string }> = Obje
 
 // Literal class names, so that Tailwind generates them.
 export const TYPE_STYLE_CLASSES: Record<string, string> = {
-  'metric-xl': 'text-metric-xl',
-  metric: 'text-metric',
-  'title-lg': 'text-title-lg',
-  title: 'text-title',
-  'title-sm': 'text-title-sm',
-  summary: 'text-summary',
+  'display-xl': 'text-display-xl',
+  'display-lg': 'text-display-lg',
+  'display': 'text-display',
+  'display-sm': 'text-display-sm',
+  'title': 'text-title',
   'body-strong': 'text-body-strong',
-  body: 'text-body',
-  caption: 'text-caption',
-  data: 'text-data',
+  'body': 'text-body',
+  'small': 'text-small',
+  'caption': 'text-caption',
+  'data': 'text-data',
   'data-sm': 'text-data-sm',
-  'data-strong': 'text-data-strong',
+  'label': 'text-label',
+  'stamp': 'text-stamp',
 }

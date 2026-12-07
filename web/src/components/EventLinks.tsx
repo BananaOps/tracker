@@ -1,83 +1,42 @@
-import type { EventLinks as EventLinksType } from '../types/api'
+import type { ReactNode } from 'react'
+import { ExternalLink } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGithub, faJira } from '@fortawesome/free-brands-svg-icons'
-import { faRocket, faTicket, faExternalLink } from '@fortawesome/free-solid-svg-icons'
+import type { Event } from '../types/api'
 import { SlackIcon } from './icons/SlackIcon'
-import { GrafanaIcon } from './icons/GrafanaIcon'
 import { getJiraTicketUrl, getSlackMessageUrl, parseSlackId } from '../config'
 
-interface EventLinksProps {
-  links?: EventLinksType
-  source?: string
-  slackId?: string
-  className?: string
+function LinkCard({ href, icon, label, detail }: { href: string; icon: ReactNode; label: string; detail: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2.5 border border-rule px-2.5 py-2 hover:bg-raised">
+      <span aria-hidden="true" className="flex w-4 shrink-0 justify-center text-ink-2">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[13px] font-medium">{label}</span>
+        <span className="truncate text-data-sm text-muted">{detail}</span>
+      </span>
+      <ExternalLink aria-hidden="true" className="h-3 w-3 shrink-0 text-muted" />
+    </a>
+  )
 }
 
-export default function EventLinks({ links, slackId, className = '' }: EventLinksProps) {
-  const hasLinks = links?.pullRequestLink || links?.ticket || slackId
-  
-  if (!hasLinks) {
-    return null
+/** Pull request, ticket and Slack thread of an event. */
+export function EventLinkCards({ event }: { event: Event }) {
+  const { links, metadata } = event
+  const slack = metadata?.slackId ? parseSlackId(metadata.slackId) : null
+  if (!links?.pullRequestLink && !links?.ticket && !slack) {
+    return <p className="border border-dashed border-rule-strong px-2.5 py-2 text-small text-muted">No link attached.</p>
   }
-
   return (
-    <div className={`flex items-center space-x-3 ${className}`}>
-      {/* Pull Request Link (GitHub) */}
+    <div className="grid grid-cols-2 gap-2">
       {links?.pullRequestLink && (
-        <a
-          href={links.pullRequestLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center space-x-1 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-          title={`Voir la Pull Request: ${links.pullRequestLink}`}
-        >
-          <FontAwesomeIcon icon={faGithub} className="w-4 h-4" />
-          <span>PR #{extractPRNumber(links.pullRequestLink)}</span>
-        </a>
+        <LinkCard href={links.pullRequestLink} icon={<FontAwesomeIcon icon={faGithub} />} label="Pull request" detail={`#${extractPRNumber(links.pullRequestLink)}`} />
       )}
-
-      {/* Ticket Link (Jira) */}
-      {links?.ticket && (() => {
-        const ticketId = extractTicketId(links.ticket)
-        const ticketUrl = getJiraTicketUrl(links.ticket)
-        // Détecter si c'est un lien Jira/Atlassian
-        const isJiraLink = ticketUrl.toLowerCase().includes('atlassian') || ticketUrl.toLowerCase().includes('jira')
-        const icon = isJiraLink ? faJira : faTicket
-        
-        return (
-          <a
-            href={ticketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center space-x-1 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-            title={`View ticket: ${ticketId}`}
-          >
-            <FontAwesomeIcon icon={icon} className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>{ticketId}</span>
-          </a>
-        )
-      })()}
-
-      {/* Slack Link */}
-      {slackId && (() => {
-        const parsed = parseSlackId(slackId)
-        if (parsed) {
-          const slackUrl = getSlackMessageUrl(parsed.channelId, parsed.messageTs)
-          return (
-            <a
-              href={slackUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center space-x-1 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-              title="View in Slack"
-            >
-              <SlackIcon className="w-4 h-4" />
-              <span>Slack</span>
-            </a>
-          )
-        }
-        return null
-      })()}
+      {links?.ticket && (
+        <LinkCard href={getJiraTicketUrl(links.ticket)} icon={<FontAwesomeIcon icon={faJira} />} label="Ticket" detail={extractTicketId(links.ticket)} />
+      )}
+      {slack && (
+        <LinkCard href={getSlackMessageUrl(slack.channelId, slack.messageTs)} icon={<SlackIcon className="h-4 w-4" />} label="Slack thread" detail="Open in Slack" />
+      )}
     </div>
   )
 }
@@ -114,34 +73,4 @@ function extractTicketId(ticketOrUrl: string): string {
   
   // Si rien ne correspond, retourner le texte original
   return ticketOrUrl
-}
-
-
-
-// Composant pour afficher l'icône de source
-interface SourceIconProps {
-  source: string
-  className?: string
-}
-
-export function SourceIcon({ source, className = 'w-4 h-4' }: SourceIconProps) {
-  const sourceLower = source.toLowerCase()
-
-  if (sourceLower.includes('tracker')) {
-    return <FontAwesomeIcon icon={faRocket} className={`${className} text-gray-900 dark:text-gray-100`} />
-  }
-
-  if (sourceLower.includes('slack')) {
-    return <SlackIcon className={className} />
-  }
-
-  if (sourceLower.includes('github')) {
-    return <FontAwesomeIcon icon={faGithub} className={className} />
-  }
-
-  if (sourceLower.includes('grafana')) {
-    return <GrafanaIcon className={className} />
-  }
-
-  return <FontAwesomeIcon icon={faExternalLink} className={className} />
 }

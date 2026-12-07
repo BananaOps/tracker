@@ -1,59 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import { EventType, Status } from '@/types/api'
-import { toDsStatus, toTypeIcon } from './status'
+import { toEnvTier, toPriorityLevel, toStatusFamily, toTypeKey } from './status'
 
-describe('toDsStatus', () => {
+describe('toStatusFamily', () => {
   it.each([
-    [Status.FAILURE, 'failed'],
-    [Status.ERROR, 'failed'],
-    [Status.WARNING, 'warning'],
-    [Status.START, 'running'],
-    [Status.IN_PROGRESS, 'running'],
-    [Status.SUCCESS, 'done'],
-    [Status.DONE, 'done'],
-    [Status.CLOSE, 'done'],
-  ])('maps %s to %s', (api, ds) => {
-    expect(toDsStatus(api)).toBe(ds)
-  })
-
-  it.each([
-    Status.OPEN,
-    Status.PLANNED,
-    Status.WAITING_APPROVAL,
-    Status.SNAPSHOT,
-    Status.USER_UPDATE,
-    Status.RECOMMENDATION,
-    'recommandation', // proto spelling
-    'STATUS_UNSPECIFIED',
-    'something-new',
-  ])('maps %s to open', (api) => {
-    expect(toDsStatus(api)).toBe('open')
-  })
-
-  it('treats a missing status as open', () => {
-    expect(toDsStatus(undefined)).toBe('open')
-    expect(toDsStatus(null)).toBe('open')
-    expect(toDsStatus('')).toBe('open')
-  })
-
-  it('ignores case', () => {
-    expect(toDsStatus('FAILURE')).toBe('failed')
+    [Status.PLANNED, 'plan'],
+    [Status.WAITING_APPROVAL, 'plan'],
+    [Status.START, 'run'],
+    [Status.IN_PROGRESS, 'run'],
+    [Status.OPEN, 'run'],
+    [Status.SUCCESS, 'ok'],
+    [Status.DONE, 'ok'],
+    [Status.CLOSE, 'ok'],
+    [Status.WARNING, 'warn'],
+    [Status.FAILURE, 'fail'],
+    [Status.ERROR, 'fail'],
+    [Status.SNAPSHOT, 'info'],
+    [Status.USER_UPDATE, 'info'],
+    ['recommandation', 'info'], // proto spelling
+    ['FAILURE', 'fail'],
+    [12, 'run'],
+    [undefined, 'info'],
+  ])('maps %s to %s', (api, family) => {
+    expect(toStatusFamily(api)).toBe(family)
   })
 })
 
-describe('toTypeIcon', () => {
-  it.each([
-    [EventType.DEPLOYMENT, 'deployment'],
-    [EventType.OPERATION, 'operation'],
-    [EventType.DRIFT, 'drifts'],
-    [EventType.INCIDENT, 'incident'],
-    [EventType.RPA_USAGE, 'rpa'],
-  ])('maps %s to %s', (type, icon) => {
-    expect(toTypeIcon(type)).toBe(icon)
+describe('toTypeKey', () => {
+  it('accepts names and numbers, and falls back to operation', () => {
+    expect(toTypeKey(EventType.RPA_USAGE)).toBe('rpa_usage')
+    expect(toTypeKey('4')).toBe('incident')
+    expect(toTypeKey('TYPE_UNSPECIFIED')).toBe('operation')
+    expect(toTypeKey(undefined)).toBe('operation')
+  })
+})
+
+describe('tiers', () => {
+  it('ranks environments', () => {
+    expect(['production', 'MCO', 'uat', 'integration', 7].map(toEnvTier)).toEqual(['prod', 'prod', 'staging', 'dev', 'prod'])
   })
 
-  it('falls back to operation for an unknown or missing type', () => {
-    expect(toTypeIcon('TYPE_UNSPECIFIED')).toBe('operation')
-    expect(toTypeIcon(undefined)).toBe('operation')
+  it('reads priority levels', () => {
+    expect(['p1', 'P3', '5', '', undefined, 'PRIORITY_UNSPECIFIED'].map(toPriorityLevel)).toEqual([1, 3, 5, null, null, null])
   })
 })

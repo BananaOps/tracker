@@ -1,747 +1,164 @@
 # Tracker - User Guide
 
-## Table of Contents
+Tracker records what happens on your infrastructure (deployments, operations, incidents, drifts, RPA runs), the services it happens on, and the locks that keep changes apart.
 
-1. [Introduction](#introduction)
-2. [Getting Started](#getting-started)
+1. [Finding your way](#finding-your-way)
+2. [Events](#events)
 3. [Dashboard](#dashboard)
-4. [Events Management](#events-management)
-5. [Insights](#insights)
-6. [Catalog](#catalog)
-7. [Drifts Management](#drifts-management)
-8. [RPA Usage](#rpa-usage)
-9. [Locks](#locks)
-10. [Links](#links)
-11. [Advanced Features](#advanced-features)
+4. [Timeline](#timeline)
+5. [Streamline](#streamline)
+6. [Calendar](#calendar)
+7. [Overlaps](#overlaps)
+8. [Insights](#insights)
+9. [Catalog](#catalog)
+10. [Architecture](#architecture)
+11. [Drifts](#drifts)
+12. [RPA usage](#rpa-usage)
+13. [Locks](#locks)
+14. [Links](#links)
+15. [Troubleshooting](#troubleshooting)
 
----
+## Finding your way
 
-## Introduction
+- **Navigation** - On the left. It collapses to icons with **Collapse**. A red figure on **Overlaps** counts the overlaps of the day.
+- **Search** - `Ctrl+K` or `⌘K` finds links and services of the catalog.
+- **New** - Creates an event, a drift, an RPA operation, a lock or a service.
+- **Theme** - Cyanotype (dark, the default), Mission paper (light) or the theme of your system.
+- **Docs** and **API** - This guide, and the Swagger documentation of your instance.
+- **User impact banner** - Shown on every page while an event that affects users is under way. An incident stays there until it is closed.
 
-Tracker is a comprehensive event management platform designed to monitor and visualize deployments, operations, configuration drifts, and RPA activities across your infrastructure.
+## Events
 
-### Key Features
+### Reading an event
 
-- **Real-time event tracking** across multiple environments
-- **Overlap detection** to identify scheduling conflicts
-- **Gantt-style visualization** for timeline planning
-- **Jira integration** for drift management
-- **Advanced filtering** and search capabilities
-- **Dark mode** support for comfortable viewing
+| Stamp | Statuses |
+| --- | --- |
+| Violet, clock | Planned, waiting approval |
+| Blue, spinning | Started, in progress, open |
+| Green, check | Success, done, closed |
+| Yellow, exclamation mark | Warning |
+| Red, cross | Failed, error |
+| Grey, i | Snapshot, update, recommendation |
 
----
+Priorities go from P1 (critical) to P5 (minimal). In the timeline and the dashboard, only production, P1 and P2 are stamped, so that they stand out.
 
-## Getting Started
+### The event sheet
 
-### Accessing Tracker
+Select an event anywhere to open its sheet. It shows when it happens, its description and whether users are affected. **More** adds its links, its owner, the people informed and the services that depend on it. **History** lists every change. The arrows step through the events of the page, `Escape` closes the sheet, and the bottom right button opens it as a full page that can be shared.
 
-Navigate to your Tracker instance URL (e.g., `https://tracker.your-domain.com`)
+- **Change the status** - Select the status stamp, or use the main button (**Resolve incident**, **Mark as successful**…).
+- **Approve** - Records who approved the event. That person becomes its owner.
+- **Edit** - Title, priority, status, dates, impact, description and links.
+- **Lock** - Locks or unlocks the service in the environment of the event.
 
-### Navigation
+### Filters
 
-The interface uses a **collapsible sidebar** on the left with four sections:
-
-#### Operations
-- **Dashboard** - Overview of today's activity
-- **Timeline** - Chronological list of events
-- **Streamline** - Gantt chart view
-- **Calendar** - Monthly calendar
-- **Overlaps** - Conflict management
-- **Insights** - Analytics and statistics over a configurable period
-
-#### Services
-- **Catalog** - Service inventory
-- **Architecture** - Service dependency visualization
-- **Compliance** - Version compliance tracking
-
-#### Infrastructure
-- **Drifts** - Configuration drift tracking
-- **RPA Usage** - Automation monitoring
-- **Locks** - Deployment and operation locks
-
-#### Resources
-- **Links** - Quick access portal to tools and resources
-- **Docs** - In-app documentation
-
-### Sidebar Controls
-
-- **Collapse sidebar** button (top of sidebar) to hide/show the sidebar
-- **Events Channel** Slack link at the bottom of the sidebar
-
-### Header Bar
-
-The top header provides:
-- **Search bar** (`Ctrl+K` or `⌘K`) - Global search across all data
-- **Quick action buttons**: New Lock, New Drift, New RPA, New Service, New Event
-
-### Theme Toggle
-
-Three theme modes are available at the bottom of the sidebar:
-- **Light mode**
-- **Dark mode**
-- **System mode** (follows OS preference)
-
----
+Most event pages share the same filters: free text, type, status, environment, and under **More filters** priority, service, owner and impact. Each menu shows how many events a value would keep. Filters are kept in the URL: copy it to share a filtered page.
 
 ## Dashboard
 
-The Dashboard (`/dashboard`) provides a real-time overview of today's events and system health.
+Today at a glance, refreshed every 30 seconds.
 
-### Statistics Cards
+- **Ongoing interventions** - Events started, in progress or open today
+- **High impact** - Today's P1 and P2 events, and those that affect users
+- **Potential conflicts** - Today's overlaps on the same service and environment
+- **Next critical window** - The next event of priority P3 or above, or with an impact
+- **Operational window** - The day of each environment, from 00:00 to 24:00
+- **Events** - The last eight events of the day
 
-Four main metrics are displayed:
+## Timeline
 
-1. **Total Events** - All events created today (with in-progress count)
-2. **Success Rate (%)** - Percentage of successfully completed events
-3. **Critical Failures** - Failed or errored events (with active failure indicator)
-4. **Overlaps** - Number of scheduling conflicts detected
+Every event, grouped by day.
 
-### Event Velocity Chart
+- **Views** - All, Production, Open incidents, User impact
+- **Period** - Today, 2 to 90 days, or custom dates
+- **Sort** - By start, end or creation date, newest or oldest first
+- **In flight** - Deployments and operations under way, with the time elapsed
 
-A 24-hour bar chart showing events per hour with a **Live** indicator. Allows quick identification of activity peaks throughout the day.
+## Streamline
 
-### Environment Breakdown
+Events on a time axis, one lane per service or per environment, by day, week or month.
 
-A pie chart showing the distribution of today's events by environment (Production, Pré-production, UAT / Recette, Dev / Integration) with percentages and counts.
+- A dashed frame is planned time, a filled bar is done or under way.
+- The orange needle is now.
+- Hatching marks an overlap on the same service and environment.
 
-### Live Activity Stream
+## Calendar
 
-A filterable table showing recent events with the following columns:
-- **Event ID** - Short hash identifier
-- **Title** - Event description
-- **Type** - Deployment, Operation, RPA Usage, etc.
-- **Service** - Affected service
-- **Environment** - Deployment environment
-- **Priority** - P1 (Critical) to P5 (Low)
-- **Status** - Planned, Success, Failed, Warning, etc.
-- **Timestamp** - Creation time
+A month of events. Select a day to list its events. Hatching in the corner of a day marks an overlap, and the orange number is today.
 
-#### Quick Filters
+## Overlaps
 
-Above the table, filter buttons let you narrow results instantly:
-- **Type**: Deployment, Operation, Drift, Incident
-- **Status**: Success, Failed, In Progress, Warning, Open, Planned
-- **Env**: Prod, Preprod, Dev
+Events whose time windows overlap, day by day, with the contacts of each team when the service is in the catalog.
 
-Click **"View Historical Data Archive"** to go to the full Timeline view.
+- **Same service and environment** - The default, and what the other pages count
+- **Same environment** - Every simultaneous event of an environment
 
----
-
-## Events Management
-
-### Timeline View
-
-**Purpose:** Chronological list of all events with advanced filtering
-
-#### Time Period Selection
-
-Navigate through time using:
-- **Period selector** - Choose 1, 3, 7, 14, 30, 60, or 90 days
-- **Previous/Next buttons** - Move backward or forward by the selected period
-- **Today button** - Jump back to the current period
-
-#### Sorting
-
-Toggle between:
-- **Newest first** (default) - Most recent events at the top
-- **Oldest first** - Historical events first
-
-#### Filtering
-
-Click the **Filters** button to access:
-- **Event Type** - Deployment, Operation, Drift, Incident
-- **Environment** - Development, Integration, Production, etc.
-- **Priority** - P1 (Critical) to P5 (Low)
-- **Status** - Start, Success, Failure, Error, Done, etc.
-- **Service** - Filter by specific services from the catalog
-
-Active filters are indicated by:
-- Blue highlight on the Filters button
-- Badge showing the number of active filters
-- Summary text below the page title
-
-#### Event Cards
-
-Each event displays:
-- **Type icon and badge** - Color-coded by event type
-- **Title** - Event description
-- **Service name** - In a monospace badge
-- **Badges** - Environment, Priority, Status
-- **Timestamp** - When the event was created
-- **Links** - To source systems (Slack, GitHub, etc.)
-
-Click any event card to open the detailed modal.
-
----
-
-### Streamline View
-
-**Purpose:** Gantt-style visualization to identify scheduling conflicts
-
-#### View Modes
-
-**Groups:**
-- **By Service** - Events grouped by project/service
-- **By Environment** - Events grouped by environment
-
-**Time Scale:**
-- **Week View** - 7 columns (one per day)
-- **Day View** - 24 columns (one per hour)
-
-#### Overlap Detection
-
-Groups with overlapping events show:
-- 🚨 **Animated warning icon** (pulsing orange triangle)
-- **Concurrent count** - Number of simultaneous events
-- **Multi-track layout** - Events automatically placed on separate tracks to avoid visual overlap
-
-#### Navigation
-
-- **Previous/Next buttons** - Navigate by the selected period
-- **Today button** - Return to current period
-- **Period selector** - 1, 3, 7, 14, or 30 days
-
-#### Event Bars
-
-Events are displayed as colored bars showing:
-- **Duration** - Bar length represents event duration
-- **Type** - Color indicates event type
-- **Title** - Truncated to fit
-- **Time** - Start time shown for longer events
-
-Click any event bar to view full details.
-
-#### Filters
-
-Same advanced filtering as Timeline view.
-
----
-
-### Calendar View
-
-**Purpose:** Monthly calendar with daily event overview
-
-#### Calendar Grid
-
-- **Current day** highlighted in blue
-- **Selected day** highlighted in primary color
-- **Days with overlaps** show a warning icon 🚨
-
-#### Day Selection
-
-Click any day to view its events in the right panel.
-
-#### Overlap Detection
-
-When a selected day has overlapping events:
-- **Orange alert banner** appears at the top
-- **List of conflicts** with exact time periods
-- **Event pairs** showing which events overlap
-- **Duration details** for each event
-
-#### Event List
-
-Events on the selected day show:
-- **Orange background** if involved in an overlap
-- **Warning icon** for conflicting events
-- **Time range** (HH:mm - HH:mm) for each event
-- **All badges** - Type, Environment, Priority, Status
-- **Links** to source systems
-
-#### Filters
-
-Same advanced filtering as other event views.
-
----
-
-### Overlaps View
-
-**Purpose:** Dedicated page for managing scheduling conflicts
-
-#### Statistics
-
-Three key metrics:
-- **Total Overlaps** - Number of conflicts in the period
-- **Days with Overlaps** - How many days are affected
-- **Services Involved** - Number of unique services
-
-#### Period Selection
-
-- **Period selector** - 1, 3, 7, 14, or 30 days
-- **Navigation buttons** - Previous/Next/Today
-- **Date range display** - Shows current period
-
-#### Conflict Details
-
-For each day with overlaps:
-
-**Overlap Information:**
-- **Time period** - Exact overlap window (HH:mm - HH:mm)
-- **Duration** - Length of conflict in minutes
-
-**Side-by-Side Comparison:**
-Two cards showing each conflicting event:
-- Event type and environment badges
-- Title (clickable for details)
-- Service name
-- Start and end times
-
-**Contact Information:**
-If the service is in the catalog:
-- **Owner name** - Team or person responsible
-- **Email** - Clickable mailto: link
-- **Slack channel** - Direct link to team channel
-
-#### Use Case
-
-Use this page to:
-1. Identify scheduling conflicts
-2. Contact responsible teams
-3. Coordinate deployment windows
-4. Avoid production incidents
-
----
+An event without an end date counts as a single moment.
 
 ## Insights
 
-**Purpose:** Analytics and statistics on event activity over a configurable period
+Activity over 7 to 90 days or custom dates, compared with the period before, for every service or a single one.
 
-### Filters
-
-- **Environment** - Filter by a specific environment (default: All)
-- **Service** - Filter by a specific service (default: All)
-- **Period** - Configurable period (default: last 30 days)
-
-### Statistics Cards
-
-Four event type breakdowns with count and percentage:
-- **Deployments**
-- **Incidents**
-- **Operations**
-- **Drifts**
-
-### Charts
-
-- **Top Projects** - Most active projects during the period
-- **Event Distribution** - Visual breakdown of event types and statuses
-
----
+- **Deployment success** - Successful deployments among those that finished
+- **Incident resolution** - Median time between the start and the end of closed incidents. It needs an end date.
+- **Production changes** - Deployments and operations in production and MCO
+- **Evolution** and **Most active services** - Select a column or a service to list its events
 
 ## Catalog
 
-**Purpose:** Inventory of all modules, libraries, and projects
+The inventory of services and deliverables, filtered by type, language, platform, SLA and owner. Select an entry to open its sheet, or its full page to share it. See [CATALOG.md](./CATALOG.md) for the fields.
 
-### Quick Filters
+- **Right now** - Open incidents, changes under way and locks, shown on every tab
+- **Overview** - Version, impact of a failure, deployments and incidents over 30 days, links and contacts, service level, vulnerabilities
+- **Dependencies** - Impact map, services that depend on it, services it needs, deliverables with their version
+- **Events** - Every event of the last 30 days
+- **Infrastructure** - Databases, queues, buckets and other resources
 
-#### Search Bar
+The sheet of a deliverable (library, package, module, chart, container) shows the projects **using it** and its **versions**: the latest one, and the reference projects should use.
 
-Type to search across:
-- Service name
-- Description
-- Owner name
+## Architecture
 
-Clear button (X) appears when text is entered.
+How the services of the catalog depend on each other, entry points on the left and foundations on the right. The services whose failure affects the most others are ranked next to the map.
 
-#### Type Filters
+Select a service to centre the map on it:
 
-Click badges to filter by:
-- Module
-- Library
-- Workflow
-- Project
-- Chart
-- Package
-- Container
+- **On its left** - The services that fail with it, directly or in cascade
+- **On its right** - What it needs to run
+- **If it fails** - Number of affected services, critical SLAs and teams to notify
+- **What it needs** - Dependencies, deliverables and infrastructure
+- **Last 24 h** - Incidents and changes on the service and on what it needs
 
-Active filters show in blue.
+Only running services count: libraries, packages, modules, charts and containers are listed under **What it needs**, but never affect the impact. Every declared dependency is considered blocking, and an undeclared one is not seen.
 
-#### Language Filters
+The **List** view gives the same figures as a table. The selection is kept in the URL (`?service=payment-api`), so an impact can be shared.
 
-Click badges to filter by programming language:
-- Go, Java, Python, PHP
-- JavaScript, TypeScript, Rust
-- Terraform, Helm, Docker
-- And more...
+## Drifts
 
-Each badge shows the language icon.
+Differences between your infrastructure and its code.
 
-#### Multi-Selection
+- **Active** and **All** - Active drifts are those not done, closed or successful
+- **Link ticket** - Attaches the URL of a ticket to the drift
+- **Fixed** - Marks the drift as done and records who fixed it
 
-- Click multiple filters to combine them
-- **Clear All** button appears when filters are active
-- Result count updates in real-time
+## RPA usage
 
-### Catalog Table
-
-Columns:
-- **Name** - Service identifier with package icon
-- **Type** - Badge showing catalog type
-- **Language** - Badge with language icon
-- **Version** - Current version number
-- **Owner** - Team or person responsible
-- **Description** - Brief description (truncated)
-- **Links** - Icons for repository and documentation
-
-### Adding to Catalog
-
-Click **"New Service"** in the header to register a new service.
-
----
-
-### Architecture View
-
-**Purpose:** Visualize service dependencies and relationships
-
-Accessible at `/catalog/dependencies`. Displays an interactive dependency graph of services registered in the catalog, with a **Legend** explaining the visual indicators.
-
----
-
-### Compliance View
-
-**Purpose:** Track which projects use outdated versions of their declared deliverables
-
-Accessible at `/catalog/version-compliance`.
-
-#### Statistics Cards
-
-- **Total Projects** - All projects in the catalog
-- **Compliant** - Projects using up-to-date deliverable versions
-- **Non-Compliant** - Projects with at least one outdated deliverable
-- **No Deliverables** - Projects without declared deliverables
-
-#### Filters
-
-- **Search** - Filter by project or deliverable name
-- **Type** - Package, Chart, Container, Module
-
-#### Compliance Table
-
-Columns:
-- **Project** - Project name
-- **Status** - Compliant / Non-Compliant / No Deliverables
-- **Compliance** - Percentage of up-to-date deliverables
-- **Deliverables** - Total count of declared deliverables
-- **Outdated** - Count of outdated deliverables
-- **Actions** - View Details button
-
----
-
-## Drifts Management
-
-**Purpose:** Track and manage configuration drifts
-
-### Statistics
-
-Three cards showing:
-- **Total Drifts** - All detected drifts
-- **Unresolved** - Drifts not yet fixed
-- **Resolved** - Completed drifts
-
-### Drift Cards
-
-Each drift displays:
-- **Status badge** - Resolved (green) or In Progress (yellow)
-- **Title** - Drift description
-- **Message** - Detailed drift information (scrollable)
-- **Service** - Affected service in monospace badge
-- **Source** - Detection source
-- **Environment** - Where drift was detected
-- **Owner** - Responsible person/team
-- **Timestamp** - When drift was detected
-
-### Jira Integration
-
-#### Adding a Ticket
-
-1. Click **"Add Ticket"** button on any drift
-2. Modal opens with drift information
-3. Click **"Open Jira (New Tab)"** to create a ticket
-   - Title and description are pre-filled
-   - Create the ticket in Jira
-4. Copy the ticket URL
-5. Paste it in the **"Jira Ticket URL"** field
-6. Click **"Save Ticket Link"**
-
-#### Viewing Linked Tickets
-
-- Linked tickets appear as clickable links
-- External link icon indicates it opens in a new tab
-- Click to view the ticket in Jira
-
-#### Updating Tickets
-
-Click **"Update Ticket"** to change the linked ticket URL.
-
-### Filters
-
-Filter drifts by:
-- Environment
-- Priority
-- Status
-- Service (from catalog)
-
-### Creating a Drift
-
-Click **"New Drift"** in the header bar to manually create a drift event.
-
----
-
-## RPA Usage
-
-**Purpose:** Monitor Robotic Process Automation activities
-
-### Statistics
-
-Three cards showing:
-- **Total Operations** - All RPA operations
-- **Success** - Successful executions
-- **Failures** - Failed operations
-
-### Operation Cards
-
-Each RPA operation displays:
-- **Type badge** - Operation type
-- **Title** - Operation description
-- **Service** - RPA service name
-- **Environment** - Execution environment
-- **Status badges** - Priority and Status
-- **Timestamp** - Execution time
-
-### Filters
-
-Same filtering capabilities as other event views.
-
-### Creating an RPA Event
-
-Click **"New RPA"** in the header bar to manually create an RPA event.
-
----
+Runs of your robots: totals, usage by service, the last six months and the list of operations.
 
 ## Locks
 
-**Purpose:** View and manage deployment and operation locks across services
-
-Accessible at `/locks`.
-
-### Statistics
-
-Three summary cards:
-- **Total Locks** - All active locks
-- **Unique Services** - Number of distinct services with locks
-- **Environments** - Number of environments affected
-
-### Lock Table
-
-Columns:
-- **Service** - Locked service name
-- **Environment** - Environment where the lock applies
-- **Resource** - Type of locked resource (deployment, operation, etc.)
-- **Locked By** - Username or team that acquired the lock
-- **Created At** - Date and time the lock was created
-- **Duration** - Time elapsed since lock creation
-- **Actions** - **Unlock** button to release the lock
-
-### Creating a Lock
-
-Click **"New Lock"** in the header bar to acquire a new lock.
-
----
+Services closed to concurrent changes, with who locked them and since when. **Unlock** asks for your name. Locking a service that is already locked is refused.
 
 ## Links
 
-**Purpose:** Quick access portal to all your tools and resources, synced from Homer
-
-Accessible at `/links`.
-
-### Features
-
-- **Filter** bar (`Ctrl+K`) - Filter links by name
-- **Refresh** button - Reload links from Homer
-- **Add Link** button - Manually add a local link
-
-Links are organized by **categories** (e.g., team names, tool groups). When Homer is unavailable, local links are shown instead.
-
----
-
-## Advanced Features
-
-### Event Details Modal
-
-Click any event to open a detailed modal showing:
-
-**Header:**
-- Event type icon and badge
-- Title
-- Close button (X)
-
-**Information Sections:**
-- **Service** - Service name
-- **Source** - Event source system
-- **Environment** - Deployment environment
-- **Owner** - Responsible person/team
-- **Priority** - Event priority level
-- **Status** - Current status
-- **Dates** - Start and end times (if applicable)
-
-**Message:**
-- Full event message or description
-- Scrollable if long
-
-**Links:**
-- All associated links (Slack, GitHub, etc.)
-- Appropriate icons for each source
-- Open in new tabs
-
-**Metadata:**
-- Event ID
-- Creation timestamp
-- Last update time
-
-### Filtering Best Practices
-
-1. **Start broad** - View all events first
-2. **Add filters gradually** - Narrow down step by step
-3. **Use multiple filters** - Combine for precise results
-4. **Check active count** - Badge shows how many filters are active
-5. **Clear when done** - Use "Clear All Filters" to reset
-
-### Keyboard Shortcuts
-
-- **Ctrl+K / ⌘K** - Open global search
-- **Escape** - Close modals
-- **F5** - Refresh page
-- **Ctrl/Cmd + F** - Browser search (works in tables)
-
-### Performance Tips
-
-- Use time period filters to limit data
-- Apply service filters for faster loading
-- Clear filters when not needed
-- Refresh page if data seems stale
-
-### Mobile Usage
-
-Tracker is responsive and works on mobile devices:
-- Navigation collapses to hamburger menu
-- Cards stack vertically
-- Badges wrap to multiple lines
-- Touch-friendly buttons and links
-
----
+Your tools, grouped by category. Links come from the configuration of Tracker, from Homer when it is connected, and from **Add Link**. See [LINKS.md](./LINKS.md).
 
 ## Troubleshooting
 
-### Events Not Appearing
+- **An event is missing** - Check the period, then **Clear** the filters. Pages select events by start date.
+- **An overlap is missing** - Both events need an environment, the same service, and dates that overlap.
+- **An incident stays in the banner** - Close it from its sheet. An end date is not enough.
+- **A service is missing from Architecture** - It has no declared dependency, or its type is a deliverable.
+- **A ticket link is wrong** - Short ticket keys use the Jira domain set by your administrator.
 
-1. Check time period selection
-2. Verify filters are not too restrictive
-3. Ensure events exist for the selected period
-4. Try "Clear All Filters"
-
-### Overlaps Not Detected
-
-Overlaps are detected when:
-- Events have start and end dates
-- Time periods actually overlap
-- Events are in the selected time range
-
-### Jira Links Not Working
-
-1. Verify Jira domain is configured
-2. Check you're logged into Jira
-3. Ensure ticket URL is correct
-4. Contact admin if domain is not set
-
-### Filters Not Working
-
-1. Refresh the page
-2. Clear browser cache
-3. Check console for errors (F12)
-4. Report issue to admin
-
----
-
-## Best Practices
-
-### For Operators
-
-1. **Check Dashboard daily** for overview
-2. **Use Streamline** to plan deployments
-3. **Monitor Overlaps** to avoid conflicts
-4. **Link Jira tickets** to drifts
-5. **Filter by your services** for focus
-
-### For Managers
-
-1. **Review Insights** for trends over 30 days
-2. **Check overlap page** for coordination issues
-3. **Monitor drift resolution** times
-4. **Use calendar view** for planning
-5. **Check Compliance** to track outdated deliverables
-
-### For Teams
-
-1. **Coordinate via Overlaps page** before deploying
-2. **Update catalog** with accurate contact info
-3. **Link tickets** for traceability
-4. **Use consistent naming** for services
-5. **Document in event messages** for context
-6. **Use Locks** to prevent concurrent deployments
-
----
-
-## Support
-
-### Getting Help
-
-- **Documentation** - Check `/docs` folder
-- **GitHub Issues** - Report bugs or request features
-- **Team Chat** - Contact DevOps team
-- **Email** - support@your-domain.com
-
-### Reporting Issues
-
-Include:
-1. Page where issue occurred
-2. Steps to reproduce
-3. Expected vs actual behavior
-4. Screenshots if applicable
-5. Browser and version
-
-### Feature Requests
-
-Submit via:
-- GitHub Issues with "enhancement" label
-- Team feedback channel
-- Direct message to DevOps team
-
----
-
-## Glossary
-
-**Architecture** - Interactive visualization of service dependencies and relationships
-
-**Compliance** - Tracking whether projects use up-to-date versions of their declared deliverables
-
-**Drift** - Unintended configuration change detected in infrastructure
-
-**Event** - Any tracked activity (deployment, operation, incident, etc.)
-
-**Insights** - Analytics view showing event distribution and trends over a configurable period
-
-**Lock** - A mechanism to prevent concurrent deployments or operations on a service
-
-**Overlap** - Two or more events running simultaneously
-
-**RPA** - Robotic Process Automation
-
-**Service** - Application, module, or system being tracked
-
-**Streamline** - Gantt-style timeline visualization
-
-**P1-P5** - Priority levels (P1 = Critical, P5 = Low)
-
----
-
-**Last Updated:** April 2026
-**Version:** 2.0
+Report a bug or suggest a feature on [GitHub](https://github.com/BananaOps/tracker/issues).

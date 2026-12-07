@@ -79,37 +79,20 @@ export default function UsedDeliverablesManager({
     onUpdate(updated)
   }
 
-  const getTypeIcon = (type: CatalogType) => {
-    switch (type) {
-      case CatalogType.PACKAGE:
-        return '📦'
-      case CatalogType.CHART:
-        return '⚙️'
-      case CatalogType.CONTAINER:
-        return '🐳'
-      case CatalogType.MODULE:
-        return '🧩'
-      case CatalogType.LIBRARY:
-        return '📚'
-      default:
-        return '📦'
-    }
-  }
-
   const getTypeColor = (type: CatalogType) => {
     switch (type) {
       case CatalogType.PACKAGE:
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+        return 'bg-status-run-wash text-status-run'
       case CatalogType.CHART:
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+        return 'bg-status-plan-wash text-status-plan'
       case CatalogType.CONTAINER:
-        return 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300'
+        return 'bg-status-run-wash text-status-run'
       case CatalogType.MODULE:
-        return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+        return 'bg-status-ok-wash text-status-ok'
       case CatalogType.LIBRARY:
-        return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+        return 'bg-status-warn-wash text-status-warn'
       default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300'
+        return 'bg-raised text-ink'
     }
   }
 
@@ -133,7 +116,7 @@ export default function UsedDeliverablesManager({
   return (
     <div className="card">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center space-x-2">
+        <h3 className="text-lg font-semibold text-ink flex items-center space-x-2">
           <Package className="w-5 h-5" />
           <span>Used Deliverables</span>
         </h3>
@@ -146,16 +129,16 @@ export default function UsedDeliverablesManager({
         </button>
       </div>
 
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+      <p className="text-sm text-ink-2 mb-4">
         Track which packages, charts, containers, modules, and libraries are used in this project with their specific versions.
       </p>
 
       {/* Add New Deliverable Form */}
       {isAdding && (
-        <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 mb-4">
+        <div className="p-4 bg-surface rounded-lg border border-rule mb-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Deliverable
               </label>
               <select
@@ -168,7 +151,7 @@ export default function UsedDeliverablesManager({
                   <optgroup key={type} label={getTypeLabel(type as CatalogType)}>
                     {deliverables.map((deliverable) => (
                       <option key={deliverable.name} value={deliverable.name}>
-                        {getTypeIcon(deliverable.type)} {deliverable.name}
+                        {deliverable.name}
                         {deliverable.latestVersion && ` (latest: ${deliverable.latestVersion})`}
                       </option>
                     ))}
@@ -176,7 +159,7 @@ export default function UsedDeliverablesManager({
                 ))}
               </select>
               {newDeliverable.name && selectedDeliverableInfo && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-ink-2 mt-1">
                   Type: {getTypeLabel(selectedDeliverableInfo.type)}
                   {selectedDeliverableInfo.latestVersion && ` • Latest: ${selectedDeliverableInfo.latestVersion}`}
                   {selectedDeliverableInfo.referenceVersion && ` • Reference: ${selectedDeliverableInfo.referenceVersion}`}
@@ -184,7 +167,7 @@ export default function UsedDeliverablesManager({
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Version Used
               </label>
               {selectedDeliverableInfo?.availableVersions && selectedDeliverableInfo.availableVersions.length > 0 ? (
@@ -226,14 +209,14 @@ export default function UsedDeliverablesManager({
                 <button
                   type="button"
                   onClick={() => setNewDeliverable({ ...newDeliverable, versionUsed: selectedDeliverableInfo.referenceVersion! })}
-                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1"
+                  className="text-xs text-status-run hover:underline mt-1"
                 >
                   Use recommended version ({selectedDeliverableInfo.referenceVersion})
                 </button>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Description (Optional)
               </label>
               <input
@@ -246,7 +229,7 @@ export default function UsedDeliverablesManager({
             </div>
             <div className="flex items-end">
               <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-ink mb-1">
                   Quick Actions
                 </label>
                 <div className="flex space-x-2">
@@ -254,7 +237,7 @@ export default function UsedDeliverablesManager({
                     <button
                       type="button"
                       onClick={() => setNewDeliverable({ ...newDeliverable, versionUsed: selectedDeliverableInfo.latestVersion! })}
-                      className="px-2 py-1 text-xs bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-sm hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
+                      className="px-2 py-1 text-xs bg-status-ok-wash text-status-ok rounded-sm hover:bg-status-ok-wash transition-colors"
                     >
                       Latest
                     </button>
@@ -263,7 +246,7 @@ export default function UsedDeliverablesManager({
                     <button
                       type="button"
                       onClick={() => setNewDeliverable({ ...newDeliverable, versionUsed: selectedDeliverableInfo.referenceVersion! })}
-                      className="px-2 py-1 text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded-sm hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
+                      className="px-2 py-1 text-xs bg-status-run-wash text-status-run rounded-sm hover:bg-status-run-wash transition-colors"
                     >
                       Recommended
                     </button>
@@ -303,11 +286,11 @@ export default function UsedDeliverablesManager({
       {/* Deliverables List */}
       {usedDeliverables.length === 0 ? (
         <div className="text-center py-8">
-          <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <Package className="w-12 h-12 text-muted mx-auto mb-3" />
+          <p className="text-sm text-ink-2">
             No deliverables tracked yet
           </p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             Add packages, charts, containers, modules, or libraries used in this project
           </p>
         </div>
@@ -324,7 +307,6 @@ export default function UsedDeliverablesManager({
               onCancelEdit={() => setEditingIndex(null)}
               onRemove={() => handleRemove(index)}
               availableDeliverables={availableDeliverables}
-              getTypeIcon={getTypeIcon}
               getTypeColor={getTypeColor}
               getTypeLabel={getTypeLabel}
             />
@@ -344,7 +326,6 @@ interface DeliverableItemProps {
   onCancelEdit: () => void
   onRemove: () => void
   availableDeliverables: DeliverableInfo[]
-  getTypeIcon: (type: CatalogType) => string
   getTypeColor: (type: CatalogType) => string
   getTypeLabel: (type: CatalogType) => string
 }
@@ -357,7 +338,6 @@ function DeliverableItem({
   onCancelEdit,
   onRemove,
   availableDeliverables,
-  getTypeIcon,
   getTypeColor,
   getTypeLabel
 }: DeliverableItemProps) {
@@ -395,10 +375,10 @@ function DeliverableItem({
 
   if (isEditing) {
     return (
-      <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+      <div className="p-4 bg-status-run-wash rounded-lg border border-status-run">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Deliverable
             </label>
             <select
@@ -411,7 +391,7 @@ function DeliverableItem({
                 <optgroup key={type} label={getTypeLabel(type as CatalogType)}>
                   {deliverables.map((deliverable) => (
                     <option key={deliverable.name} value={deliverable.name}>
-                      {getTypeIcon(deliverable.type)} {deliverable.name}
+                      {deliverable.name}
                       {deliverable.latestVersion && ` (latest: ${deliverable.latestVersion})`}
                     </option>
                   ))}
@@ -419,7 +399,7 @@ function DeliverableItem({
               ))}
             </select>
             {editForm.name && selectedDeliverableInfo && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-xs text-ink-2 mt-1">
                 Type: {getTypeLabel(selectedDeliverableInfo.type)}
                 {selectedDeliverableInfo.latestVersion && ` • Latest: ${selectedDeliverableInfo.latestVersion}`}
                 {selectedDeliverableInfo.referenceVersion && ` • Reference: ${selectedDeliverableInfo.referenceVersion}`}
@@ -427,7 +407,7 @@ function DeliverableItem({
             )}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Version Used
             </label>
             {selectedDeliverableInfo?.availableVersions && selectedDeliverableInfo.availableVersions.length > 0 ? (
@@ -470,7 +450,7 @@ function DeliverableItem({
                 <button
                   type="button"
                   onClick={() => setEditForm({ ...editForm, versionUsed: selectedDeliverableInfo.latestVersion! })}
-                  className="text-xs text-green-600 dark:text-green-400 hover:underline"
+                  className="text-xs text-status-ok hover:underline"
                 >
                   Use latest ({selectedDeliverableInfo.latestVersion})
                 </button>
@@ -479,7 +459,7 @@ function DeliverableItem({
                 <button
                   type="button"
                   onClick={() => setEditForm({ ...editForm, versionUsed: selectedDeliverableInfo.referenceVersion! })}
-                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-xs text-status-run hover:underline"
                 >
                   Use recommended ({selectedDeliverableInfo.referenceVersion})
                 </button>
@@ -487,7 +467,7 @@ function DeliverableItem({
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Description
             </label>
             <input
@@ -521,23 +501,22 @@ function DeliverableItem({
   }
 
   return (
-    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors">
+    <div className="flex items-center justify-between p-4 bg-surface rounded-lg border border-rule hover:bg-raised transition-colors">
       <div className="flex items-center space-x-4 flex-1">
-        <div className="text-2xl">{getTypeIcon(deliverable.type)}</div>
         <div className="flex-1">
           <div className="flex items-center space-x-3 mb-1">
-            <span className="font-medium text-gray-900 dark:text-gray-100">
+            <span className="font-medium text-ink">
               {deliverable.name}
             </span>
-            <span className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${getTypeColor(deliverable.type)}`}>
+            <span className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-xs ${getTypeColor(deliverable.type)}`}>
               {getTypeLabel(deliverable.type)}
             </span>
-            <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
+            <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-xs bg-raised text-ink">
               v{deliverable.versionUsed}
             </span>
           </div>
           {deliverable.description && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-ink-2">
               {deliverable.description}
             </p>
           )}
@@ -546,14 +525,14 @@ function DeliverableItem({
       <div className="flex items-center space-x-2">
         <button
           onClick={onStartEdit}
-          className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+          className="p-2 text-muted hover:text-status-run hover:bg-status-run-wash rounded-lg transition-colors"
           title="Edit deliverable"
         >
           <Edit3 className="w-4 h-4" />
         </button>
         <button
           onClick={onRemove}
-          className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+          className="p-2 text-muted hover:text-status-fail hover:bg-status-fail-wash rounded-lg transition-colors"
           title="Remove deliverable"
         >
           <Trash2 className="w-4 h-4" />

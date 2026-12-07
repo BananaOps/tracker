@@ -16,10 +16,10 @@ describe('cn', () => {
     expect(cn('shadow-xs', 'shadow-overlay')).toBe('shadow-overlay')
   })
 
-  it('knows the twelve type styles of tokens.json', () => {
+  it('knows the type styles of tokens.json', () => {
     expect(typeStyles).toEqual([
-      'metric-xl', 'metric', 'title-lg', 'title', 'title-sm', 'summary',
-      'body-strong', 'body', 'caption', 'data', 'data-sm', 'data-strong',
+      'display-xl', 'display-lg', 'display', 'display-sm', 'title', 'body-strong', 'body',
+      'small', 'caption', 'data', 'data-sm', 'label', 'stamp',
     ])
   })
 })
