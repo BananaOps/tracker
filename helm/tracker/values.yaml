@@ -25,6 +25,35 @@ env:
     workspace: "your-workspace"
     # Slack channel ID for deployment events (e.g., C01234ABCDE)
     eventsChannel: ""
+    # Slack bot: commands, forms, messages and daily digest (see docs/SLACK.md)
+    bot:
+      enabled: false
+      # Existing Secret holding the keys SLACK_BOT_TOKEN and SLACK_SIGNING_SECRET
+      existingSecret: ""
+      timezone: "Europe/Paris"
+      # Cron expression of the daily digest, in the time zone above ("off" to disable it)
+      digestSchedule: "0 8 * * *"
+      # Channel of each event type. A type without a channel is not posted.
+      channels:
+        deployment: ""
+        operation: ""
+        drift: ""
+        incident: ""
+        rpaUsage: ""
+      # Dedicated ingress for the requests of Slack. It only exposes the three
+      # /slack/ endpoints, so that the rest of Tracker can stay private.
+      # Created only when the bot is enabled too.
+      ingress:
+        enabled: false
+        # Class of an ingress controller reachable from the internet
+        className: traefik
+        annotations: {}
+          # cert-manager.io/cluster-issuer: letsencrypt
+        # Public host, e.g. tracker-slack.example.com
+        host: ""
+        # TLS secret of the host. Slack requires HTTPS: leave it empty only
+        # when TLS is handled elsewhere (load balancer, default certificate).
+        tlsSecretName: ""
   homer:
     # URL of your Homer dashboard to import links from (optional)
     # Example: http://homer.example.com

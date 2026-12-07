@@ -1,0 +1,39 @@
+{{- $bot := .Values.env.slack.bot -}}
+{{- if and $bot.enabled $bot.ingress.enabled -}}
+{{- $fullName := include "tracker.fullname" . -}}
+{{- $host := required "env.slack.bot.ingress.host is required when the Slack ingress is enabled" $bot.ingress.host -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ printf "%s-slack" $fullName }}
+  labels:
+    {{- include "tracker.labels" . | nindent 4 }}
+  {{- with $bot.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $bot.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with $bot.ingress.tlsSecretName }}
+  tls:
+    - hosts:
+        - {{ $host | quote }}
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          {{- /* Exact paths: nothing else of Tracker is reachable here. */}}
+          {{- range list "command" "interactive_api_endpoint" "option-load-endpoint" }}
+          - path: /slack/{{ . }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ $fullName }}
+                port:
+                  number: {{ $.Values.service.http.port }}
+          {{- end }}
+{{- end }}

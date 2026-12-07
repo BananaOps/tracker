@@ -75,6 +75,35 @@ spec:
             - name: SLACK_EVENTS_CHANNEL
               value: {{ .Values.env.slack.eventsChannel | quote }}
             {{- end }}
+            {{- with .Values.env.slack.bot }}
+            {{- if .enabled }}
+            {{- $secret := required "env.slack.bot.existingSecret is required when the Slack bot is enabled" .existingSecret }}
+            - name: SLACK_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret | quote }}
+                  key: SLACK_BOT_TOKEN
+            - name: SLACK_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret | quote }}
+                  key: SLACK_SIGNING_SECRET
+            - name: TRACKER_TIMEZONE
+              value: {{ .timezone | quote }}
+            - name: TRACKER_SLACK_CRON_MESSAGE
+              value: {{ .digestSchedule | quote }}
+            - name: TRACKER_DEPLOYMENT_CHANNEL
+              value: {{ .channels.deployment | quote }}
+            - name: TRACKER_OPERATION_CHANNEL
+              value: {{ .channels.operation | quote }}
+            - name: TRACKER_DRIFT_CHANNEL
+              value: {{ .channels.drift | quote }}
+            - name: TRACKER_INCIDENT_CHANNEL
+              value: {{ .channels.incident | quote }}
+            - name: TRACKER_RPA_USAGE_CHANNEL
+              value: {{ .channels.rpaUsage | quote }}
+            {{- end }}
+            {{- end }}
             {{- if .Values.env.homer.url }}
             - name: HOMER_URL
               value: {{ .Values.env.homer.url | quote }}
