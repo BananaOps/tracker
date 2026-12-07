@@ -33,7 +33,7 @@ CI (`.github/workflows/go-test.yml`) runs golangci-lint, gosec (`-exclude=G103,G
 
 ## Architecture
 
-**Request flow.** `main.go` → `cmd/serv.go` (cobra `serv` command) wires everything: auth config/stores, the gRPC server, and a grpc-gateway `runtime.ServeMux`. The gateway uses `Register*HandlerServer` (in-process, not a proxy to the gRPC port), so REST requests call the same `server.*` structs directly **without going through gRPC interceptors**. The HTTP handler stack is: `auth.HTTPMiddleware` → SPA file server for `web/dist` (falls back to `index.html`; `/api/`, `/docs`, `/swagger.json`, `/config.js` go to the mux). Ports are hardcoded in `serv.go` even though `internal/config` reads `GRPC_PORT`/`HTTP_PORT`.
+**Request flow.** `main.go` → `cmd/serv.go` (cobra `serv` command) wires everything: auth config/stores, the gRPC server, and a grpc-gateway `runtime.ServeMux`. The gateway uses `Register*HandlerServer` (in-process, not a proxy to the gRPC port), so REST requests call the same `server.*` structs directly **without going through gRPC interceptors**. The HTTP handler stack is: `auth.HTTPMiddleware` → SPA file server for `web/dist` (falls back to `index.html`; `/api/`, `/docs`, `/swagger.json`, `/config.js` go to the mux). Ports come from `HTTP_PORT`, `GRPC_PORT` and `METRICS_PORT`.
 
 **Layers.**
 - `proto/<domain>/v1alpha1/*.proto` — source of truth for the API (event, catalog, lock, auth). REST routes come from `google.api.http` options under `/api/v1alpha1/...`.

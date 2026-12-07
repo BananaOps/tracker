@@ -10,6 +10,10 @@ import (
 
 func TestCreateMongoUri(t *testing.T) {
 
+	assert.Equal(t, "mongodb+srv://u:p@cluster.example.com", createMongoUri(config.Database{
+		URI: "mongodb+srv://u:p@cluster.example.com", Host: "ignored", Username: "ignored", Password: "ignored",
+	}))
+
 	testCases := []struct {
 		name     string
 		excepted string

@@ -91,7 +91,8 @@ var serv = &cobra.Command{
 		}
 
 		// Set up gRPC server
-		grpcServerEndpoint := "localhost:8765"
+		// Every interface: a container is reached from outside
+		grpcServerEndpoint := ":" + config.ConfigGeneral.GrpcPort
 		grpcServer := grpc.NewServer(
 			grpc.ChainUnaryInterceptor(server.RecoverUnary(), auth.UnaryInterceptor(resolver)),
 			grpc.ChainStreamInterceptor(server.RecoverStream(), auth.StreamInterceptor(resolver)),
@@ -376,7 +377,7 @@ var serv = &cobra.Command{
 		httpHandler = auth.HTTPMiddleware(resolver, authCfg)(httpHandler)
 
 		httpServer := &http.Server{
-			Addr:              "0.0.0.0:8080",
+			Addr:              ":" + config.ConfigGeneral.HttpPort,
 			ReadHeaderTimeout: 2 * time.Second, // Fix CWE-400 Potential Slowloris Attack because ReadHeaderTimeout is not configured in the http.Server
 			Handler:           httpHandler,
 			ErrorLog:          httplogger,
@@ -389,7 +390,7 @@ var serv = &cobra.Command{
 		muxMetrics.Handle("/metrics", promhttp.Handler())
 
 		metricsServer := &http.Server{
-			Addr:              "0.0.0.0:8081",
+			Addr:              ":" + config.ConfigGeneral.MetricsPort,
 			ReadHeaderTimeout: 2 * time.Second, // Fix CWE-400 Potential Slowloris Attack because ReadHeaderTimeout is not configured in the http.Server
 			Handler:           muxMetrics,
 			ErrorLog:          httplogger,
@@ -400,11 +401,10 @@ var serv = &cobra.Command{
 			// create socket to listen to requests
 			listener, err := net.Listen("tcp", grpcServerEndpoint)
 			if err != nil {
-				log.Fatal(fmt.Println("error starting tcp listener on port 8765", err))
-				os.Exit(1)
+				log.Fatalf("cannot listen for gRPC on %s: %v", grpcServerEndpoint, err)
 			}
 
-			slog.Info("gRPC server listening on :8765")
+			slog.Info("gRPC server listening on " + grpcServerEndpoint)
 			// start listening
 			if err := grpcServer.Serve(listener); err != nil {
 				log.Fatal(fmt.Printf("Failed to serve gRPC server: %v\n", err))
@@ -415,9 +415,9 @@ var serv = &cobra.Command{
 
 		// Start HTTP server in a separate goroutine
 		go func() {
-			slog.Info("HTTP server listening on :8080")
-			slog.Info("Swagger UI available at http://localhost:8080/docs")
-			slog.Info("Swagger JSON available at http://localhost:8080/swagger.json")
+			slog.Info("HTTP server listening on " + httpServer.Addr)
+			slog.Info("Swagger UI available at http://localhost" + httpServer.Addr + "/docs")
+			slog.Info("Swagger JSON available at http://localhost" + httpServer.Addr + "/swagger.json")
 			if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				log.Fatal(fmt.Printf("Failed to serve HTTP server: %v\n", err))
 				os.Exit(1)
@@ -426,7 +426,7 @@ var serv = &cobra.Command{
 
 		go func() {
 			// Exposer prometheus metrics
-			slog.Info("metrics server listening on :8081")
+			slog.Info("metrics server listening on " + metricsServer.Addr)
 			if err := metricsServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				log.Fatal(fmt.Printf("Failed to serve metrics server: %v\n", err))
 				os.Exit(1)

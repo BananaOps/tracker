@@ -13,18 +13,17 @@ Tracker is configured primarily through environment variables. Below is a comple
 | `DB_HOST` | `localhost` | MongoDB hostname or IP address |
 | `DB_PORT` | `27017` | MongoDB port |
 | `DB_NAME` | `tracker` | Database name |
-| `DB_USER` | - | MongoDB username (optional) |
-| `DB_PASSWORD` | - | MongoDB password (optional) |
-| `DB_AUTH_SOURCE` | `admin` | MongoDB authentication database |
-| `DB_TIMEOUT` | `10s` | Connection timeout |
+| `DB_URI` | - | Full connection string, replaces `DB_HOST`, `DB_PORT`, `DB_USERNAME` and `DB_PASSWORD` |
+| `DB_USERNAME` | - | Username for FerretDB or LDAP: the connection then uses TLS and the `PLAIN` mechanism |
+| `DB_PASSWORD` | - | Password of `DB_USERNAME` |
+| `DB_CA_FILE` | - | CA certificate (PEM) of the server |
+
+A MongoDB server with a password, a replica set or Atlas needs `DB_URI`. Special characters of the password must be percent-encoded. `DB_NAME` still names the database.
 
 **Example:**
 ```bash
-DB_HOST=mongodb.example.com
-DB_PORT=27017
+DB_URI=mongodb://tracker_user:secure_password@mongodb.example.com:27017/?authSource=admin
 DB_NAME=tracker_prod
-DB_USER=tracker_user
-DB_PASSWORD=secure_password
 ```
 
 ### Server Configuration
@@ -181,8 +180,7 @@ metadata:
   name: tracker-secrets
 type: Opaque
 stringData:
-  DB_USER: "tracker_user"
-  DB_PASSWORD: "secure_password"
+  DB_URI: "mongodb://tracker_user:secure_password@mongodb:27017/?authSource=admin"
 ```
 
 Apply to deployment:
@@ -229,12 +227,8 @@ DB_NAME=tracker
 With authentication enabled:
 
 ```bash
-DB_HOST=mongodb.example.com
-DB_PORT=27017
+DB_URI=mongodb://tracker_user:secure_password@mongodb.example.com:27017/?authSource=admin
 DB_NAME=tracker
-DB_USER=tracker_user
-DB_PASSWORD=secure_password
-DB_AUTH_SOURCE=admin
 ```
 
 ### TLS/SSL
@@ -359,11 +353,8 @@ DEMO_MODE=true
 
 ```bash
 # .env.production
-DB_HOST=mongodb-prod.example.com
-DB_PORT=27017
+DB_URI=${DB_URI}  # From secrets manager
 DB_NAME=tracker
-DB_USER=tracker_prod
-DB_PASSWORD=${DB_PASSWORD}  # From secrets manager
 HTTP_PORT=8080
 GRPC_PORT=8765
 LOG_LEVEL=info
@@ -394,12 +385,8 @@ services:
     image: bananaops/tracker:latest
     restart: always
     environment:
-      DB_HOST: mongodb
-      DB_PORT: 27017
+      DB_URI: mongodb://admin:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
       DB_NAME: tracker
-      DB_USER: admin
-      DB_PASSWORD: ${MONGO_PASSWORD}
-      DB_AUTH_SOURCE: admin
       LOG_LEVEL: info
       LOG_FORMAT: json
       DEMO_MODE: false

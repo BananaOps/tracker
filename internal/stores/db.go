@@ -98,7 +98,11 @@ func loadTlsCerts(config config.Database) (tlsConfig *tls.Config) {
 }
 
 func createMongoUri(config config.Database) (uri string) {
-	// prepare the uri for the connection
+	if config.URI != "" {
+		return config.URI
+	}
+	// With a username, TLS and the PLAIN mechanism are kept for the existing
+	// installations (FerretDB, LDAP). DB_URI covers everything else.
 	if config.Username != "" && config.Password != "" {
 		return fmt.Sprintf(
 			"mongodb://%s@%s:%s/%s?maxPoolSize=20&tls=true&authMechanism=PLAIN",
