@@ -946,7 +946,6 @@ export default function () {
   console.log(`  Dashboard:          ${BASE_URL}/dashboard`);
   console.log(`  Catalog:            ${BASE_URL}/catalog`);
   console.log(`  Dependencies:       ${BASE_URL}/catalog/dependencies`);
-  console.log(`  Version Compliance: ${BASE_URL}/catalog/version-compliance`);
   console.log(`  Locks:              ${BASE_URL}/locks`);
 }
 
