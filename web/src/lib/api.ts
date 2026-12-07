@@ -87,6 +87,15 @@ const realEventsApi = {
     return { changelog, totalCount: data.totalCount ?? changelog.length }
   },
 
+  // Records who approved the event. The server signs with the account of a
+  // logged in user, and trusts the name otherwise.
+  approve: async (id: string, user: string) => {
+    const { data } = await axiosInstance.post<{ event: Event }>(`/event/${id}/changelog`, {
+      entry: { user, change_type: 'approved', comment: 'Event approved' },
+    })
+    return convertEventFromAPI(data.event)
+  },
+
   // Add Slack ID to an existing event
   addSlackId: async (id: string, slackId: string) => {
     const { data } = await axiosInstance.post<{ event: Event }>(`/event/${id}/slack`, { slack_id: slackId })

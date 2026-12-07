@@ -78,6 +78,25 @@ func addChangelogEntry(event *v1alpha1.Event, changeType v1alpha1.ChangeType, us
 	event.Changelog = append(event.Changelog, entry)
 }
 
+// author names who signs a changelog entry: the person an integration acts
+// for, or the authenticated caller (a username, or apikey:<prefix>). Only an
+// anonymous caller is taken at its word.
+func author(ctx context.Context, claimed string) string {
+	if actor := auth.ActorFromContext(ctx); actor != "" {
+		return actor
+	}
+	if p, ok := auth.FromContext(ctx); ok && p.IsAuthenticated() && p.Username != "" {
+		return p.Username
+	}
+	return cmp.Or(claimed, "system")
+}
+
+// lockHolder names who holds the lock of a running event: whom to ask, so its
+// owner rather than the API key of a pipeline.
+func lockHolder(ctx context.Context, owner string) string {
+	return cmp.Or(auth.ActorFromContext(ctx), owner, author(ctx, ""))
+}
+
 const (
 	changelogDefaultPerPage = 50
 	changelogMaxPerPage     = 1000
@@ -194,7 +213,7 @@ func (e *Event) CreateEvent(
 	eventCounter.With(prometheus.Labels{"status": i.Attributes.Status.String(), "service": i.Attributes.Service, "environment": i.Attributes.Environment.String()}).Inc()
 
 	// Add initial changelog entry
-	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
+	user := author(ctx, i.Attributes.Owner)
 	addChangelogEntry(event, v1alpha1.ChangeType_created, user, "", "", "", "Event created")
 
 	// Vérifier et créer un lock si nécessaire AVANT de créer l'événement. It is
@@ -204,7 +223,7 @@ func (e *Event) CreateEvent(
 	if shouldCreateLock(i.Attributes.Type, i.Attributes.Status) {
 		var err error
 		// The event has no id yet, the lock gets it below.
-		eventLock, err = e.lockService.lockForEvent(ctx, i.Attributes, user, "")
+		eventLock, err = e.lockService.lockForEvent(ctx, i.Attributes, lockHolder(ctx, i.Attributes.Owner), "")
 		if err != nil {
 			return nil, refused(err, "cannot create event")
 		}
@@ -468,7 +487,7 @@ func (e *Event) UpdateEvent(
 		},
 	}
 
-	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
+	user := author(ctx, i.Attributes.Owner)
 
 	// An event that starts, or that moves while running, needs its service to
 	// be free.
@@ -477,7 +496,7 @@ func (e *Event) UpdateEvent(
 	running := shouldCreateLock(event.Attributes.Type, event.Attributes.Status)
 	var eventLock *lock.Lock
 	if running && (moved || !shouldCreateLock(before.GetType(), before.GetStatus())) {
-		eventLock, err = e.lockService.lockForEvent(ctx, event.Attributes, user, event.Metadata.Id)
+		eventLock, err = e.lockService.lockForEvent(ctx, event.Attributes, lockHolder(ctx, i.Attributes.Owner), event.Metadata.Id)
 		if err != nil {
 			return nil, refused(err, fmt.Sprintf("cannot set the event to %s", event.Attributes.Status))
 		}
@@ -494,12 +513,6 @@ func (e *Event) UpdateEvent(
 
 	// Preserve existing changelog
 	event.Changelog = eventDatabase.Event.Changelog
-
-	// Detect if this is an approval (only owner changed, nothing else)
-	isApproval := eventDatabase.Event.Attributes.Owner != event.Attributes.Owner &&
-		eventDatabase.Event.Attributes.Status == event.Attributes.Status &&
-		eventDatabase.Event.Attributes.Priority == event.Attributes.Priority &&
-		eventDatabase.Event.Title == event.Title
 
 	// Check for status change
 	if eventDatabase.Event.Attributes.Status != event.Attributes.Status {
@@ -553,29 +566,23 @@ func (e *Event) UpdateEvent(
 		)
 	}
 
+	// Check for owner change. It is not an approval: AddChangelogEntry records
+	// those.
+	if eventDatabase.Event.Attributes.Owner != event.Attributes.Owner {
+		addChangelogEntry(
+			event,
+			v1alpha1.ChangeType_updated,
+			user,
+			"owner",
+			eventDatabase.Event.Attributes.Owner,
+			event.Attributes.Owner,
+			"Owner updated",
+		)
+	}
+
 	// Add general update entry if no specific changes were tracked
 	if len(event.Changelog) == len(eventDatabase.Event.Changelog) {
-		if isApproval {
-			addChangelogEntry(
-				event,
-				v1alpha1.ChangeType_approved,
-				user,
-				"",
-				"",
-				"",
-				fmt.Sprintf("Event approved by %s", user),
-			)
-		} else {
-			addChangelogEntry(
-				event,
-				v1alpha1.ChangeType_updated,
-				user,
-				"",
-				"",
-				"",
-				"Event updated",
-			)
-		}
+		addChangelogEntry(event, v1alpha1.ChangeType_updated, user, "", "", "", "Event updated")
 	}
 
 	if eventLock != nil {
@@ -692,10 +699,9 @@ func (e *Event) AddChangelogEntry(
 		return nil, status.Error(codes.InvalidArgument, "entry is required")
 	}
 
-	// Set timestamp if not provided
-	if i.Entry.Timestamp == nil {
-		i.Entry.Timestamp = timestamppb.Now()
-	}
+	// The server signs and dates the entry, whatever the client sent
+	i.Entry.User = author(ctx, i.Entry.User)
+	i.Entry.Timestamp = timestamppb.Now()
 
 	// Append the new changelog entry
 	if eventDatabase.Changelog == nil {
@@ -815,10 +821,7 @@ func (e *Event) AddSlackId(
 	eventDatabase.Metadata.SlackId = i.SlackId
 
 	// Add changelog entry
-	user := "system"
-	if eventDatabase.Attributes.Owner != "" {
-		user = eventDatabase.Attributes.Owner
-	}
+	user := author(ctx, eventDatabase.Attributes.Owner)
 	addChangelogEntry(
 		eventDatabase,
 		v1alpha1.ChangeType_linked,

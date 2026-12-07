@@ -83,6 +83,10 @@ export const staticEventsApi: EventsApi = {
     throw new Error('Delete operation not available in static demo mode')
   },
 
+  approve: async () => {
+    throw new Error('Update operation not available in static demo mode')
+  },
+
   addSlackId: async () => {
     throw new Error('Update operation not available in static demo mode')
   },

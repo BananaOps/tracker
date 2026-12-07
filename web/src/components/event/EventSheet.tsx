@@ -128,8 +128,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   const fail = (fallback: string) => (err: unknown) => setToast({ message: apiErrorMessage(err, fallback), tone: 'error' })
 
   const update = useMutation({
-    mutationFn: ({ next }: { next: Event; message: string }) =>
-      eventsApi.update(id!, convertEventForAPI({ title: next.title, attributes: next.attributes, links: next.links })),
+    mutationFn: ({ next, approvedBy }: { next: Event; message: string; approvedBy?: string }) =>
+      approvedBy
+        ? eventsApi.approve(id!, approvedBy)
+        : eventsApi.update(id!, convertEventForAPI({ title: next.title, attributes: next.attributes, links: next.links })),
     onSuccess: (saved, { message }) => {
       setEvent(saved)
       setDraft(null)
@@ -168,8 +170,7 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   })
 
   const confirmName = (name: string) => {
-    // The backend records an approval when only the owner changes.
-    if (prompt === 'approve') patch({ owner: name }, 'Event approved')
+    if (prompt === 'approve') update.mutate({ next: event, message: 'Event approved', approvedBy: name })
     else toggleLock.mutate(name)
     setPrompt(null)
   }

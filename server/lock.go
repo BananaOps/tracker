@@ -124,7 +124,7 @@ func (e *Lock) CreateLock(
 			// Ajouter l'entrée "locked" dans le changelog
 			entry := &eventv1alpha1.ChangelogEntry{
 				Timestamp:  timestamppb.Now(),
-				User:       lockResult.Lock.Who,
+				User:       author(ctx, lockResult.Lock.Who),
 				ChangeType: eventv1alpha1.ChangeType_locked,
 				Comment:    fmt.Sprintf("Service locked in %s", lockResult.Lock.Environment),
 			}
@@ -285,7 +285,7 @@ func (e *Lock) UnLock(
 			// Ajouter l'entrée "unlocked" dans le changelog
 			entry := &eventv1alpha1.ChangelogEntry{
 				Timestamp:  timestamppb.Now(),
-				User:       lockResult.Lock.Who,
+				User:       author(ctx, lockResult.Lock.Who),
 				ChangeType: eventv1alpha1.ChangeType_unlocked,
 				Comment:    fmt.Sprintf("Service unlocked in %s", lockResult.Lock.Environment),
 			}

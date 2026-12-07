@@ -47,7 +47,7 @@ Priorities go from P1 (critical) to P5 (minimal). In the timeline and the dashbo
 Select an event anywhere to open its sheet. It shows when it happens, its description and whether users are affected. **More** adds its links, its owner, the people informed and the services that depend on it. **History** lists every change. The arrows step through the events of the page, `Escape` closes the sheet, and the bottom right button opens it as a full page that can be shared.
 
 - **Change the status** - Select the status stamp, or use the main button (**Resolve incident**, **Mark as successful**…).
-- **Approve** - Records who approved the event. That person becomes its owner.
+- **Approve** - Records who approved the event in its history. The owner does not change.
 - **Edit** - Title, priority, status, dates, impact, description and links.
 - **Lock** - Locks or unlocks the service in the environment of the event.
 
