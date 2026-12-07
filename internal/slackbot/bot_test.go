@@ -290,6 +290,25 @@ func TestReactionOfSomeoneElseDoesNotBlockTheUpdate(t *testing.T) {
 	require.Equal(t, "white_check_mark", added[0].Get("name"))
 }
 
+func TestStartingALockedServiceTellsWhichEventHoldsIt(t *testing.T) {
+	f := newFixture(t)
+	first := f.create("Release 2.4", "", eventv1.Type_deployment, eventv1.Environment_production)
+	second := f.create("Hotfix", "", eventv1.Type_deployment, eventv1.Environment_production)
+	start := func(e *eventv1.Event) {
+		f.click("1.2", map[string]any{"action_id": "action", "block_id": "status:" + e.Metadata.Id, "selected_option": map[string]any{"value": "in_progress"}})
+	}
+	start(first)
+	require.Equal(t, eventv1.Status_in_progress, f.get(first.Metadata.Id).Attributes.Status)
+	f.slack.reset()
+
+	start(second)
+	require.Equal(t, eventv1.Status_planned, f.get(second.Metadata.Id).Attributes.Status)
+	told := f.slack.take("chat.postEphemeral")
+	require.Len(t, told, 1)
+	require.Contains(t, told[0].Get("text"), `already locked in production by the event "Release 2.4"`)
+	require.Empty(t, f.slack.take("reactions.add"))
+}
+
 func TestApproveAndPauseOnlyLeaveATrace(t *testing.T) {
 	f := newFixture(t)
 	e := f.create("Upgrade", "", eventv1.Type_deployment, eventv1.Environment_production)

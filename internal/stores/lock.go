@@ -45,6 +45,28 @@ func (c *LockStoreClient) List(ctx context.Context, scope auth.Scope) (results [
 	return
 }
 
+// ListByService returns every lock of a service.
+func (c *LockStoreClient) ListByService(ctx context.Context, service string) (results []*v1alpha1.Lock, err error) {
+	cursor, err := c.collection.Find(ctx, bson.D{{Key: "service", Value: service}})
+	if err != nil {
+		return nil, err
+	}
+	err = cursor.All(ctx, &results)
+	return results, err
+}
+
+// UnlockEvent removes the locks of an event, except the lock keepID.
+func (c *LockStoreClient) UnlockEvent(ctx context.Context, eventID, keepID string) (int64, error) {
+	r, err := c.collection.DeleteMany(ctx, bson.D{
+		{Key: "eventid", Value: eventID},
+		{Key: "id", Value: bson.D{{Key: "$ne", Value: keepID}}},
+	})
+	if err != nil {
+		return 0, err
+	}
+	return r.DeletedCount, nil
+}
+
 // Create takes the representation of an Lock and creates it.  Returns the server's representation of the Lock, and an error, if there is any.
 func (c *LockStoreClient) Create(ctx context.Context, lockInsert *v1alpha1.Lock) (result *v1alpha1.Lock, err error) {
 

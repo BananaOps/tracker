@@ -92,14 +92,7 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
         navigate('/locks')
       }
     } catch (err) {
-      const errorMessage = apiErrorMessage(err, 'Error creating lock')
-      let displayMessage = errorMessage
-      if (errorMessage.includes('already locked') || errorMessage.includes('is already locked')) {
-        displayMessage = `Service ${formData.service} is already locked in ${formData.environment}. Please check the Locks page.`
-      } else if (errorMessage.toLowerCase().includes('internal error')) {
-        displayMessage = `Cannot create lock: Service ${formData.service} may already be locked. Please check the Locks page.`
-      }
-      setError(displayMessage)
+      setError(apiErrorMessage(err, 'Error creating lock'))
       console.error(err)
     } finally {
       setLoading(false)
