@@ -6,6 +6,9 @@ import (
 )
 
 type Database struct {
+	// URI is a full connection string. It replaces Host, Port, Username and
+	// Password.
+	URI               string
 	EventCollection   string
 	LockCollection    string
 	CatalogCollection string
@@ -22,16 +25,19 @@ type Database struct {
 type General struct {
 	GrpcPort string
 	HttpPort string
-	LogLevel string
+	// MetricsPort serves the Prometheus metrics.
+	MetricsPort string
+	LogLevel    string
 	// MCPEnabled serves the Model Context Protocol endpoint at /mcp.
 	MCPEnabled bool
 }
 
 var ConfigGeneral = General{
-	GrpcPort:   "8765",
-	HttpPort:   "8080",
-	LogLevel:   "info",
-	MCPEnabled: true,
+	GrpcPort:    "8765",
+	HttpPort:    "8080",
+	MetricsPort: "8081",
+	LogLevel:    "info",
+	MCPEnabled:  true,
 }
 
 var ConfigDatabase = Database{
@@ -46,6 +52,7 @@ var ConfigDatabase = Database{
 func init() {
 
 	// database confgiuration
+	ConfigDatabase.URI = os.Getenv("DB_URI")
 	if os.Getenv("DB_HOST") != "" {
 		ConfigDatabase.Host = os.Getenv("DB_HOST")
 	}
@@ -82,6 +89,9 @@ func init() {
 	}
 	if os.Getenv("HTTP_PORT") != "" {
 		ConfigGeneral.HttpPort = os.Getenv("HTTP_PORT")
+	}
+	if os.Getenv("METRICS_PORT") != "" {
+		ConfigGeneral.MetricsPort = os.Getenv("METRICS_PORT")
 	}
 	if os.Getenv("LOG_LEVEL") != "" {
 		ConfigGeneral.LogLevel = os.Getenv("LOG_LEVEL")
