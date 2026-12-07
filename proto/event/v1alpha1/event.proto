@@ -76,7 +76,10 @@ message EventAttributes {
   string source = 2;
   Type type = 3;
   Priority priority = 4;
-  string related_id = 5 [(validate.rules).string = {uuid: true}];
+  string related_id = 5 [(validate.rules).string = {
+    uuid: true
+    ignore_empty: true
+  }];
   string service = 6;
   Status status = 7;
   Environment environment = 8;

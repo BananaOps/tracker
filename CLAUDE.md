@@ -45,7 +45,7 @@ CI (`.github/workflows/go-test.yml`) runs golangci-lint, gosec (`-exclude=G103,G
 - `internal/auth/` — principals, permissions, sessions, API keys, CSRF, rate limiting, env config (`AUTH_*`). Subpackages: `identity` (resolve principal from session/API key/anonymous, admin bootstrap, OIDC user mapping), `sso` (OIDC provider, transaction codec; `ssotest` is a fake IdP for tests), `authz` (permission decisions).
 
 **Authorization — required when adding an RPC.**
-1. Every service method must call `authz.Authorize(ctx)` as its first statement (the gateway bypasses interceptors, so this is the only check on the REST path).
+1. Every service method must call `authz.Authorize(ctx)` as its first statement (the gateway bypasses interceptors, so this is the only check on the REST path). Then call `validate(i)` (proto rules), and `writeContext(ctx)` in a method that writes. Return gRPC status errors (`lookupError` after a failed lookup): a plain error becomes an HTTP 500.
 2. Add the RPC's full name to `authz.MethodPermissions` in `internal/auth/authz/methods.go`. Unlisted methods are denied, and `methods_test.go` fails if any RPC declared in the protos is missing.
 3. Custom `HandlePath` handlers are guarded with `authz.RequireHTTP(perm, handler)`.
 

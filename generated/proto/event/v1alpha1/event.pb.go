@@ -2358,14 +2358,14 @@ var File_proto_event_v1alpha1_event_proto protoreflect.FileDescriptor
 
 const file_proto_event_v1alpha1_event_proto_rawDesc = "" +
 	"\n" +
-	" proto/event/v1alpha1/event.proto\x12\x16tracker.event.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x17validate/validate.proto\"\x84\x05\n" +
+	" proto/event/v1alpha1/event.proto\x12\x16tracker.event.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x17validate/validate.proto\"\x87\x05\n" +
 	"\x0fEventAttributes\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x120\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x1c.tracker.event.v1alpha1.TypeR\x04type\x12<\n" +
-	"\bpriority\x18\x04 \x01(\x0e2 .tracker.event.v1alpha1.PriorityR\bpriority\x12'\n" +
+	"\bpriority\x18\x04 \x01(\x0e2 .tracker.event.v1alpha1.PriorityR\bpriority\x12*\n" +
 	"\n" +
-	"related_id\x18\x05 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\trelatedId\x12\x18\n" +
+	"related_id\x18\x05 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\trelatedId\x12\x18\n" +
 	"\aservice\x18\x06 \x01(\tR\aservice\x126\n" +
 	"\x06status\x18\a \x01(\x0e2\x1e.tracker.event.v1alpha1.StatusR\x06status\x12E\n" +
 	"\venvironment\x18\b \x01(\x0e2#.tracker.event.v1alpha1.EnvironmentR\venvironment\x12\x16\n" +

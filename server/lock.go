@@ -58,6 +58,11 @@ func (e *Lock) CreateLock(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	if err := authz.RequireService(ctx, i.Service); err != nil {
 		return nil, err
@@ -83,7 +88,7 @@ func (e *Lock) CreateLock(
 		"resource":    i.Resource,
 	}
 
-	lockPresent, err := e.store.Get(context.Background(), filter)
+	lockPresent, err := e.store.Get(ctx, filter)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, fmt.Errorf("cannot check the existing locks: %w", err)
 	}
@@ -102,7 +107,7 @@ func (e *Lock) CreateLock(
 		return nil, e.lockedError(ctx, lockPresent)
 	}
 
-	lockResult.Lock, err = e.store.Create(context.Background(), lock)
+	lockResult.Lock, err = e.store.Create(ctx, lock)
 	if mongo.IsDuplicateKeyError(err) {
 		// A concurrent request took the lock between the check above and the
 		// insert: the unique index on service, environment and resource refused it.
@@ -114,7 +119,7 @@ func (e *Lock) CreateLock(
 
 	// Si un event_id est fourni, ajouter une entrée dans le changelog de l'événement
 	if lockResult.Lock.EventId != "" {
-		event, err := e.eventStore.Get(context.Background(), map[string]interface{}{"metadata.id": lockResult.Lock.EventId})
+		event, err := e.eventStore.Get(ctx, map[string]interface{}{"metadata.id": lockResult.Lock.EventId})
 		if err == nil {
 			// Ajouter l'entrée "locked" dans le changelog
 			entry := &eventv1alpha1.ChangelogEntry{
@@ -130,7 +135,7 @@ func (e *Lock) CreateLock(
 			event.Changelog = append(event.Changelog, entry)
 
 			// Mettre à jour l'événement
-			_, err = e.eventStore.Update(context.Background(), map[string]interface{}{"metadata.id": lockResult.Lock.EventId}, event)
+			_, err = e.eventStore.Update(ctx, map[string]interface{}{"metadata.id": lockResult.Lock.EventId}, event)
 			if err != nil {
 				e.logger.Warn("failed to update event changelog for lock", "error", err, "event_id", lockResult.Lock.EventId)
 			}
@@ -158,13 +163,16 @@ func (e *Lock) GetLock(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	var lockResult = &v1alpha1.GetLockResponse{}
 	var err error
 
-	lockResult.Lock, err = e.store.Get(context.Background(), map[string]interface{}{"id": i.Id})
+	lockResult.Lock, err = e.store.Get(ctx, map[string]interface{}{"id": i.Id})
 	if err != nil {
-		return nil, fmt.Errorf("no event found in tracker for id %s", i.Id)
+		return nil, lookupError(err, "no lock found in tracker for id %s", i.Id)
 	}
 	if err := authz.RequireService(ctx, lockResult.Lock.GetService()); err != nil {
 		return nil, err
@@ -179,11 +187,16 @@ func (e *Lock) UpdateLock(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// Retrieve existing lock by id
 	existing, err := e.store.Get(ctx, map[string]interface{}{"id": i.Id})
 	if err != nil {
-		return nil, fmt.Errorf("no lock found in tracker for id %s", i.Id)
+		return nil, lookupError(err, "no lock found in tracker for id %s", i.Id)
 	}
 
 	// The stored service and, when it changes, the new one must be in scope.
@@ -246,13 +259,18 @@ func (e *Lock) UnLock(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	var lockResult = &v1alpha1.GetLockResponse{}
 	var err error
 
-	lockResult.Lock, err = e.store.Get(context.Background(), map[string]interface{}{"id": i.Id})
+	lockResult.Lock, err = e.store.Get(ctx, map[string]interface{}{"id": i.Id})
 	if err != nil {
-		return nil, fmt.Errorf("no event found in tracker for id %s", i.Id)
+		return nil, lookupError(err, "no lock found in tracker for id %s", i.Id)
 	}
 
 	if err := authz.RequireService(ctx, lockResult.Lock.GetService()); err != nil {
@@ -261,7 +279,7 @@ func (e *Lock) UnLock(
 
 	// Si un event_id est fourni, ajouter une entrée dans le changelog de l'événement
 	if lockResult.Lock.EventId != "" {
-		event, err := e.eventStore.Get(context.Background(), map[string]interface{}{"metadata.id": lockResult.Lock.EventId})
+		event, err := e.eventStore.Get(ctx, map[string]interface{}{"metadata.id": lockResult.Lock.EventId})
 		// The unlock stays allowed, but nothing is written to an event outside the scope.
 		if err == nil && authz.ScopeFromContext(ctx).Allows(event.GetAttributes().GetService()) {
 			// Ajouter l'entrée "unlocked" dans le changelog
@@ -278,7 +296,7 @@ func (e *Lock) UnLock(
 			event.Changelog = append(event.Changelog, entry)
 
 			// Mettre à jour l'événement
-			_, err = e.eventStore.Update(context.Background(), map[string]interface{}{"metadata.id": lockResult.Lock.EventId}, event)
+			_, err = e.eventStore.Update(ctx, map[string]interface{}{"metadata.id": lockResult.Lock.EventId}, event)
 			if err != nil {
 				e.logger.Warn("failed to update event changelog for unlock", "error", err, "event_id", lockResult.Lock.EventId)
 			}
@@ -287,9 +305,9 @@ func (e *Lock) UnLock(
 
 	var countUnLock int64
 
-	countUnLock, err = e.store.Unlock(context.Background(), map[string]interface{}{"id": i.Id})
+	countUnLock, err = e.store.Unlock(ctx, map[string]interface{}{"id": i.Id})
 	if err != nil {
-		return nil, fmt.Errorf("error to unlock id %s", i.Id)
+		return nil, fmt.Errorf("cannot release the lock %s: %w", i.Id, err)
 	}
 
 	// log lock delete to json format
@@ -315,11 +333,14 @@ func (e *Lock) ListLocks(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	var LocksResult = &v1alpha1.ListLocksResponse{}
 	var err error
 
-	LocksResult.Locks, err = e.store.List(context.Background(), authz.ScopeFromContext(ctx))
+	LocksResult.Locks, err = e.store.List(ctx, authz.ScopeFromContext(ctx))
 	if err != nil {
 		return nil, err
 	}

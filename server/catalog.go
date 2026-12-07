@@ -12,6 +12,8 @@ import (
 	"github.com/bananaops/tracker/internal/config"
 	store "github.com/bananaops/tracker/internal/stores"
 	"go.mongodb.org/mongo-driver/mongo"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -36,16 +38,21 @@ func (e *Catalog) CreateUpdateCatalog(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// Validation des champs requis
 	if i.Name == "" {
-		return nil, fmt.Errorf("name is required")
+		return nil, status.Error(codes.InvalidArgument, "name is required")
 	}
 	if i.Owner == "" {
-		return nil, fmt.Errorf("owner is required")
+		return nil, status.Error(codes.InvalidArgument, "owner is required")
 	}
 	if i.Version == "" {
-		return nil, fmt.Errorf("version is required")
+		return nil, status.Error(codes.InvalidArgument, "version is required")
 	}
 
 	if err := authz.RequireService(ctx, i.Name); err != nil {
@@ -133,6 +140,9 @@ func (e *Catalog) GetCatalog(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	if err := authz.RequireService(ctx, i.Name); err != nil {
 		return nil, err
@@ -141,9 +151,9 @@ func (e *Catalog) GetCatalog(
 	var catalogResult = &v1alpha1.GetCatalogResponse{}
 	var err error
 
-	catalogResult.Catalog, err = e.store.Get(context.Background(), map[string]interface{}{"name": i.Name})
+	catalogResult.Catalog, err = e.store.Get(ctx, map[string]interface{}{"name": i.Name})
 	if err != nil {
-		return nil, fmt.Errorf("no catalog found in tracker for id %s", i.Name)
+		return nil, lookupError(err, "no catalog found in tracker for name %s", i.Name)
 	}
 	return catalogResult, nil
 }
@@ -155,11 +165,14 @@ func (e *Catalog) ListCatalogs(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	var catalogsResult = &v1alpha1.ListCatalogsResponse{}
 	var err error
 
-	catalogsResult.Catalogs, err = e.store.List(context.Background(), authz.ScopeFromContext(ctx))
+	catalogsResult.Catalogs, err = e.store.List(ctx, authz.ScopeFromContext(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +188,11 @@ func (e *Catalog) DeleteCatalog(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	if err := authz.RequireService(ctx, i.Name); err != nil {
 		return nil, err
@@ -182,7 +200,7 @@ func (e *Catalog) DeleteCatalog(
 
 	var catalogResult = &v1alpha1.DeleteCatalogResponse{}
 
-	err := e.store.Delete(context.Background(), map[string]interface{}{"name": i.Name})
+	err := e.store.Delete(ctx, map[string]interface{}{"name": i.Name})
 	if err != nil {
 		return nil, err
 	}
@@ -197,6 +215,9 @@ func (e *Catalog) GetVersionCompliance(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	var response = &v1alpha1.GetVersionComplianceResponse{}
 	var projectCompliances []*v1alpha1.ProjectCompliance
@@ -204,7 +225,7 @@ func (e *Catalog) GetVersionCompliance(
 	// The list is restricted to the caller's scope: only in-scope projects
 	// are reported, and a deliverable outside the scope is treated as absent
 	// from the catalog, so its versions never leak.
-	catalogs, err := e.store.List(context.Background(), authz.ScopeFromContext(ctx))
+	catalogs, err := e.store.List(ctx, authz.ScopeFromContext(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list catalogs: %w", err)
 	}
@@ -342,6 +363,11 @@ func (e *Catalog) UpdateVersions(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	if err := authz.RequireService(ctx, i.Name); err != nil {
 		return nil, err
@@ -358,7 +384,7 @@ func (e *Catalog) UpdateVersions(
 	existingCatalog, err := e.store.Get(ctx, map[string]interface{}{"name": i.Name})
 	if err != nil {
 		e.logger.Error("failed to get catalog for version update", "error", err, "name", i.Name)
-		return nil, fmt.Errorf("catalog %s not found: %w", i.Name, err)
+		return nil, lookupError(err, "no catalog found in tracker for name %s", i.Name)
 	}
 
 	// Update only version fields
@@ -393,10 +419,15 @@ func (e *Catalog) UpdateDependencies(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// Validation
 	if i.Name == "" {
-		return nil, fmt.Errorf("name is required")
+		return nil, status.Error(codes.InvalidArgument, "name is required")
 	}
 
 	if err := authz.RequireService(ctx, i.Name); err != nil {
@@ -407,7 +438,7 @@ func (e *Catalog) UpdateDependencies(
 	existingCatalog, err := e.store.Get(ctx, map[string]interface{}{"name": i.Name})
 	if err != nil {
 		e.logger.Error("catalog not found", "error", err, "name", i.Name)
-		return nil, fmt.Errorf("catalog %s not found: %w", i.Name, err)
+		return nil, lookupError(err, "no catalog found in tracker for name %s", i.Name)
 	}
 
 	e.logger.Info("📦 Updating dependencies",
