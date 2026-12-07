@@ -12,7 +12,6 @@ const EventsCalendar = lazy(() => import('./pages/EventsCalendar'))
 const EventsOverlaps = lazy(() => import('./pages/EventsOverlaps'))
 const CreateEvent = lazy(() => import('./pages/CreateEvent'))
 const EventDetail = lazy(() => import('./pages/EventDetail'))
-const Documentation = lazy(() => import('./pages/Documentation'))
 const CatalogTable = lazy(() => import('./pages/CatalogTable'))
 const CreateCatalog = lazy(() => import('./pages/CreateCatalog'))
 const CatalogDetail = lazy(() => import('./pages/CatalogDetail'))
@@ -40,7 +39,7 @@ function App() {
           <Route path="events/overlaps" element={<EventsOverlaps />} />
           <Route path="events/create" element={<CreateEvent />} />
           <Route path="events/:eventId" element={<EventDetail />} />
-          <Route path="documentation" element={<Documentation />} />
+          <Route path="documentation" element={<Navigate to="/dashboard" replace />} />
           <Route path="catalog" element={<CatalogTable />} />
           <Route path="catalog/create" element={<CreateCatalog />} />
           <Route path="catalog/edit/:name" element={<CreateCatalog />} />
