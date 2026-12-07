@@ -37,6 +37,8 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
+const shutdownTimeout = 15 * time.Second
+
 var serv = &cobra.Command{
 	Use:   "serv",
 	Short: "Run tracker server",
@@ -388,6 +390,9 @@ var serv = &cobra.Command{
 
 		// Add a handler for the /metrics endpoint
 		muxMetrics.Handle("/metrics", promhttp.Handler())
+		server.RegisterHealth(muxMetrics, func(ctx context.Context) error {
+			return server.GetDatabaseConnection().Client().Ping(ctx, nil)
+		})
 
 		metricsServer := &http.Server{
 			Addr:              ":" + config.ConfigGeneral.MetricsPort,
@@ -435,23 +440,42 @@ var serv = &cobra.Command{
 
 		// Handle graceful shutdown
 		stop := make(chan os.Signal, 1)
-		signal.Notify(stop, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+		signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 		<-stop
 
 		slog.Info("shutting down servers...")
 
-		// Gracefully stop gRPC server
-		grpcServer.GracefulStop()
-
-		// Gracefully stop HTTP server
-		if err := httpServer.Shutdown(context.Background()); err != nil {
-			log.Fatal(fmt.Printf("Failed to shutdown HTTP server: %v\n", err))
+		// Leave the requests in flight shutdownTimeout to finish: Kubernetes
+		// kills the pod after 30 seconds.
+		shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancelShutdown()
+		forceStop := time.AfterFunc(shutdownTimeout, grpcServer.Stop)
+		grpcStopped := make(chan struct{})
+		go func() {
+			grpcServer.GracefulStop()
+			close(grpcStopped)
+		}()
+		for name, srv := range map[string]*http.Server{"http": httpServer, "metrics": metricsServer} {
+			if err := srv.Shutdown(shutdownCtx); err != nil {
+				slog.Warn("server stopped with requests in flight", "server", name, "error", err)
+			}
 		}
+		<-grpcStopped
+		forceStop.Stop()
 
 		// No new Slack request can come in: let the pending messages go out
 		stopBot()
 		if bot != nil {
-			bot.Wait()
+			done := make(chan struct{})
+			go func() {
+				bot.Wait()
+				close(done)
+			}()
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				slog.Warn("pending Slack messages were dropped, they are posted at the next start")
+			}
 		}
 
 		slog.Info("servers stopped")
