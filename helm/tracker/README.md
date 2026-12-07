@@ -99,6 +99,16 @@ The following table lists the configurable parameters of the Tracker chart and t
 |-----------|-------------|---------|
 | `env.slack.workspace` | Slack workspace name | `your-workspace` |
 | `env.slack.eventsChannel` | Slack channel ID for deployment events | `""` |
+| `env.slack.bot.enabled` | Run the Slack bot, see [SLACK.md](../../docs/SLACK.md) | `false` |
+| `env.slack.bot.existingSecret` | Secret with the keys `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET` | `""` |
+| `env.slack.bot.timezone` | Time zone of the dates and of the digest | `Europe/Paris` |
+| `env.slack.bot.digestSchedule` | Cron expression of the daily digest, `off` to disable it | `0 8 * * *` |
+| `env.slack.bot.channels.*` | Channel of `deployment`, `operation`, `drift`, `incident` and `rpaUsage` events | `""` |
+| `env.slack.bot.ingress.enabled` | Dedicated ingress exposing only the `/slack/` endpoints (the bot must be enabled) | `false` |
+| `env.slack.bot.ingress.className` | Ingress class, reachable from the internet | `traefik` |
+| `env.slack.bot.ingress.annotations` | Annotations of the Slack ingress | `{}` |
+| `env.slack.bot.ingress.host` | Public host Slack calls | `""` |
+| `env.slack.bot.ingress.tlsSecretName` | TLS secret of the host | `""` |
 
 ### Image Configuration
 
