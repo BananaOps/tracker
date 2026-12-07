@@ -9,6 +9,9 @@ const (
 	KindAnonymous Kind = "anonymous"
 	KindUser      Kind = "user"
 	KindAPIKey    Kind = "apikey"
+	// KindIntegration is an integration running inside Tracker, such as the
+	// Slack bot. It never comes from a request credential.
+	KindIntegration Kind = "integration"
 )
 
 // Principal is the resolved identity of a request, whatever the transport.
@@ -68,9 +71,10 @@ func RejectedCredential() Principal {
 	}
 }
 
-// IsAuthenticated reports whether the principal is a user or an API key.
+// IsAuthenticated reports whether the principal is a user, an API key or
+// an integration.
 func (p Principal) IsAuthenticated() bool {
-	return p.Kind == KindUser || p.Kind == KindAPIKey
+	return p.Kind == KindUser || p.Kind == KindAPIKey || p.Kind == KindIntegration
 }
 
 // Has reports whether the principal holds the permission.

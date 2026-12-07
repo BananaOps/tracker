@@ -41,6 +41,7 @@ CI (`.github/workflows/go-test.yml`) runs golangci-lint, gosec (`-exclude=G103,G
 - `server/` — gRPC service implementations (`Event`, `Catalog`, `Lock`, `Auth`) plus plain HTTP handlers registered on the gateway mux via `HandlePath` (cookie login `auth_http.go`, OIDC `auth_oidc.go`, Homer proxy, custom links).
 - `internal/stores/` — MongoDB access. A single package-level `*mongo.Database` is lazily created by the first `NewClient(collection)` call; indexes are set up in `indexes.go` via `EnsureIndexes`.
 - `internal/config/` — DB/server settings from env vars (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `DB_CA_FILE`, …) read in `init()`.
+- `internal/slackbot/` — Slack bot (formerly the separate tracker-slack application): signed endpoints under `/slack/`, cron tasks guarded by Mongo leases. Calls the services in process as an integration principal. Disabled unless `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET` are set. See `docs/SLACK.md`.
 - `internal/auth/` — principals, permissions, sessions, API keys, CSRF, rate limiting, env config (`AUTH_*`). Subpackages: `identity` (resolve principal from session/API key/anonymous, admin bootstrap, OIDC user mapping), `sso` (OIDC provider, transaction codec; `ssotest` is a fake IdP for tests), `authz` (permission decisions).
 
 **Authorization — required when adding an RPC.**
