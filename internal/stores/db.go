@@ -15,11 +15,6 @@ import (
 	"github.com/bananaops/tracker/internal/config"
 )
 
-// MongoClient is used to interact with features
-type MongoClient struct {
-	collection *mongo.Collection
-}
-
 var caCertPool *x509.CertPool
 var cert tls.Certificate
 var mongoDatabase *mongo.Database

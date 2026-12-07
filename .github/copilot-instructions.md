@@ -28,7 +28,7 @@ MongoDB is the persistence layer. `internal/stores/` holds collection-specific c
 
 ## Key conventions
 
-- For any frontend, UI, styling, layout, or design change, read and follow `/design.md` first; treat it as the source of truth for visual decisions and component behavior.
+- For any frontend, UI, styling, layout, or design change, read and follow `docs/design-system/README.md` first; treat it as the source of truth for visual decisions and component behavior.
 - Treat `proto/**` as the source of truth; do not hand-edit `generated/**`.
 - When `.proto` files change, regenerate with `task generate` and keep the generated OpenAPI and Go code in sync.
 - Backend config is loaded from environment variables in `internal/config/config.go`; the runtime config served to the browser comes from `/config.js`.

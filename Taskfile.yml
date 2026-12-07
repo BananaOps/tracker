@@ -169,16 +169,6 @@ tasks:
     cmds:
       - k6 run tests/k6/generate-test-data.js
 
-  k6:test-locks:
-    desc: Test locks API with k6
-    cmds:
-      - k6 run tests/k6/test-locks.js
-
-  test:locks:
-    desc: Test locks API with curl
-    cmds:
-      - ./scripts/test-locks.sh
-
   # Clean tasks
   clean:
     desc: Clean build artifacts
