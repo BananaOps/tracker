@@ -113,6 +113,8 @@ AUTH_OIDC_CLIENT_SECRET=<from your secret store>
 SLACK_EVENTS_CHANNEL_URL=https://yourworkspace.slack.com/archives/C123456
 ```
 
+The Slack bot (commands, forms, messages) has its own page: [SLACK.md](./SLACK.md).
+
 ### Frontend Configuration
 
 Frontend configuration is done through environment variables prefixed with `VITE_`:

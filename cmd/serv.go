@@ -24,6 +24,7 @@ import (
 	"github.com/bananaops/tracker/internal/auth/identity"
 	"github.com/bananaops/tracker/internal/auth/sso"
 	"github.com/bananaops/tracker/internal/config"
+	"github.com/bananaops/tracker/internal/slackbot"
 	store "github.com/bananaops/tracker/internal/stores"
 	"github.com/bananaops/tracker/server"
 	"github.com/go-openapi/runtime/server-middleware/docui"
@@ -185,6 +186,25 @@ var serv = &cobra.Command{
 			slog.Info("MCP endpoint available at " + server.MCPPath)
 		}
 
+		// Slack bot: commands, forms and messages
+		slackCfg, err := slackbot.LoadConfig(os.LookupEnv)
+		if err != nil {
+			log.Fatalf("invalid Slack configuration: %v", err)
+		}
+		botCtx, stopBot := context.WithCancel(ctx)
+		defer stopBot()
+		var bot *slackbot.Bot
+		if slackCfg.Enabled() {
+			bot = slackbot.New(slackCfg, events, catalogs, store.NewLeaseStore(), server.RPCContext)
+			if err := bot.Register(mux); err != nil {
+				log.Fatalf("cannot register the Slack endpoints: %v", err)
+			}
+			if err := bot.Start(botCtx); err != nil {
+				log.Fatalf("cannot start the Slack bot: %v", err)
+			}
+			slog.Info("Slack bot enabled", "path", slackbot.PathPrefix, "channels", len(slackCfg.Channels))
+		}
+
 		// Setup Swagger documentation with go-swagger
 		sh := docui.SwaggerUI(nil, docui.WithSpecURL("/swagger.json"))
 
@@ -294,6 +314,7 @@ var serv = &cobra.Command{
 				if strings.HasPrefix(r.URL.Path, "/api/") ||
 					strings.HasPrefix(r.URL.Path, "/swagger.json") ||
 					strings.HasPrefix(r.URL.Path, "/docs") ||
+					strings.HasPrefix(r.URL.Path, slackbot.PathPrefix) ||
 					r.URL.Path == server.MCPPath ||
 					r.URL.Path == "/config.js" {
 					mux.ServeHTTP(w, r)
@@ -425,6 +446,12 @@ var serv = &cobra.Command{
 		// Gracefully stop HTTP server
 		if err := httpServer.Shutdown(context.Background()); err != nil {
 			log.Fatal(fmt.Printf("Failed to shutdown HTTP server: %v\n", err))
+		}
+
+		// No new Slack request can come in: let the pending messages go out
+		stopBot()
+		if bot != nil {
+			bot.Wait()
 		}
 
 		slog.Info("servers stopped")

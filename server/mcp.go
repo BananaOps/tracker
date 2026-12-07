@@ -366,6 +366,12 @@ func (mcpTransportStream) SetHeader(metadata.MD) error  { return nil }
 func (mcpTransportStream) SendHeader(metadata.MD) error { return nil }
 func (mcpTransportStream) SetTrailer(metadata.MD) error { return nil }
 
+// RPCContext lets an in-process caller outside this package, such as the Slack
+// bot, call a service under the name of an RPC. ctx must carry a principal.
+func RPCContext(ctx context.Context, fullMethod string) context.Context {
+	return rpcContext(ctx, fullMethod)
+}
+
 func rpcContext(ctx context.Context, fullMethod string) context.Context {
 	return grpc.NewContextWithServerTransportStream(ctx, mcpTransportStream{method: fullMethod})
 }

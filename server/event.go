@@ -12,6 +12,7 @@ import (
 
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
 	lock "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
+	"github.com/bananaops/tracker/internal/auth"
 	"github.com/bananaops/tracker/internal/auth/authz"
 	"github.com/bananaops/tracker/internal/config"
 	store "github.com/bananaops/tracker/internal/stores"
@@ -173,10 +174,7 @@ func (e *Event) CreateEvent(
 	eventCounter.With(prometheus.Labels{"status": i.Attributes.Status.String(), "service": i.Attributes.Service, "environment": i.Attributes.Environment.String()}).Inc()
 
 	// Add initial changelog entry
-	user := "system"
-	if i.Attributes.Owner != "" {
-		user = i.Attributes.Owner
-	}
+	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
 	addChangelogEntry(event, v1alpha1.ChangeType_created, user, "", "", "", "Event created")
 
 	// Vérifier et créer un lock si nécessaire AVANT de créer l'événement
@@ -514,10 +512,7 @@ func (e *Event) UpdateEvent(
 	event.Changelog = eventDatabase.Event.Changelog
 
 	// Track changes and add changelog entries
-	user := "system"
-	if i.Attributes.Owner != "" {
-		user = i.Attributes.Owner
-	}
+	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
 
 	// Detect if this is an approval (only owner changed, nothing else)
 	isApproval := eventDatabase.Event.Attributes.Owner != event.Attributes.Owner &&

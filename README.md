@@ -257,6 +257,7 @@ npm run dev
 ### API Documentation
 - [🔌 API Specification](./docs/api-specification.md) - API reference
 - [📚 Swagger UI](http://localhost:8080/docs) - Interactive API docs (when running)
+- [💬 Slack bot](./docs/SLACK.md) - Commands, forms, messages and daily digest
 - [🤖 MCP Server](./docs/MCP_SERVER.md) - Model Context Protocol server for AI agents
 
 ---
@@ -492,7 +493,7 @@ Looking for a place to start? Check out issues labeled [`good first issue`](http
 - ✅ **Web UI**: Production ready
 - ✅ **Docker**: Production ready
 - ✅ **Kubernetes**: Production ready
-- ✅ **Slack App**: Production ready (project github tracker-slack)
+- ✅ **Slack bot**: Built in, see [docs/SLACK.md](./docs/SLACK.md)
 - 🚧 **Github Action**: In development
 - 🚧 **Webhooks**: Planned
 
