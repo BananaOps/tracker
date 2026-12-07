@@ -83,13 +83,13 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
     if (!createMutation.isError) return ''
     const errorMessage = apiErrorMessage(createMutation.error, 'Unknown error')
     if (errorMessage.includes('already locked') || errorMessage.includes('is already locked')) {
-      return `🔒 Cannot create event: Service is already locked. Please check the Locks page to see who has locked it and unlock it first if needed.`
+      return 'Cannot create event: Service is already locked. Please check the Locks page to see who has locked it and unlock it first if needed.'
     } else if (errorMessage.toLowerCase().includes('cannot create event')) {
-      return `🔒 ${errorMessage}`
+      return `${errorMessage}`
     } else if (errorMessage.toLowerCase().includes('internal error')) {
-      return `🔒 Cannot create event: There may be a lock conflict. Please check the Locks page.`
+      return 'Cannot create event: There may be a lock conflict. Please check the Locks page.'
     }
-    return `❌ Error creating event: ${errorMessage}`
+    return `Error creating event: ${errorMessage}`
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -159,29 +159,14 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
     }
   }
 
-  const ha = (v: string, a: number) => `rgb(var(--hud-${v}) / ${a})`
-  const hud = {
-    surface: 'rgb(var(--hud-surface))',
-    surfaceHigh: 'rgb(var(--hud-surface-high))',
-    surfaceHighest: 'rgb(var(--hud-surface-highest))',
-    primary: 'rgb(var(--hud-primary))',
-    tertiary: 'rgb(var(--hud-tertiary))',
-    onSurface: 'rgb(var(--hud-on-surface))',
-    onSurfaceVar: 'rgb(var(--hud-on-surface-var))',
-    outline: 'rgb(var(--hud-outline))',
-    outlineVar: 'rgb(var(--hud-outline-var))',
-    error: 'rgb(var(--hud-error))',
-    success: 'rgb(var(--hud-success))',
-  }
 
-  const inputCls = "w-full border-0 border-b-2 border-transparent px-4 py-3 rounded-t-lg transition-all text-sm focus:outline-hidden"
-  const inputStyle = { background: 'rgb(var(--hud-surface-low))', color: hud.onSurface }
-  const labelCls = "block text-[10px] uppercase tracking-widest font-bold mb-2"
+  const inputCls = 'input h-auto min-h-control-md py-2'
+  const labelCls = 'mb-1.5 block text-label'
 
   const SectionHeader = ({ icon, title, color }: { icon: ReactNode; title: string; color?: string }) => (
-    <div className="flex items-center gap-3 mb-8">
-      <span style={{ color: color || hud.primary }}>{icon}</span>
-      <h3 className="text-xl font-bold">{title}</h3>
+    <div className="flex items-center gap-2.5 mb-4">
+      <span style={{ color: color || 'var(--ink)' }}>{icon}</span>
+      <h3 className="text-display-sm">{title}</h3>
     </div>
   )
 
@@ -207,12 +192,12 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
     Status.SUCCESS, Status.DONE, Status.FAILURE, Status.WARNING, Status.CLOSE,
   ].map((v) => {
     const vis = getStatusVisual(v)
-    return { value: v, label: getStatusLabel(v), visual: vis, icon: <i className={`fa-solid ${vis.icon} text-[10px]`} /> }
+    return { value: v, label: getStatusLabel(v), visual: vis }
   })
 
   const impactOptions: ChipOption<'no' | 'yes'>[] = [
-    { value: 'no', label: 'No Impact', visual: { bg: '#ECFDF3', text: '#166534', border: '#BBF7D0' } },
-    { value: 'yes', label: 'Impact', visual: { bg: '#FEECEC', text: '#B42318', border: '#F7C9C9' }, icon: <i className="fa-solid fa-meteor text-[10px]" /> },
+    { value: 'no', label: 'No Impact', visual: { bg: 'var(--status-ok-wash)', text: 'var(--status-ok)', border: 'var(--status-ok)' } },
+    { value: 'yes', label: 'Impact', visual: { bg: 'var(--status-fail-wash)', text: 'var(--status-fail)', border: 'var(--status-fail)' }, icon: <i className="fa-solid fa-meteor text-[10px]" /> },
   ]
 
   // ── Scheduling helpers (quick presets + duration shortcuts) ──────────────────
@@ -258,19 +243,19 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
 
   const miniChipCls = "px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all duration-150 hover:-translate-y-px active:scale-95"
   const neutralChip = {
-    background: 'rgb(var(--hud-surface-low))',
-    color: hud.onSurfaceVar,
-    borderColor: 'rgb(var(--hud-outline-var) / 0.6)',
+    background: 'var(--raised)',
+    color: 'var(--ink-2)',
+    borderColor: 'var(--raised)',
   }
   const durActive = {
-    background: ha('primary', 0.16),
-    color: hud.primary,
-    borderColor: ha('primary', 0.45),
+    background: 'var(--selected)',
+    color: 'var(--ink)',
+    borderColor: 'var(--rule-strong)',
   }
 
-  const gridWrap = asPanel ? 'space-y-6' : 'grid grid-cols-1 md:grid-cols-12 gap-8'
-  const leftCol = asPanel ? 'space-y-6' : 'md:col-span-8 space-y-8'
-  const rightCol = asPanel ? 'space-y-6' : 'md:col-span-4 space-y-8'
+  const gridWrap = asPanel ? 'space-y-4' : 'grid grid-cols-1 md:grid-cols-12 gap-4'
+  const leftCol = asPanel ? 'space-y-4' : 'md:col-span-8 space-y-4'
+  const rightCol = asPanel ? 'space-y-4' : 'md:col-span-4 space-y-4'
 
   const body = (
     <div className={gridWrap}>
@@ -279,18 +264,18 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
       <div className={leftCol}>
 
               {/* Section: Event Information */}
-              <section className="p-8 rounded-xl" style={{ background: hud.surface }}>
+              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <SectionHeader icon={<FileText className="w-5 h-5" />} title="Event Information" />
                 <div className="space-y-6">
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Event Title <span style={{ color: hud.error }}>*</span></label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Event Title <span style={{ color: 'var(--status-fail)' }}>*</span></label>
                     <input type="text" required value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       placeholder="e.g.: Deploy Cluster-K8S-Production-V2"
-                      className={inputCls} style={inputStyle} />
+                      className={inputCls} />
                   </div>
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Event Type</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Event Type</label>
                     <ChipSelect
                       ariaLabel="Event Type"
                       options={typeOptions}
@@ -300,7 +285,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Environment</label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Environment</label>
                       <ChipSelect
                         ariaLabel="Environment"
                         options={envOptions}
@@ -309,7 +294,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                       />
                     </div>
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Priority</label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Priority</label>
                       <ChipSelect
                         ariaLabel="Priority"
                         options={priorityOptions}
@@ -319,7 +304,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                     </div>
                   </div>
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Initial Status</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Initial Status</label>
                     <ChipSelect
                       ariaLabel="Initial Status"
                       options={statusOptions}
@@ -328,7 +313,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                     />
                   </div>
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Impact</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Impact</label>
                     <ChipSelect
                       ariaLabel="Impact"
                       options={impactOptions}
@@ -340,19 +325,19 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
               </section>
 
               {/* Section: Technical Details */}
-              <section className="p-8 rounded-xl overflow-visible relative z-10" style={{ background: hud.surface }}>
+              <section className="p-5 rounded-xl overflow-visible relative z-10" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <SectionHeader icon={<Search className="w-5 h-5" />} title="Technical Details" />
                 <div className="space-y-6">
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Message / Description <span style={{ color: hud.error }}>*</span></label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Message / Description <span style={{ color: 'var(--status-fail)' }}>*</span></label>
                     <textarea required rows={4} value={formData.attributes.message}
                       onChange={(e) => setFormData({ ...formData, attributes: { ...formData.attributes, message: e.target.value } })}
                       placeholder="Describe the details of the intervention or observed symptoms..."
-                      className={inputCls + ' resize-none'} style={inputStyle} />
+                      className={inputCls + ' resize-none'} />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="relative z-10">
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Impacted Service <span style={{ color: hud.error }}>*</span></label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Impacted Service <span style={{ color: 'var(--status-fail)' }}>*</span></label>
                       <ServiceAutocomplete
                         id="service"
                         value={formData.attributes.service}
@@ -364,25 +349,25 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                       />
                     </div>
                     <div>
-                      <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Owner <span style={{ color: hud.error }}>*</span></label>
+                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Owner <span style={{ color: 'var(--status-fail)' }}>*</span></label>
                       <input type="text" required value={formData.attributes.owner || ''}
                         onChange={(e) => setFormData({ ...formData, attributes: { ...formData.attributes, owner: e.target.value } })}
                         placeholder="ex: john.doe, team-platform"
-                        className={inputCls} style={inputStyle} />
+                        className={inputCls} />
                     </div>
                   </div>
                 </div>
               </section>
 
               {/* Section: Scheduling */}
-              <section className="p-8 rounded-xl" style={{ background: hud.surface }}>
+              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <SectionHeader icon={<Clock className="w-5 h-5" />} title="Scheduling" />
                 <div className="space-y-5">
 
                   {/* Start + quick presets */}
                   <div>
                     <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                      <label className={labelCls + ' mb-0'} style={{ color: hud.onSurfaceVar }}>Start</label>
+                      <label className={labelCls + ' mb-0'} style={{ color: 'var(--ink-2)' }}>Start</label>
                       <div className="flex flex-wrap gap-1.5">
                         <button type="button" className={miniChipCls} style={neutralChip}
                           onClick={() => setStartDate(new Date())}>Now</button>
@@ -395,13 +380,13 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                     <DateTimePicker
                       date={formData.attributes.startDate ? new Date(formData.attributes.startDate) : undefined}
                       setDate={setStartDate}
-                      placeholder="Select start date"
+                      label="Select start date"
                     />
                   </div>
 
                   {/* Duration shortcuts */}
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Duration</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Duration</label>
                     <div className="flex flex-wrap gap-2">
                       {durations.map((d) => {
                         const active = durationMin === d.min
@@ -419,10 +404,10 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                   {/* Estimated end + computed duration */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className={labelCls + ' mb-0'} style={{ color: hud.onSurfaceVar }}>Estimated End</label>
+                      <label className={labelCls + ' mb-0'} style={{ color: 'var(--ink-2)' }}>Estimated End</label>
                       {durationMin !== undefined && (
                         <span className="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md"
-                          style={{ background: ha('primary', 0.12), color: hud.primary }}>
+                          style={{ background: 'var(--selected)', color: 'var(--ink)' }}>
                           {formatDuration(durationMin)}
                         </span>
                       )}
@@ -430,34 +415,34 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
                     <DateTimePicker
                       date={formData.attributes.endDate ? new Date(formData.attributes.endDate) : undefined}
                       setDate={setEndDate}
-                      placeholder="Select end date"
+                      label="Select end date"
                     />
                   </div>
                 </div>
               </section>
 
               {/* Section: Resources */}
-              <section className="p-8 rounded-xl" style={{ background: hud.surface }}>
+              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <SectionHeader icon={<Link2 className="w-5 h-5" />} title="Resources" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Ticket Jira</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Ticket Jira</label>
                     <div className="relative">
-                      <Ticket className="absolute left-3 top-3 w-4 h-4" style={{ color: hud.onSurfaceVar }} />
+                      <Ticket className="absolute left-3 top-3 w-4 h-4" style={{ color: 'var(--ink-2)' }} />
                       <input type="url" value={formData.links?.ticket || ''}
                         onChange={(e) => setFormData({ ...formData, links: { ...formData.links, ticket: e.target.value } })}
                         placeholder="ex: https://jira.company.com/TRK-1234"
-                        className={inputCls + ' pl-10'} style={inputStyle} />
+                        className={inputCls + ' pl-10'} />
                     </div>
                   </div>
                   <div>
-                    <label className={labelCls} style={{ color: hud.onSurfaceVar }}>GitHub PR</label>
+                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>GitHub PR</label>
                     <div className="relative">
-                      <Github className="absolute left-3 top-3 w-4 h-4" style={{ color: hud.onSurfaceVar }} />
+                      <Github className="absolute left-3 top-3 w-4 h-4" style={{ color: 'var(--ink-2)' }} />
                       <input type="url" value={formData.links?.pullRequestLink || ''}
                         onChange={(e) => setFormData({ ...formData, links: { ...formData.links, pullRequestLink: e.target.value } })}
                         placeholder="ex: https://github.com/org/repo/pull/452"
-                        className={inputCls + ' pl-10'} style={inputStyle} />
+                        className={inputCls + ' pl-10'} />
                     </div>
                   </div>
                 </div>
@@ -468,38 +453,35 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
             <div className={rightCol}>
 
               {/* Section: Recurrence Widget */}
-              <section className="p-8 rounded-xl overflow-hidden relative" style={{ background: hud.surfaceHigh }}>
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Repeat className="w-20 h-20" />
-                </div>
+              <section className="p-5 rounded-xl overflow-hidden relative" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                 <div className="flex flex-col items-center text-center py-2">
-                  <Repeat className="w-10 h-10 mb-4" style={{ color: isRecurring ? hud.primary : hud.success }} />
+                  <Repeat className="w-10 h-10 mb-4" style={{ color: isRecurring ? 'var(--ink)' : 'var(--status-ok)' }} />
                   <h4 className="font-bold mb-4">Recurrence</h4>
                   <label className="inline-flex items-center cursor-pointer">
                     <input type="checkbox" checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)} className="sr-only peer" />
                     <div className="relative w-14 h-7 rounded-full peer transition-colors"
-                      style={{ background: isRecurring ? hud.primary : hud.surfaceHighest }}>
-                      <div className="absolute top-0.5 left-[4px] bg-white rounded-full h-6 w-6 transition-transform"
+                      style={{ background: isRecurring ? 'var(--ink)' : 'var(--selected)' }}>
+                      <div className="absolute top-0.5 left-[4px] bg-surface rounded-full h-6 w-6 transition-transform"
                         style={{ transform: isRecurring ? 'translateX(100%)' : 'translateX(0)' }} />
                     </div>
-                    <span className="ms-3 text-sm font-medium" style={{ color: hud.onSurfaceVar }}>Enable</span>
+                    <span className="ms-3 text-sm font-medium" style={{ color: 'var(--ink-2)' }}>Enable</span>
                   </label>
                   {isRecurring && (
                     <div className="w-full space-y-4 mt-6 text-left">
                       <div>
-                        <label className={labelCls} style={{ color: hud.onSurfaceVar }}>Frequency</label>
+                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Frequency</label>
                         <select value={recurrenceFrequency} onChange={(e) => setRecurrenceFrequency(e.target.value as typeof recurrenceFrequency)}
-                          className={inputCls + ' appearance-none'} style={inputStyle} required={isRecurring}>
+                          className={inputCls + ' appearance-none'} required={isRecurring}>
                           <option value="1week">Every week</option>
                           <option value="2weeks">Every 2 weeks</option>
                           <option value="4weeks">Every 4 weeks</option>
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls} style={{ color: hud.onSurfaceVar }}>End Date</label>
+                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>End Date</label>
                         <input type="date" value={recurrenceEndDate} onChange={(e) => setRecurrenceEndDate(e.target.value)}
                           required={isRecurring} min={formData.attributes.startDate?.slice(0, 10)}
-                          className={inputCls} style={inputStyle} />
+                          className={inputCls} />
                       </div>
                     </div>
                   )}
@@ -508,23 +490,23 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
 
               {/* Section: Downstream Impact */}
               {formData.attributes.service && (
-                <section className="p-6 rounded-xl" style={{ background: hud.surface, borderLeft: `4px solid ${hud.error}` }}>
+                <section className="p-6 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
                   <div className="flex items-center gap-2 mb-4">
-                    <i className="fa-solid fa-diagram-project text-sm" style={{ color: hud.error }} />
-                    <h4 className="text-xs uppercase tracking-widest font-bold" style={{ color: hud.onSurfaceVar }}>Downstream Services</h4>
+                    <i className="fa-solid fa-diagram-project text-sm" style={{ color: 'var(--status-fail)' }} />
+                    <h4 className="text-label" style={{ color: 'var(--ink-2)' }}>Downstream Services</h4>
                   </div>
                   {downstreamServices.length > 0 ? (
                     <ul className="space-y-2">
                       {downstreamServices.map((svc) => (
                         <li key={svc} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
-                          style={{ background: 'rgb(var(--hud-surface-low))' }}>
-                          <div className="w-2 h-2 rounded-full" style={{ background: hud.error }} />
+                          style={{ background: 'var(--raised)' }}>
+                          <div className="w-2 h-2 rounded-full" style={{ background: 'var(--status-fail)' }} />
                           {svc}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs" style={{ color: hud.onSurfaceVar }}>No downstream dependencies found.</p>
+                    <p className="text-xs" style={{ color: 'var(--ink-2)' }}>No downstream dependencies found.</p>
                   )}
                 </section>
               )}
@@ -552,26 +534,26 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
   }
 
   return (
-    <div className="min-h-full overflow-auto" style={{ background: 'rgb(var(--hud-bg))', color: hud.onSurface }}>
-      <div className="max-w-5xl mx-auto p-8">
+    <div className="" style={{ background: 'transparent', color: 'var(--ink)' }}>
+      <div className="max-w-5xl p-4 lg:px-space-7">
         {/* Header */}
-        <div className="mb-12">
-          <h2 className="text-4xl font-bold tracking-tight mb-2">
+        <div className="mb-5">
+          <h1 className="text-display-lg mb-1">
             Create a New Event
-          </h2>
-          <p className="max-w-2xl leading-relaxed" style={{ color: hud.onSurfaceVar }}>
+          </h1>
+          <p className="max-w-2xl leading-relaxed" style={{ color: 'var(--ink-2)' }}>
             Register a new operation, incident or deployment. Data accuracy ensures system integrity.
           </p>
         </div>
 
         {createMutation.isError && (
-          <div className="flex items-start gap-3 p-4 rounded-xl mb-8" style={{ background: ha('error', 0.1), border: `1px solid ${ha('error', 0.2)}` }}>
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: hud.error }} />
+          <div className="flex items-start gap-3 p-4 rounded-xl mb-8" style={{ background: 'var(--status-fail-wash)', border: '1px solid var(--status-fail)' }}>
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--status-fail)' }} />
             <div>
-              <p className="text-sm font-medium" style={{ color: hud.error }}>{getErrorMessage()}</p>
-              {getErrorMessage().includes('🔒') && (
-                <p className="text-xs mt-2" style={{ color: hud.onSurfaceVar }}>
-                  💡 View and manage locks on the <a href="/locks" className="underline" style={{ color: hud.primary }}>Locks page</a>
+              <p className="text-sm font-medium" style={{ color: 'var(--status-fail)' }}>{getErrorMessage()}</p>
+              {getErrorMessage().toLowerCase().includes('lock') && (
+                <p className="text-xs mt-2" style={{ color: 'var(--ink-2)' }}>
+                  View and manage locks on the <a href="/locks" className="underline" style={{ color: 'var(--ink)' }}>Locks page</a>
                 </p>
               )}
             </div>
@@ -580,23 +562,17 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
 
         {showToast && <Toast message="Event created successfully!" onClose={() => setShowToast(false)} />}
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {body}
 
           {/* Form Actions */}
-          <div className="flex items-center justify-between pt-4" style={{ borderTop: `1px solid ${ha('outline-var', 0.15)}` }}>
+          <div className="flex items-center justify-between pt-4" style={{ borderTop: '1px solid var(--rule)' }}>
             <button type="button" onClick={() => navigate(-1)}
-              className="px-8 py-3 font-bold transition-colors hover:opacity-80"
-              style={{ color: hud.onSurfaceVar }}>
+              className="btn-secondary">
               Cancel
             </button>
             <button type="submit" disabled={createMutation.isPending}
-              className="flex items-center gap-2 px-10 py-3 rounded-xl font-bold shadow-lg transition-all hover:opacity-90 hover:scale-[1.02] active:scale-95 disabled:opacity-50"
-              style={{
-                background: `linear-gradient(135deg, ${hud.primary}, ${ha('primary-dim', 1)})`,
-                color: 'var(--on-ink)',
-                boxShadow: `0 4px 20px ${ha('primary', 0.25)}`,
-              }}>
+              className="btn-primary">
               <Plus className="w-4 h-4" />
               {createMutation.isPending ? 'Creating...' : 'Create Event'}
             </button>
@@ -604,9 +580,6 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
         </form>
       </div>
 
-      {/* Decorative Background Glows */}
-      <div className="fixed top-0 right-0 -z-10 w-[600px] h-[600px] rounded-full blur-[120px] pointer-events-none" style={{ background: ha('primary', 0.05) }} />
-      <div className="fixed bottom-0 left-64 -z-10 w-[400px] h-[400px] rounded-full blur-[100px] pointer-events-none" style={{ background: ha('tertiary', 0.05) }} />
     </div>
   )
 }

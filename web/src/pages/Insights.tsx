@@ -1,517 +1,182 @@
-import { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { eventsApi } from '../lib/api'
-import { EventType, Environment, Event } from '../types/api'
-import { XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts'
-import { Calendar, Filter, X, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
-import { format, subDays, eachDayOfInterval, parseISO, addDays } from 'date-fns'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { addDays, differenceInCalendarDays, endOfDay, format, startOfDay, subDays } from 'date-fns'
+import { X } from 'lucide-react'
+import { Meter, TypeColumns, TypeLegend } from '../components/charts'
 import Combobox from '../components/Combobox'
+import { EventTable } from '../components/event/EventRows'
+import { EmptyState, Loading, MetricGrid, MetricTile, PageBody, Panel, Segmented } from '../components/ui/panel'
+import { eventsApi } from '../lib/api'
+import { countByType, eventStart, formatDuration } from '../lib/events'
+import { getEnvironmentLabel } from '../lib/eventUtils'
+import { periodMetrics, serviceActivity } from '../lib/insights'
+import { catalogListQuery } from '../lib/queries'
+import { EVENT_TYPES, TYPE_KEYS } from '../lib/status'
+import { cn } from '../lib/utils'
+import { Environment, type Event } from '../types/api'
 
-interface InsightFilters {
-  environment: Environment | 'all'
-  service: string | 'all'
+const PERIODS = [7, 14, 30, 60, 90]
+const TOP_SERVICES = 10
+
+const deltaText = (current: number | null, previous: number | null, unit: 'percent' | 'points') => {
+  if (current === null || previous === null || (unit === 'percent' && previous === 0)) return 'No earlier data'
+  const delta = unit === 'points' ? current - previous : ((current - previous) / previous) * 100
+  if (Math.abs(delta) < 0.05) return 'Same as before'
+  return `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(unit === 'points' ? 1 : 0)} ${unit === 'points' ? 'pt' : '%'}`
 }
 
-interface ProjectBreakdown {
-  project: string
-  deployments: number
-  incidents: number
-  operations: number
-  drifts: number
-  total: number
-}
-
-interface EventDetailsModal {
-  isOpen: boolean
-  title: string
-  events: Event[]
-  type: 'project' | 'date' | null
-}
-
-const COLORS = {
-  deployments: '#10b981',
-  incidents:   '#ef4444',
-  operations:  '#3b82f6',
-  drifts:      '#f59e0b'
+const trend = (current: number | null, previous: number | null, better: 'up' | 'down') => {
+  if (current === null || previous === null || current === previous) return undefined
+  return current > previous === (better === 'up') ? ('ok' as const) : ('fail' as const)
 }
 
 export default function Insights() {
-  // ── Design tokens ────────────────────────────────────────────────────────────
-  const a = (v: string, o: number) => `rgb(var(--hud-${v}) / ${o})`
-  const T = {
-    bg:           'rgb(var(--hud-bg))',
-    surface:      'rgb(var(--hud-surface))',
-    surfaceLow:   'rgb(var(--hud-surface-low))',
-    surfaceHigh:  'rgb(var(--hud-surface-high))',
-    primary:      'rgb(var(--hud-primary))',
-    primaryDim:   'rgb(var(--hud-primary-dim))',
-    tertiary:     'rgb(var(--hud-tertiary))',
-    error:        'rgb(var(--hud-error))',
-    success:      'rgb(var(--hud-success))',
-    onSurface:    'rgb(var(--hud-on-surface))',
-    onSurfaceVar: 'rgb(var(--hud-on-surface-var))',
-  }
+  const [days, setDays] = useState(30)
+  const [custom, setCustom] = useState<{ from: string; to: string } | null>(null)
+  const [environment, setEnvironment] = useState<Environment | 'all'>('all')
+  const [service, setService] = useState('all')
+  const [selection, setSelection] = useState<{ kind: 'period' | 'service'; key: string } | null>(null)
 
-  const [filters, setFilters] = useState<InsightFilters>({ environment: 'all', service: 'all' })
-  const [eventModal, setEventModal] = useState<EventDetailsModal>({ isOpen: false, title: '', events: [], type: null })
-  const [selectedDays, setSelectedDays] = useState<number>(30)
-  const [customStartDate, setCustomStartDate] = useState<string>('')
-  const [customEndDate, setCustomEndDate] = useState<string>('')
-  const [isCustomPeriod, setIsCustomPeriod] = useState<boolean>(false)
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const { start, end, length } = useMemo(() => {
+    const valid = custom?.from && custom.to && custom.from <= custom.to
+    const last = valid ? new Date(`${custom.to}T00:00`) : new Date(`${today}T00:00`)
+    const first = valid ? new Date(`${custom.from}T00:00`) : subDays(last, days - 1)
+    return { start: first, end: endOfDay(last), length: differenceInCalendarDays(last, first) + 1 }
+  }, [custom, days, today])
 
-  const startDate = useMemo(() => {
-    if (isCustomPeriod && customStartDate) return customStartDate
-    return format(subDays(new Date(), selectedDays), 'yyyy-MM-dd')
-  }, [selectedDays, isCustomPeriod, customStartDate])
-
-  const endDate = useMemo(() => {
-    if (isCustomPeriod && customEndDate) return customEndDate
-    return format(new Date(), 'yyyy-MM-dd')
-  }, [isCustomPeriod, customEndDate])
-
-  const handlePeriodChange = (days: number) => {
-    if (days === -1) {
-      setIsCustomPeriod(true)
-      setCustomStartDate(format(new Date(), 'yyyy-MM-dd'))
-      setCustomEndDate(format(addDays(new Date(), 7), 'yyyy-MM-dd'))
-    } else {
-      setIsCustomPeriod(false)
-      setSelectedDays(days)
-    }
-  }
-
-  const { data: eventsData, isLoading } = useQuery({
-    queryKey: ['events', 'insights', startDate, endDate, filters],
+  // The period and the one before it, in one request.
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['events', 'insights', start.toISOString(), end.toISOString(), environment, service],
     queryFn: () => eventsApi.search({
-      startDate: `${startDate}T00:00:00Z`,
-      endDate: `${endDate}T23:59:59Z`,
-      environment: filters.environment !== 'all' ? filters.environment : undefined,
-      service: filters.service !== 'all' ? filters.service : undefined,
+      startDate: startOfDay(subDays(start, length)).toISOString(),
+      endDate: end.toISOString(),
+      environment: environment === 'all' ? undefined : environment,
+      service: service === 'all' ? undefined : service,
     }),
+    placeholderData: keepPreviousData,
   })
+  const { data: catalogData } = useQuery(catalogListQuery)
 
-  const events = useMemo(() => eventsData?.events ?? [], [eventsData])
+  const view = useMemo(() => {
+    const current: Event[] = []
+    const previous: Event[] = []
+    for (const event of data?.events ?? []) {
+      const date = eventStart(event)
+      if (date && date <= end) (date >= start ? current : previous).push(event)
+    }
 
-  const uniqueServices = useMemo(() => {
-    const services = new Set(events.map(e => e.attributes.service).filter(Boolean))
-    return Array.from(services).sort()
-  }, [events])
+    // One column per day, or per week on long periods.
+    const size = length > 31 ? 7 : 1
+    const buckets = Array.from({ length: Math.ceil(length / size) }, (_, i) => ({ from: addDays(start, i * size), events: [] as Event[] }))
+    for (const event of current) buckets[Math.floor(differenceInCalendarDays(eventStart(event)!, start) / size)]?.events.push(event)
+    const every = buckets.length > 16 ? 5 : 1
 
-  const filteredEvents = events
-
-  const chartData = useMemo(() => {
-    const dateRange = eachDayOfInterval({ start: subDays(new Date(), selectedDays - 1), end: new Date() })
-    return dateRange.map(date => {
-      const dateStr = format(date, 'yyyy-MM-dd')
-      const dayEvents = filteredEvents.filter(event => {
-        const eventDate = format(parseISO(event.metadata?.createdAt || ''), 'yyyy-MM-dd')
-        return eventDate === dateStr
-      })
-      return {
-        date: format(date, 'MM/dd'),
-        deployments: dayEvents.filter(e => e.attributes.type === EventType.DEPLOYMENT).length,
-        incidents: dayEvents.filter(e => e.attributes.type === EventType.INCIDENT).length,
-        operations: dayEvents.filter(e => e.attributes.type === EventType.OPERATION).length,
-        drifts: dayEvents.filter(e => e.attributes.type === EventType.DRIFT).length,
-      }
-    })
-  }, [filteredEvents, selectedDays])
-
-  const metrics = useMemo(() => {
-    const deployments = filteredEvents.filter(e => e.attributes.type === EventType.DEPLOYMENT)
-    const incidents = filteredEvents.filter(e => e.attributes.type === EventType.INCIDENT)
-    const operations = filteredEvents.filter(e => e.attributes.type === EventType.OPERATION)
-    const drifts = filteredEvents.filter(e => e.attributes.type === EventType.DRIFT)
+    const counts = countByType(current)
     return {
-      total: filteredEvents.length,
-      deployments: deployments.length,
-      incidents: incidents.length,
-      operations: operations.length,
-      drifts: drifts.length,
-      successRate: deployments.length > 0
-        ? Math.round((deployments.filter(e => e.attributes.status === 'success').length / deployments.length) * 100)
-        : 0
+      current,
+      now: periodMetrics(current),
+      before: periodMetrics(previous),
+      counts,
+      services: serviceActivity(current),
+      weekly: size === 7,
+      buckets: buckets.map(({ from, events }, i) => ({
+        key: format(from, 'yyyy-MM-dd'),
+        label: size === 7 || buckets.length <= 8 ? format(from, 'd MMM') : i % every === 0 ? format(from, 'd') : '',
+        title: size === 7 ? `Week of ${format(from, 'd MMM')}` : format(from, 'EEE d MMM'),
+        counts: countByType(events),
+        events,
+      })),
     }
-  }, [filteredEvents])
+  }, [data, start, end, length])
 
-  const projectBreakdown = useMemo(() => {
-    const projectCount = new Map<string, Omit<ProjectBreakdown, 'project' | 'total'>>()
-    filteredEvents.forEach(event => {
-      const project = event.attributes.service?.split('-')[0] || 'Unknown'
-      const type = event.attributes.type
-      if (!projectCount.has(project)) {
-        projectCount.set(project, { deployments: 0, incidents: 0, operations: 0, drifts: 0 })
-      }
-      const counts = projectCount.get(project)!
-      if (type === EventType.DEPLOYMENT) counts.deployments++
-      else if (type === EventType.INCIDENT) counts.incidents++
-      else if (type === EventType.OPERATION) counts.operations++
-      else if (type === EventType.DRIFT) counts.drifts++
-    })
-    return Array.from(projectCount.entries())
-      .map(([project, counts]) => ({ project, total: counts.deployments + counts.incidents + counts.operations + counts.drifts, ...counts }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 10)
-  }, [filteredEvents])
+  if (isLoading) return <Loading label="Loading insights" />
 
-  const pieData = useMemo(() => [
-    { name: 'Deployments', value: metrics.deployments, color: COLORS.deployments },
-    { name: 'Incidents', value: metrics.incidents, color: COLORS.incidents },
-    { name: 'Operations', value: metrics.operations, color: COLORS.operations },
-    { name: 'Drifts', value: metrics.drifts, color: COLORS.drifts },
-  ].filter(item => item.value > 0), [metrics])
-
-  const handleProjectClick = (projectName: string) => {
-    const projectEvents = filteredEvents.filter(event => event.attributes.service?.startsWith(projectName))
-    setEventModal({ isOpen: true, title: `Events for Project: ${projectName}`, events: projectEvents, type: 'project' })
-  }
-
-  const handleChartClick = (data: { activeLabel?: string | number } | null) => {
-    if (!data || !data.activeLabel) return
-    const clickedDate = data.activeLabel
-    const fullDate = format(subDays(new Date(), 29 - chartData.findIndex(d => d.date === clickedDate)), 'yyyy-MM-dd')
-    const dayEvents = filteredEvents.filter(event => {
-      const eventDate = format(parseISO(event.metadata?.createdAt || ''), 'yyyy-MM-dd')
-      return eventDate === fullDate
-    })
-    setEventModal({ isOpen: true, title: `Events for ${clickedDate}`, events: dayEvents, type: 'date' })
-  }
-
-  const closeModal = () => setEventModal({ isOpen: false, title: '', events: [], type: null })
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'success': return <CheckCircle className="w-4 h-4" style={{ color: T.success }} />
-      case 'failure': return <XCircle className="w-4 h-4" style={{ color: T.error }} />
-      case 'warning': return <AlertCircle className="w-4 h-4" style={{ color: '#f59e0b' }} />
-      default: return <Clock className="w-4 h-4" style={{ color: T.onSurfaceVar }} />
-    }
-  }
-
-  const tooltipStyle = {
-    backgroundColor: 'rgb(var(--hud-surface))',
-    border: `1px solid ${a('outline-var', 0.3)}`,
-    borderRadius: '10px',
-    color: T.onSurface,
-    fontSize: '13px',
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen" style={{ background: T.bg }}>
-        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-          style={{ borderColor: T.primary, borderTopColor: 'transparent' }} />
-      </div>
-    )
-  }
+  const { now, before, services } = view
+  const top = services.slice(0, TOP_SERVICES)
+  const total = view.current.length
+  const bucket = selection?.kind === 'period' ? view.buckets.find((b) => b.key === selection.key) : undefined
+  const selected = bucket
+    ? { title: bucket.title, events: bucket.events }
+    : selection?.kind === 'service'
+      ? { title: selection.key, events: services.find((s) => s.name === selection.key)?.events ?? [] }
+      : null
+  const serviceNames = [...new Set([...(catalogData?.catalogs ?? []).map((c) => c.name), ...services.map((s) => s.name)])].sort()
 
   return (
-    <div className="min-h-full overflow-auto p-4 lg:p-6" style={{ background: T.bg, color: T.onSurface }}>
-      <div className="w-full space-y-6">
-
-        {/* Header */}
-        <div className="p-5 rounded-xl" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-          <h1 className="text-3xl font-black tracking-tight">
-            Insights
-          </h1>
-          <p className="text-sm mt-1 flex items-center gap-1.5" style={{ color: T.onSurfaceVar }}>
-            <Calendar className="w-4 h-4" />
-            {isCustomPeriod
-              ? `Custom: ${format(new Date(startDate), 'dd/MM/yyyy')} – ${format(new Date(endDate), 'dd/MM/yyyy')}`
-              : `Last ${selectedDays} days (${format(subDays(new Date(), selectedDays - 1), 'dd/MM')} – ${format(new Date(), 'dd/MM')})`
-            }
-          </p>
-        </div>
-
-        {/* Filters */}
-        <div className="p-5 rounded-xl" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-5 flex-wrap">
-              <Filter className="w-4 h-4 shrink-0" style={{ color: T.onSurfaceVar }} />
-              <Combobox
-                label="Environment"
-                value={filters.environment}
-                onChange={(value) => setFilters(prev => ({ ...prev, environment: value as Environment | 'all' }))}
-                options={[
-                  { value: 'all', label: 'All environments' },
-                  { value: Environment.DEVELOPMENT, label: 'Development' },
-                  { value: Environment.INTEGRATION, label: 'Integration' },
-                  { value: Environment.TNR, label: 'TNR' },
-                  { value: Environment.UAT, label: 'UAT' },
-                  { value: Environment.RECETTE, label: 'Recette' },
-                  { value: Environment.PREPRODUCTION, label: 'Preproduction' },
-                  { value: Environment.PRODUCTION, label: 'Production' },
-                  { value: Environment.MCO, label: 'MCO' },
-                ]}
-                placeholder="Select environment..."
-                className="w-64"
-              />
-              <Combobox
-                label="Service"
-                value={filters.service}
-                onChange={(value) => setFilters(prev => ({ ...prev, service: value }))}
-                options={[
-                  { value: 'all', label: 'All services' },
-                  ...uniqueServices.map(service => ({ value: service, label: service }))
-                ]}
-                placeholder="Select service..."
-                className="w-64"
-              />
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] uppercase tracking-widest font-bold" style={{ color: T.onSurfaceVar }}>Period</label>
-                <select
-                  value={isCustomPeriod ? -1 : selectedDays}
-                  onChange={(e) => handlePeriodChange(Number(e.target.value))}
-                  className="px-3 py-2 rounded-lg text-sm focus:outline-hidden border-0 w-36"
-                  style={{ background: T.surfaceLow, color: T.onSurface }}>
-                  <option value={7}>7 days</option>
-                  <option value={14}>14 days</option>
-                  <option value={30}>30 days</option>
-                  <option value={60}>60 days</option>
-                  <option value={90}>90 days</option>
-                  <option value={-1}>Custom</option>
-                </select>
-              </div>
-            </div>
-
-            {isCustomPeriod && (
-              <div className="flex items-center gap-4 flex-wrap pt-4" style={{ borderTop: `1px solid ${a('outline-var', 0.15)}` }}>
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium" style={{ color: T.onSurfaceVar }}>Start:</label>
-                  <input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="px-3 py-1.5 rounded-lg text-sm focus:outline-hidden border-0"
-                    style={{ background: T.surfaceLow, color: T.onSurface }} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium" style={{ color: T.onSurfaceVar }}>End:</label>
-                  <input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="px-3 py-1.5 rounded-lg text-sm focus:outline-hidden border-0"
-                    style={{ background: T.surfaceLow, color: T.onSurface }} />
-                </div>
-                <button onClick={() => { setIsCustomPeriod(false); setSelectedDays(30) }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-80 transition-all"
-                  style={{ color: T.onSurfaceVar, border: `1px solid ${a('outline-var', 0.3)}`, background: T.surfaceHigh }}>
-                  Cancel Custom
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[
-            { label: 'Deployments', value: metrics.deployments, pct: metrics.total > 0 ? Math.round((metrics.deployments / metrics.total) * 100) : 0 },
-            { label: 'Incidents', value: metrics.incidents, pct: metrics.total > 0 ? Math.round((metrics.incidents / metrics.total) * 100) : 0 },
-            { label: 'Operations', value: metrics.operations, pct: metrics.total > 0 ? Math.round((metrics.operations / metrics.total) * 100) : 0 },
-            { label: 'Drifts', value: metrics.drifts, pct: metrics.total > 0 ? Math.round((metrics.drifts / metrics.total) * 100) : 0 },
-          ].map(({ label, value, pct }) => (
-            <div key={label} className="relative p-6 rounded-xl overflow-hidden"
-              style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.18)}` }}>
-              <p className="text-[10px] uppercase tracking-widest font-bold mb-3" style={{ color: T.onSurfaceVar }}>{label}</p>
-              <p className="text-4xl font-black mb-2" style={{ fontFamily: 'var(--font-mono)', color: T.onSurface }}>{value}</p>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: a('outline-var', 0.2) }}>
-                  <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${pct}%`, background: T.primary }} />
-                </div>
-                <span className="text-xs font-bold" style={{ color: T.onSurfaceVar }}>{pct}%</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Timeline + Top Projects */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Timeline */}
-          <div className="xl:col-span-2 p-6 rounded-xl" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-lg font-bold">
-                  Timeline Evolution
-                </h3>
-                <p className="text-xs mt-1" style={{ color: T.onSurfaceVar }}>Activity across all event types</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: T.success }} />
-                <span className="text-xs font-bold" style={{ color: T.onSurfaceVar }}>LIVE</span>
-              </div>
-            </div>
-            <ResponsiveContainer width="100%" height={380}>
-              <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }} onClick={handleChartClick}>
-                <CartesianGrid strokeDasharray="2 4" stroke={a('outline-var', 0.15)} />
-                <XAxis dataKey="date" axisLine={false} tickLine={false}
-                  tick={{ fontSize: 11, fill: T.onSurfaceVar }} dy={8} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: T.onSurfaceVar }} dx={-8} />
-                <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: T.onSurfaceVar, fontWeight: 600 }}
-                  cursor={{ stroke: a('outline-var', 0.3), strokeDasharray: '4 4' }} />
-                <Legend wrapperStyle={{ paddingTop: '16px', fontSize: '12px', color: T.onSurfaceVar }} />
-                <Line type="monotone" dataKey="deployments" stroke={COLORS.deployments} strokeWidth={2} name="Deployments"
-                  dot={{ r: 0 }} activeDot={{ r: 5, stroke: COLORS.deployments, strokeWidth: 2, fill: 'white' }} />
-                <Line type="monotone" dataKey="incidents" stroke={COLORS.incidents} strokeWidth={2} name="Incidents"
-                  dot={{ r: 0 }} activeDot={{ r: 5, stroke: COLORS.incidents, strokeWidth: 2, fill: 'white' }} />
-                <Line type="monotone" dataKey="operations" stroke={COLORS.operations} strokeWidth={2} name="Operations"
-                  dot={{ r: 0 }} activeDot={{ r: 5, stroke: COLORS.operations, strokeWidth: 2, fill: 'white' }} />
-                <Line type="monotone" dataKey="drifts" stroke={COLORS.drifts} strokeWidth={2} name="Drifts"
-                  dot={{ r: 0 }} activeDot={{ r: 5, stroke: COLORS.drifts, strokeWidth: 2, fill: 'white' }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Top Projects */}
-          <div className="p-6 rounded-xl" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-            <h3 className="text-lg font-bold mb-5">
-              Top Projects
-            </h3>
-            <div className="space-y-2">
-              {projectBreakdown.slice(0, 8).map((project, index) => (
-                <div key={project.project} onClick={() => handleProjectClick(project.project)}
-                  className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all hover:opacity-80"
-                  style={{ background: index < 3 ? a('primary', 0.08) : a('outline-var', 0.05), border: `1px solid ${index < 3 ? a('primary', 0.2) : a('outline-var', 0.1)}` }}>
-                  <span className="text-sm font-bold w-6 text-center" style={{ color: T.onSurfaceVar, fontFamily: 'var(--font-mono)' }}>
-                    {index < 3 ? ['🥇','🥈','🥉'][index] : `#${index+1}`}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{project.project}</p>
-                    <div className="flex gap-1.5 mt-1 flex-wrap">
-                      {project.deployments > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ background: `${COLORS.deployments}20`, color: COLORS.deployments }}>{project.deployments}d</span>
-                      )}
-                      {project.incidents > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ background: `${COLORS.incidents}20`, color: COLORS.incidents }}>{project.incidents}i</span>
-                      )}
-                      {project.operations > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ background: `${COLORS.operations}20`, color: COLORS.operations }}>{project.operations}o</span>
-                      )}
-                    </div>
-                  </div>
-                  <span className="text-xl font-black" style={{ fontFamily: 'var(--font-mono)', color: T.primary }}>
-                    {project.total}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Distribution chart */}
-        {pieData.length > 0 && (
-          <div className="p-6 rounded-xl" style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-            <h3 className="text-lg font-bold mb-6">
-              Event Distribution
-            </h3>
-            <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8">
-              <div className="w-full max-w-[340px]">
-                <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100}
-                    paddingAngle={3} dataKey="value">
-                    {pieData.map((entry, index) => (
-                      <Cell key={index} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex flex-col gap-3">
-                {pieData.map(({ name, value, color }) => (
-                  <div key={name} className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full shrink-0" style={{ background: color }} />
-                    <span className="text-sm font-medium">{name}</span>
-                    <span className="text-sm font-black ml-auto" style={{ fontFamily: 'var(--font-mono)', color }}>
-                      {value}
-                    </span>
-                    <span className="text-xs" style={{ color: T.onSurfaceVar }}>
-                      ({metrics.total > 0 ? Math.round((value / metrics.total) * 100) : 0}%)
-                    </span>
-                  </div>
-                ))}
-                <div className="pt-3" style={{ borderTop: `1px solid ${a('outline-var', 0.15)}` }}>
-                  <span className="text-xs font-bold" style={{ color: T.onSurfaceVar }}>Total: </span>
-                  <span className="text-sm font-black" style={{ fontFamily: 'var(--font-mono)', color: T.primary }}>{metrics.total}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+    <PageBody>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Segmented
+          label="Period"
+          value={custom ? 0 : days}
+          onChange={(value) => {
+            setSelection(null)
+            if (value) { setCustom(null); setDays(value) } else setCustom({ from: format(start, 'yyyy-MM-dd'), to: format(end, 'yyyy-MM-dd') })
+          }}
+          options={[...PERIODS.map((value) => ({ value, label: `${value} days` })), { value: 0, label: 'Custom' }]}
+        />
+        {custom && (
+          <span className="flex items-center gap-1.5">
+            <input type="date" aria-label="From" className="input h-8 w-auto" value={custom.from} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
+            <input type="date" aria-label="To" className="input h-8 w-auto" value={custom.to} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
+          </span>
         )}
+        <Combobox ariaLabel="Environment" className="w-48" value={environment} onChange={(value) => setEnvironment(value as Environment | 'all')} options={[{ value: 'all', label: 'All environments' }, ...Object.values(Environment).map((value) => ({ value, label: getEnvironmentLabel(value)! }))]} />
+        <Combobox ariaLabel="Service" className="w-56" value={service} onChange={setService} options={[{ value: 'all', label: 'All services' }, ...serviceNames.map((value) => ({ value, label: value }))]} />
+        <span className="text-caption text-muted">compared with the previous {length} days</span>
+      </div>
+      {isError && <p role="alert" className="text-small text-status-fail">Events could not be loaded. Check that the Tracker API is reachable.</p>}
+
+      <MetricGrid>
+        <MetricTile label="Deployments" value={now.deployments} sub={deltaText(now.deployments, before.deployments, 'percent')} />
+        <MetricTile label="Deployment success" value={now.successRate === null ? '—' : `${now.successRate.toFixed(1)} %`} sub={deltaText(now.successRate, before.successRate, 'points')} subTone={trend(now.successRate, before.successRate, 'up')} />
+        <MetricTile label="Incident resolution" value={now.resolution === null ? '—' : formatDuration(now.resolution)} sub={now.resolution === null ? 'No closed incident with an end date' : `median · ${deltaText(now.resolution, before.resolution, 'percent')}`} subTone={trend(now.resolution, before.resolution, 'down')} />
+        <MetricTile label="Production changes" value={now.productionChanges} sub={deltaText(now.productionChanges, before.productionChanges, 'percent')} />
+      </MetricGrid>
+
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel padded title="Evolution" aside={<><span className="text-data-sm text-muted">per {view.weekly ? 'week' : 'day'}</span><TypeLegend /></>}>
+          <TypeColumns columns={view.buckets} height={170} onSelect={(key) => setSelection({ kind: 'period', key })} />
+        </Panel>
+        <Panel padded title="Events by type" aside={<span className="text-data-sm text-muted">{total}</span>}>
+          <div className="flex flex-col gap-3">
+            <div aria-hidden="true" className="flex h-4 gap-0.5 bg-raised">
+              {total > 0 && TYPE_KEYS.filter((key) => view.counts[key]).map((key) => <span key={key} style={{ width: `${(view.counts[key] / total) * 100}%`, background: EVENT_TYPES[key].series }} />)}
+            </div>
+            {TYPE_KEYS.map((key) => (
+              <div key={key} className="grid grid-cols-[12px_minmax(0,1fr)_40px_48px] items-center gap-2.5 text-[13px]">
+                <span aria-hidden="true" className="h-2.5 w-2.5" style={{ background: EVENT_TYPES[key].series }} />
+                <span className="text-ink-2">{EVENT_TYPES[key].plural}</span>
+                <span className="text-right text-data">{view.counts[key]}</span>
+                <span className="text-right text-data text-muted">{total ? Math.round((view.counts[key] / total) * 100) : 0} %</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
       </div>
 
-      {/* Event Details Modal */}
-      {eventModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={closeModal} />
-          <div className="relative w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden"
-            style={{ background: T.surface, border: `1px solid ${a('outline-var', 0.2)}` }}>
-            <div className="flex items-center justify-between p-6" style={{ borderBottom: `1px solid ${a('outline-var', 0.15)}` }}>
-              <div>
-                <h3 className="text-xl font-bold">{eventModal.title}</h3>
-                <p className="text-sm mt-0.5" style={{ color: T.onSurfaceVar }}>
-                  {eventModal.events.length} event{eventModal.events.length !== 1 ? 's' : ''} found
-                </p>
-              </div>
-              <button onClick={closeModal} className="p-2 rounded-lg hover:opacity-70 transition-all"
-                style={{ color: T.onSurfaceVar }}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="max-h-[500px] overflow-y-auto p-6 space-y-3">
-              {eventModal.events.length === 0 ? (
-                <div className="text-center py-8" style={{ color: T.onSurfaceVar }}>No events found</div>
-              ) : (
-                eventModal.events.map((event) => (
-                  <div key={event.metadata?.id} className="p-4 rounded-xl"
-                    style={{ background: T.surfaceLow, border: `1px solid ${a('outline-var', 0.1)}` }}>
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h4 className="font-semibold text-sm">{event.title}</h4>
-                          <span className="px-2 py-0.5 rounded-full text-xs font-bold"
-                            style={{ background: a('primary', 0.1), color: T.primary }}>{event.attributes.type}</span>
-                          <div className="flex items-center gap-1">
-                            {getStatusIcon(event.attributes.status)}
-                            <span className="text-xs capitalize" style={{ color: T.onSurfaceVar }}>{event.attributes.status}</span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                          {[
-                            ['Service', event.attributes.service],
-                            ['Environment', event.attributes.environment],
-                            ['Priority', event.attributes.priority],
-                            ['Created', event.metadata?.createdAt ? format(parseISO(event.metadata.createdAt), 'dd/MM HH:mm') : 'N/A'],
-                          ].map(([label, val]) => (
-                            <div key={label}>
-                              <span style={{ color: T.onSurfaceVar }}>{label}:</span>
-                              <p className="font-medium mt-0.5">{val || 'N/A'}</p>
-                            </div>
-                          ))}
-                        </div>
-                        {event.attributes.message && (
-                          <p className="text-xs mt-3 p-2 rounded-lg" style={{ background: T.surfaceHigh, color: T.onSurfaceVar }}>
-                            {event.attributes.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="flex justify-end p-6" style={{ borderTop: `1px solid ${a('outline-var', 0.15)}` }}>
-              <button onClick={closeModal}
-                className="px-6 py-2 rounded-lg text-sm font-bold hover:opacity-80 transition-all"
-                style={{ color: T.onSurfaceVar, border: `1px solid ${a('outline-var', 0.3)}`, background: T.surfaceHigh }}>
-                Close
-              </button>
-            </div>
+      {selected && (
+        <Panel title={selected.title} aside={<><span className="text-data-sm text-muted">{selected.events.length} events</span><button type="button" aria-label="Close the list" onClick={() => setSelection(null)} className="btn-ghost ml-auto h-control-sm w-control-sm px-0"><X aria-hidden="true" className="h-4 w-4" /></button></>}>
+          <div className="max-h-[420px] overflow-y-auto">
+            {selected.events.length ? <EventTable events={selected.events} dated /> : <EmptyState title="Clear skies">No event over this period.</EmptyState>}
           </div>
-        </div>
+        </Panel>
       )}
 
-      {/* Decorative glow */}
-      <div className="fixed top-0 right-0 -z-10 w-[600px] h-[600px] rounded-full blur-[120px] pointer-events-none"
-        style={{ background: a('primary', 0.04) }} />
-    </div>
+      <Panel>
+        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_72px_72px] gap-3.5 border-b border-rule px-4 py-2.5 text-label text-muted">
+          <h2>Most active services</h2><span>Events</span><span className="text-right">Failures</span><span className="text-right">Incidents</span>
+        </div>
+        {top.length === 0 && <EmptyState title="Clear skies">No event over this period.</EmptyState>}
+        {top.map((entry) => (
+          <button key={entry.name} type="button" onClick={() => setSelection({ kind: 'service', key: entry.name })} className="grid w-full cursor-pointer grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_72px_72px] items-center gap-3.5 border-b border-rule px-4 py-2 text-left text-[13px] last:border-b-0 -outline-offset-2 hover:bg-raised">
+            <span className="truncate font-semibold">{entry.name}</span>
+            <span className="flex items-center gap-2.5"><Meter value={entry.events.length} max={top[0].events.length} /><span className="w-8 text-right text-data">{entry.events.length}</span></span>
+            <span className={cn('text-right text-data', entry.failures ? 'text-status-fail' : 'text-muted')}>{entry.failures}</span>
+            <span className={cn('text-right text-data', entry.incidents ? 'text-impact' : 'text-muted')}>{entry.incidents}</span>
+          </button>
+        ))}
+      </Panel>
+    </PageBody>
   )
 }

@@ -1,33 +1,30 @@
 import { useEffect } from 'react'
-import { CheckCircle, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Check, TriangleAlert, X } from 'lucide-react'
+import { cn } from '../lib/utils'
 
 interface ToastProps {
   message: string
+  tone?: 'success' | 'error'
   onClose: () => void
   duration?: number
 }
 
-export default function Toast({ message, onClose, duration = 3000 }: ToastProps) {
+export default function Toast({ message, tone = 'success', onClose, duration = tone === 'error' ? 7000 : 3000 }: ToastProps) {
+  // Un nouveau message relance le délai
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onClose()
-    }, duration)
-
+    const timer = setTimeout(onClose, duration)
     return () => clearTimeout(timer)
-  }, [duration, onClose])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [message, duration])
 
-  return (
-    <div className="fixed top-4 right-4 z-60 animate-slide-in">
-      <div className="bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-3 min-w-[300px]">
-        <CheckCircle className="w-5 h-5 shrink-0" />
-        <span className="flex-1 font-medium">{message}</span>
-        <button
-          onClick={onClose}
-          className="text-white hover:text-green-100 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-    </div>
+  const Icon = tone === 'error' ? TriangleAlert : Check
+  return createPortal(
+    <div role={tone === 'error' ? 'alert' : 'status'} className="fixed right-4 top-4 z-70 flex min-w-[280px] max-w-md animate-slide-in items-center gap-2.5 border border-rule-strong bg-raised px-3 py-2.5 text-[13px] font-medium text-ink shadow-overlay">
+      <Icon aria-hidden="true" className={cn('h-4 w-4 shrink-0', tone === 'error' ? 'text-status-fail' : 'text-status-ok')} />
+      <span className="flex-1">{message}</span>
+      <button type="button" onClick={onClose} aria-label="Dismiss" className="cursor-pointer text-ink-2 hover:text-ink"><X aria-hidden="true" className="h-4 w-4" /></button>
+    </div>,
+    document.body,
   )
 }

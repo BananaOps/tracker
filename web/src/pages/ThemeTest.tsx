@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import { useTheme } from '../contexts/theme'
 import { colorGroups, colorValues, TYPE_STYLE_CLASSES } from '../design/showcase'
 import tokens from '../design/tokens.json'
+import { EnvStamp, ImpactMark, PriorityStamp, StatusStamp } from '../components/event/Stamps'
+import { TypeTag } from '../components/event/EventTypeIcon'
+import { TYPE_KEYS } from '../lib/status'
 import { cn } from '../lib/utils'
 
 /*
@@ -51,7 +54,7 @@ function Swatch({ name, theme }: { name: string; theme: ThemeId }) {
     <li className="flex items-center gap-space-3">
       <span aria-hidden="true" className="h-8 w-8 shrink-0 rounded-sm border border-rule" style={{ background: `var(--${name})` }} />
       <span className="flex min-w-0 flex-col">
-        <span className="text-data-strong text-ink">{name}</span>
+        <span className="text-data text-ink">{name}</span>
         <span className="text-data-sm text-muted">{colorValues[name]?.[theme]}</span>
       </span>
     </li>
@@ -63,7 +66,7 @@ function ThemeSwitch() {
   const options = ['light', 'dark', 'system'] as const
   return (
     <div className="flex flex-wrap items-center gap-space-3">
-      <div role="group" aria-label="Page theme" className="inline-flex rounded-md bg-sunken p-0.5">
+      <div role="group" aria-label="Page theme" className="inline-flex rounded-md bg-raised p-0.5">
         {options.map((option) => (
           <button
             key={option}
@@ -87,23 +90,23 @@ function ThemeSwitch() {
 
 export default function ThemeTest() {
   return (
-    <div className="flex flex-col gap-space-8 p-space-8 pb-space-16">
+    <div className="flex flex-col gap-space-7 p-space-7 pb-space-16">
       <header className="flex flex-col gap-space-3">
-        <h1 className="text-title-lg text-ink">Design system</h1>
-        <p className="max-w-3xl text-summary text-muted">
+        <h1 className="text-display-lg text-ink">Design system</h1>
+        <p className="max-w-3xl text-body text-muted">
           Tokens and components of Tracker, in the light and the dark theme side by side. The page theme only changes the
           frame around them.
         </p>
         <ThemeSwitch />
       </header>
 
-      <Section id="ds-colour" title="Colour" description="Colour signals a deviation: only failed, warning and impact carry a hue. Type colours belong to charts.">
+      <Section id="ds-colour" title="Colour" description="Cyanotype by night, mission paper by day. Orange marks the present.">
         <ThemeColumns>
           {(theme) => (
             <div className="flex flex-col gap-space-6">
               {colorGroups.map((group) => (
                 <div key={group.label} className="flex flex-col gap-space-3">
-                  <h3 className="text-title-sm text-ink">{group.label}</h3>
+                  <h3 className="text-display-sm text-ink">{group.label}</h3>
                   <ul className="grid grid-cols-2 gap-space-3 xl:grid-cols-3">
                     {group.names.map((name) => (
                       <Swatch key={name} name={name} theme={theme} />
@@ -116,14 +119,14 @@ export default function ThemeTest() {
         </ThemeColumns>
       </Section>
 
-      <Section id="ds-type" title="Typography" description="Spline Sans Mono for facts, Spline Sans for sentences. Figures are tabular.">
+      <Section id="ds-type" title="Typography" description="Archivo condensed for titles, Hanken Grotesk for text, Space Mono for data.">
         <ThemeColumns>
           {() => (
             <div className="flex flex-col gap-space-6">
               {typeGroups.map((group) => (
                 <div key={group.name} className="flex flex-col gap-space-4">
                   {group.styles.map((style) => (
-                    <div key={style.name} className="flex flex-col gap-space-1 border-t border-rule-soft pt-space-3">
+                    <div key={style.name} className="flex flex-col gap-space-1 border-t border-rule pt-space-3">
                       <span className="text-data-sm text-muted">
                         {style.name} · {group.family} · {style.fontSize.replace('px', '')}/{style.lineHeight.replace('px', '')} ·{' '}
                         {style.fontWeight}
@@ -155,11 +158,11 @@ export default function ThemeTest() {
                 {[...tokens.spacing.tokens, ...tokens.size.tokens].map((t) => (
                   <li key={t.name} className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-space-3">
                     <span className="text-data-sm text-muted">{t.name} · {t.value}</span>
-                    <span aria-hidden="true" className="h-2 max-w-full rounded-xs bg-chart-done" style={{ width: `var(--${t.name})` }} />
+                    <span aria-hidden="true" className="h-2 max-w-full rounded-xs bg-chart-1" style={{ width: `var(--${t.name})` }} />
                   </li>
                 ))}
               </ul>
-              <div className="rounded-lg bg-overlay p-space-5 shadow-overlay">
+              <div className="rounded-lg bg-surface p-space-5 shadow-overlay">
                 <p className="text-body-strong text-ink">shadow-overlay</p>
                 <p className="text-caption text-muted">Drawer, command palette and menus only.</p>
               </div>
@@ -168,23 +171,15 @@ export default function ThemeTest() {
         </ThemeColumns>
       </Section>
 
-      <Section
-        id="ds-bridge"
-        title="Legacy bridge"
-        description="Temporary: the --hud-* classes of the screens not redesigned yet now read the tokens. Removed in lot 5."
-      >
+      <Section id="ds-stamps" title="Stamps" description="Statuses, priorities, environments, types and impact.">
         <ThemeColumns>
           {() => (
-            <div className="flex flex-col gap-space-3">
-              <div className="card">
-                <p className="text-hud-on-surface">card · hud-on-surface</p>
-                <p className="text-hud-on-surface-var">hud-on-surface-var</p>
-              </div>
-              <div className="flex flex-wrap gap-space-2">
-                <button type="button" className="btn-primary">btn-primary</button>
-                <button type="button" className="btn-secondary">btn-secondary</button>
-              </div>
-              <input type="text" className="input" aria-label="Legacy input" placeholder="input" />
+            <div className="flex flex-wrap items-center gap-2">
+              {['planned', 'in_progress', 'success', 'warning', 'failure', 'snapshot'].map((s) => <StatusStamp key={s} status={s} />)}
+              {['p1', 'p2', 'p3', 'p4', 'p5'].map((p) => <PriorityStamp key={p} priority={p} />)}
+              {['production', 'preproduction', 'development'].map((e) => <EnvStamp key={e} env={e} />)}
+              {TYPE_KEYS.map((t) => <TypeTag key={t} type={t} />)}
+              <ImpactMark />
             </div>
           )}
         </ThemeColumns>

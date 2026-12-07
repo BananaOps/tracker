@@ -4,12 +4,12 @@ import { ThemeContext, type Theme } from './theme'
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem('theme') as Theme
-    return stored || 'system'
+    return stored || 'dark' // Cyanotype by default
   })
 
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(() => {
     const stored = localStorage.getItem('theme') as Theme
-    const initialTheme = stored || 'system'
+    const initialTheme = stored || 'dark'
     
     if (initialTheme === 'system') {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

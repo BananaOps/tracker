@@ -1,284 +1,224 @@
-import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Calendar, Clock, Table, GitBranch, Bot, LayoutDashboard, Rocket, Package, AlertTriangle, MessageSquare, Lock, BarChart3, ChevronLeft, ChevronRight, Link as LinkIcon, Plus } from 'lucide-react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCodeBranch } from '@fortawesome/free-solid-svg-icons'
-import { faRobot } from '@fortawesome/free-solid-svg-icons'
-import { useState, useRef, useEffect, Suspense, type MouseEvent } from 'react'
+import { Suspense, useState, type ComponentType } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { isToday } from 'date-fns'
+import {
+  AlignLeft, BarChart3, BookOpen, Bot, Braces, CalendarDays, ChartGantt, Circle, ExternalLink, GitBranch, LayoutDashboard,
+  Link as LinkIcon, Lock, MessageSquare, Network, Orbit, PanelLeftClose, PanelLeftOpen, Plus, Blend,
+} from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import OpenSourceBanner from './OpenSourceBanner'
 import StaticModeBanner from './StaticModeBanner'
 import DemoBanner from './DemoBanner'
 import Footer from './Footer'
+import ImpactBanner from './ImpactBanner'
 import LinksSearch from './LinksSearch'
+import Logo from './Logo'
 import CreatePanelHost from './CreatePanelHost'
-import { useCreatePanel } from '../contexts/createPanel'
+import { Menu, MenuItem } from './ui/menu'
+import { LiveDot, Loading } from './ui/panel'
+import { useCreatePanel, type CreatePanelType } from '../contexts/createPanel'
+import { EventSheetProvider } from '../contexts/EventSheetContext'
+import { useNow } from '../hooks/useNow'
+import { useRecentEvents } from '../hooks/useRecentEvents'
 import { getSlackEventsChannelUrl } from '../config'
+import { eventWindow, findConflicts } from '../lib/events'
+import { catalogListQuery } from '../lib/queries'
+import { cn } from '../lib/utils'
 
-const navigationSections = [
+type Icon = ComponentType<{ className?: string; strokeWidth?: number }>
+
+interface NavItem {
+  name: string
+  href: string
+  icon: Icon
+  /** Opens outside the application, in a new tab. */
+  external?: boolean
+}
+
+const USER_GUIDE = 'https://github.com/BananaOps/tracker/blob/main/docs/USER_GUIDE.md'
+
+const navigation: { label: string; items: NavItem[] }[] = [
   {
     label: 'Operations',
     items: [
-      { name: 'Dashboard',   href: '/dashboard',         icon: LayoutDashboard },
-      { name: 'Timeline',    href: '/events/timeline',   icon: Clock },
-      { name: 'Streamline',  href: '/events/streamline', icon: Package },
-      { name: 'Calendar',    href: '/events/calendar',   icon: Calendar },
-      { name: 'Overlaps',    href: '/events/overlaps',   icon: AlertTriangle },
-      { name: 'Insights',    href: '/insights',          icon: BarChart3 },
+      { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { name: 'Timeline', href: '/events/timeline', icon: AlignLeft },
+      { name: 'Streamline', href: '/events/streamline', icon: ChartGantt },
+      { name: 'Calendar', href: '/events/calendar', icon: CalendarDays },
+      { name: 'Overlaps', href: '/events/overlaps', icon: Blend },
+      { name: 'Insights', href: '/insights', icon: BarChart3 },
     ],
   },
   {
     label: 'Services',
     items: [
-      { name: 'Catalog',      href: '/catalog',                    icon: Table },
-      { name: 'Architecture', href: '/catalog/dependencies',       icon: ({ className }: { className?: string }) => <span className={`inline-flex items-center justify-center ${className || ''}`}><i className="fa-solid fa-chart-diagram text-[13px]" /></span> },
+      { name: 'Catalog', href: '/catalog', icon: Orbit },
+      { name: 'Architecture', href: '/catalog/dependencies', icon: Network },
     ],
   },
   {
     label: 'Infrastructure',
     items: [
-      { name: 'Drifts',    href: '/drifts', icon: GitBranch },
-      { name: 'RPA Usage', href: '/rpa',    icon: Bot },
-      { name: 'Locks',     href: '/locks',  icon: Lock },
+      { name: 'Drifts', href: '/drifts', icon: GitBranch },
+      { name: 'RPA usage', href: '/rpa', icon: Bot },
+      { name: 'Locks', href: '/locks', icon: Lock },
     ],
   },
   {
     label: 'Resources',
     items: [
       { name: 'Links', href: '/links', icon: LinkIcon },
+      { name: 'Docs', href: USER_GUIDE, icon: BookOpen, external: true },
+      // The static demo has no backend to serve Swagger.
+      ...(import.meta.env.VITE_STATIC_MODE === 'true' ? [] : [{ name: 'API', href: '/docs', icon: Braces, external: true }]),
     ],
   },
 ]
 
-// Shown while a page chunk downloads.
-function PageLoading() {
+const pages = navigation.flatMap((section) => section.items)
+
+const creations: { panel: CreatePanelType; label: string }[] = [
+  { panel: 'event', label: 'Event' },
+  { panel: 'drift', label: 'Drift' },
+  { panel: 'rpa', label: 'RPA operation' },
+  { panel: 'lock', label: 'Lock' },
+  { panel: 'service', label: 'Service' },
+]
+
+function Clock() {
+  const now = useNow(10_000)
   return (
-    <div className="flex flex-1 items-center justify-center" role="status" aria-label="Loading page">
-      <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-        style={{ borderColor: 'rgb(var(--hud-primary))', borderTopColor: 'transparent' }} />
-    </div>
+    <span className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-muted md:flex">
+      <LiveDot />
+      Live · <span className="font-mono">{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+    </span>
   )
 }
 
 export default function Layout() {
-  const location = useLocation()
-  const [isCollapsed, setIsCollapsed] = useState(false)
+  const { pathname } = useLocation()
+  const [collapsed, setCollapsed] = useState(() => {
+    const stored = localStorage.getItem('sidebarCollapsed')
+    return stored ? stored === 'true' : window.innerWidth < 1024
+  })
   const { open } = useCreatePanel()
-  const bannersRef = useRef<HTMLDivElement>(null)
-  const [bannersHeight, setBannersHeight] = useState(0)
+  const { data: recent } = useRecentEvents()
+  const { data: catalog } = useQuery(catalogListQuery)
+  const events = recent?.events ?? []
+  const slackUrl = getSlackEventsChannelUrl()
 
-  // Mesurer la hauteur des banneaux et la mettre à jour si elle change
-  useEffect(() => {
-    const el = bannersRef.current
-    if (!el) return
-    const observer = new ResizeObserver(() => {
-      setBannersHeight(el.offsetHeight)
-    })
-    observer.observe(el)
-    setBannersHeight(el.offsetHeight)
-    return () => observer.disconnect()
-  }, [])
+  const overlaps = findConflicts(events.filter((event) => { const span = eventWindow(event); return !!span && isToday(span.start) })).length
+  const counts: Record<string, { value: number; hot?: boolean } | undefined> = {
+    '/events/overlaps': overlaps ? { value: overlaps, hot: true } : undefined,
+    '/catalog': catalog ? { value: catalog.totalCount ?? catalog.catalogs.length } : undefined,
+  }
 
-  const isActiveRoute = (href: string) => location.pathname === href
+  const toggleSidebar = () => {
+    localStorage.setItem('sidebarCollapsed', String(!collapsed))
+    setCollapsed(!collapsed)
+  }
 
-  const navItem = 'flex items-center px-2.5 py-[7px] rounded-md text-[13px] font-medium transition-colors duration-150 cursor-pointer select-none'
-  const navActive = 'bg-white/10 text-white'
-  const navInactive = 'text-white/45 hover:text-white/80 hover:bg-white/6'
+  const page = pages.find((item) => item.href === pathname)
+  const navItem = cn('flex h-[34px] shrink-0 items-center gap-2.5 rounded-xs px-2.5 text-[13.5px] transition-colors', collapsed && 'justify-center px-0')
+  const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
 
   return (
-    <div className="min-h-screen bg-hud-bg">
-      {/* Banneaux sticky en haut */}
-      <div ref={bannersRef} className="fixed top-0 left-0 right-0 z-50">
-        <DemoBanner />
-        <OpenSourceBanner />
-        <StaticModeBanner />
-      </div>
+    <EventSheetProvider>
+      <div className="flex h-screen flex-col bg-mission text-ink">
+        <div className="shrink-0">
+          <DemoBanner />
+          <OpenSourceBanner />
+          <StaticModeBanner />
+        </div>
 
-      <div className="flex">
-        {/* Sidebar — fixed, décalée sous les banneaux */}
-        <aside
-          className={`${isCollapsed ? 'w-[56px]' : 'w-[220px]'} flex flex-col fixed z-40 transition-all duration-200 bg-[#0F1629]`}
-          style={{
-            borderRight: '1px solid rgba(255,255,255,0.06)',
-            top: bannersHeight,
-            height: `calc(100vh - ${bannersHeight}px)`,
-          }}
-        >
-          {/* Logo */}
-          <div
-            className={`flex items-center h-[56px] px-5 shrink-0 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}
-            style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
-          >
-            <Link to="/dashboard" className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 bg-[#E8580A]"
-              >
-                <Rocket className="w-4 h-4 text-white" strokeWidth={2.5} />
-              </div>
-            {!isCollapsed && (
-                <span className="text-[16px] font-bold text-white tracking-tight truncate">Tracker</span>
-              )}
+        <div className="flex min-h-0 flex-1">
+          <nav aria-label="Main" className={cn('flex shrink-0 flex-col border-r border-rule bg-sidebar', collapsed ? 'w-rail-w' : 'w-sidebar-w')}>
+            <Link to="/dashboard" aria-label="Tracker, dashboard" className={cn('flex h-[60px] shrink-0 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
+              <Logo />
+              {!collapsed && <span className="text-display tracking-[0.04em]">Tracker</span>}
             </Link>
-          </div>
 
-          {/* Sidebar toggle */}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="absolute -right-3 top-[60px] w-6 h-6 rounded-full flex items-center justify-center transition-colors z-50"
-            style={{
-              background: 'rgb(var(--hud-surface))',
-              border: '1px solid rgb(var(--hud-outline-var))',
-              boxShadow: '0 1px 3px rgb(0 0 0 / 0.08)',
-            }}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed
-              ? <ChevronRight className="w-3.5 h-3.5 text-hud-on-surface-var" />
-              : <ChevronLeft  className="w-3.5 h-3.5 text-hud-on-surface-var" />
-            }
-          </button>
-
-          {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-4 no-scrollbar">
-            {navigationSections.map((section) => (
-              <div key={section.label}>
-                {!isCollapsed && (
-                  <p className="px-2 mb-2 text-[10px] font-medium text-white/25 tracking-widest uppercase select-none">
-                    {section.label}
-                  </p>
-                )}
-                <div className="space-y-0.5">
-                  {section.items.map((item) => {
-                    const Icon = item.icon
-                    const isActive = isActiveRoute(item.href)
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2.5 py-2 no-scrollbar">
+              {navigation.map((section) => (
+                <div key={section.label} className="flex flex-col gap-0.5">
+                  {!collapsed && <p className="px-2.5 pb-1 text-label text-muted">{section.label}</p>}
+                  {section.items.map(({ name, href, icon: ItemIcon, external }) => {
+                    if (external) {
+                      return (
+                        <a key={href} href={href} target="_blank" rel="noopener noreferrer" title={collapsed ? name : undefined} aria-label={`${name}, opens in a new tab`} className={cn(navItem, 'text-ink-2 hover:bg-raised hover:text-ink')}>
+                          <ItemIcon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />
+                          {!collapsed && <>{name}<ExternalLink aria-hidden="true" className="ml-auto h-3 w-3 text-muted" /></>}
+                        </a>
+                      )
+                    }
+                    const active = pathname === href
+                    const count = counts[href]
                     return (
                       <Link
-                        key={item.name}
-                        to={item.href}
-                        className={`${navItem} ${isCollapsed ? 'justify-center' : ''} ${isActive ? navActive : navInactive}`}
-                        title={isCollapsed ? item.name : ''}
+                        key={href}
+                        to={href}
+                        title={collapsed ? name : undefined}
+                        aria-label={collapsed ? name : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(navItem, active ? 'bg-action font-semibold text-on-action' : 'text-ink-2 hover:bg-raised hover:text-ink')}
                       >
-                        <Icon className={`w-4 h-4 shrink-0 ${isCollapsed ? '' : 'mr-2.5'} ${isActive ? 'text-[#E8580A]' : ''}`} />
-                        {!isCollapsed && <span className="truncate">{item.name}</span>}
-                        {!isCollapsed && isActive && <span className="w-1 h-3.5 rounded-full ml-auto bg-[#E8580A] opacity-80" />}
+                        <span className="relative flex">
+                          <ItemIcon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />
+                          {collapsed && count?.hot && <Circle aria-hidden="true" className="absolute -right-1 -top-1 h-2 w-2 fill-critical text-critical" />}
+                        </span>
+                        {!collapsed && <span className="truncate">{name}</span>}
+                        {!collapsed && count && (
+                          <span title={count.hot ? 'Overlaps today' : undefined} className={cn('ml-auto px-1.5 text-[11px] font-semibold', count.hot ? 'bg-critical text-on-critical' : active ? '' : 'text-muted')}>{count.value}</span>
+                        )}
                       </Link>
                     )
                   })}
                 </div>
-              </div>
-            ))}
-          </nav>
+              ))}
+            </div>
 
-          {/* Bottom */}
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-            <div className={`px-2 py-2 space-y-1 ${isCollapsed ? 'items-center' : ''}`}>
-              {getSlackEventsChannelUrl() && (
-                <a
-                  href={getSlackEventsChannelUrl()!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${navItem} ${isCollapsed ? 'justify-center' : ''} ${navInactive}`}
-                  title={isCollapsed ? 'Events Channel' : ''}
-                >
-                  <MessageSquare className={`w-4 h-4 shrink-0 ${isCollapsed ? '' : 'mr-2.5'}`} />
-                  {!isCollapsed && <span className="truncate">Events Channel</span>}
+            <div className="flex shrink-0 flex-col gap-0.5 border-t border-rule px-2.5 py-2">
+              {slackUrl && (
+                <a href={slackUrl} target="_blank" rel="noopener noreferrer" title="Events channel" className={cn(navItem, 'text-ink-2 hover:bg-raised hover:text-ink')}>
+                  <MessageSquare aria-hidden="true" className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />
+                  {!collapsed && 'Events channel'}
                 </a>
               )}
-              <div className="flex justify-center">
-                <ThemeToggle compact={isCollapsed} />
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Content — décalé sous les banneaux et à droite de la sidebar */}
-        <div
-          className={`flex-1 flex flex-col h-screen overflow-hidden transition-all duration-200 ${isCollapsed ? 'ml-[56px]' : 'ml-[220px]'}`}
-          style={{ paddingTop: bannersHeight }}
-        >
-          {/* Top Bar */}
-          <header
-            className="h-[52px] shrink-0 flex items-center justify-between px-5 relative z-50"
-            style={{
-              background: 'rgb(var(--hud-surface))',
-              borderBottom: '1px solid rgb(var(--hud-outline-var) / 0.65)',
-            }}
-          >
-            <div className="flex-1 max-w-xl">
-              <LinksSearch collapsed={false} />
-            </div>
-
-            <div className="flex items-center gap-1.5 ml-4">
-              {/* Secondary actions */}
-              {(
-                [
-                  { panel: 'lock',        icon: Lock,    label: 'New Lock' },
-                  { panel: 'drift',       icon: null,    label: 'New Drift',    faIcon: faCodeBranch },
-                  { panel: 'rpa',         icon: null,    label: 'New RPA',      faIcon: faRobot },
-                  { panel: 'service',     icon: Package, label: 'New Service' },
-                ] as const
-              ).map((item) => {
-                const { panel, icon: Icon, label } = item
-                const faIcon = 'faIcon' in item ? item.faIcon : undefined
-                const className = "flex items-center gap-1.5 px-3 h-8 rounded-md text-xs font-semibold transition-all duration-150"
-                const style = {
-                  color: 'rgb(var(--hud-on-surface-var))',
-                  border: '1px solid rgb(var(--hud-outline-var))',
-                  background: 'rgb(var(--hud-surface))',
-                }
-                const onMouseEnter = (e: MouseEvent<HTMLElement>) => {
-                  ;(e.currentTarget as HTMLElement).style.background = 'rgb(var(--hud-surface-high))'
-                  ;(e.currentTarget as HTMLElement).style.borderColor = 'rgb(var(--hud-outline))'
-                }
-                const onMouseLeave = (e: MouseEvent<HTMLElement>) => {
-                  ;(e.currentTarget as HTMLElement).style.background = 'rgb(var(--hud-surface))'
-                  ;(e.currentTarget as HTMLElement).style.borderColor = 'rgb(var(--hud-outline-var))'
-                }
-                const content = (
-                  <>
-                    {faIcon ? <FontAwesomeIcon icon={faIcon} className="w-3 h-3" /> : Icon && <Icon className="w-3 h-3" />}
-                    {label}
-                  </>
-                )
-                return (
-                  <button key={label} type="button" onClick={() => open(panel)} className={className} style={style} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-                    {content}
-                  </button>
-                )
-              })}
-
-              {/* Primary CTA */}
-              <button
-                type="button"
-                onClick={() => open('event')}
-                className="flex items-center gap-1.5 px-3 h-8 rounded-md text-xs font-semibold transition-all duration-150 text-on-ink"
-                style={{
-                  background: 'rgb(var(--hud-primary))',
-                  boxShadow: '0 1px 2px rgb(var(--hud-primary) / 0.3)',
-                }}
-                onMouseEnter={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.background = 'rgb(var(--hud-primary-dim))'
-                }}
-                onMouseLeave={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.background = 'rgb(var(--hud-primary))'
-                }}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                New Event
+              <button type="button" onClick={toggleSidebar} aria-label={collapsed ? 'Expand the navigation' : 'Collapse the navigation'} className={cn(navItem, 'cursor-pointer text-ink-2 hover:bg-raised hover:text-ink')}>
+                <SidebarIcon aria-hidden="true" className="h-[17px] w-[17px] shrink-0" strokeWidth={1.8} />
+                {!collapsed && 'Collapse'}
               </button>
             </div>
-          </header>
+          </nav>
 
-          <main className="flex-1 flex flex-col overflow-hidden">
-            <Suspense fallback={<PageLoading />}>
-              <Outlet />
-            </Suspense>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <ImpactBanner events={events} />
+            <header className="relative z-30 flex min-h-[60px] shrink-0 items-center gap-3.5 border-b border-rule px-4 lg:px-space-7">
+              {page && <h1 className="truncate text-display-lg">{page.name}</h1>}
+              <Clock />
+              <div className="ml-auto flex items-center gap-2">
+                <LinksSearch />
+                <ThemeToggle />
+                <Menu className="btn-primary" align="end" label={<><Plus aria-hidden="true" className="h-4 w-4" />New</>}>
+                  {(close) => creations.map(({ panel, label }) => (
+                    <MenuItem key={panel} onClick={() => { close(); open(panel) }}>{label}</MenuItem>
+                  ))}
+                </Menu>
+              </div>
+            </header>
+
+            <main className="flex min-h-0 flex-1 flex-col overflow-auto">
+              <Suspense fallback={<Loading label="Loading page" />}>
+                <Outlet />
+              </Suspense>
+            </main>
+            <Footer />
+          </div>
         </div>
 
-        <Footer isCollapsed={isCollapsed} />
+        <CreatePanelHost />
       </div>
-
-      <CreatePanelHost />
-    </div>
+    </EventSheetProvider>
   )
 }

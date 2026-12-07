@@ -86,7 +86,7 @@ export default function DependencySelector({
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       {label && (
-        <label className="block text-sm font-medium text-hud-on-surface-var mb-2">
+        <label className="block text-sm font-medium text-ink-2 mb-2">
           {label}
         </label>
       )}
@@ -95,7 +95,7 @@ export default function DependencySelector({
         {/* Input with dropdown */}
         <div className="flex-1 relative">
           <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-hud-on-surface-var" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-2" />
             <input
               ref={inputRef}
               type="text"
@@ -111,12 +111,12 @@ export default function DependencySelector({
               }}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="w-full pl-9 pr-10 py-2 text-sm border border-hud-outline-var rounded-lg bg-hud-surface text-hud-on-surface placeholder:text-hud-on-surface-var/60 focus:ring-2 focus:ring-hud-primary/20 focus:border-hud-primary"
+              className="w-full pl-9 pr-10 py-2 text-sm border border-rule rounded-lg bg-surface text-ink placeholder:text-ink-2"
             />
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-hud-on-surface-var hover:text-hud-on-surface transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink transition-colors"
             >
               <ChevronDown 
                 className={`w-4 h-4 transition-transform ${isOpen ? 'transform rotate-180' : ''}`}
@@ -126,12 +126,12 @@ export default function DependencySelector({
 
           {/* Dropdown */}
           {isOpen && (
-            <div className="absolute z-50 w-full mt-1 bg-hud-surface border border-hud-outline-var/60 rounded-lg shadow-lg max-h-60 overflow-hidden">
+            <div className="absolute z-50 w-full mt-1 bg-surface border border-rule rounded-lg shadow-overlay max-h-60 overflow-hidden">
               <div className="max-h-60 overflow-y-auto">
                 {/* Existing services */}
                 {filteredServices.length > 0 && (
                   <>
-                    <div className="px-3 py-2 text-xs font-medium text-hud-on-surface-var bg-hud-surface-low">
+                    <div className="px-3 py-2 text-xs font-medium text-ink-2 bg-raised">
                       Existing Services
                     </div>
                     {filteredServices.map((service) => (
@@ -139,10 +139,10 @@ export default function DependencySelector({
                         key={service}
                         type="button"
                         onClick={() => handleSelect(service)}
-                        className={`w-full px-3 py-2 text-left text-sm hover:bg-hud-surface-high transition-colors flex items-center justify-between ${
+                        className={`w-full px-3 py-2 text-left text-sm hover:bg-raised transition-colors flex items-center justify-between ${
                           service === value
-                            ? 'bg-hud-primary/10 text-hud-primary'
-                            : 'text-hud-on-surface'
+                            ? 'bg-selected text-ink'
+                            : 'text-ink'
                         }`}
                       >
                         <span className="truncate">{service}</span>
@@ -158,12 +158,12 @@ export default function DependencySelector({
                 {search.trim() && !exactMatch && (
                   <>
                     {filteredServices.length > 0 && (
-                      <div className="border-t border-hud-outline-var/60" />
+                      <div className="border-t border-rule" />
                     )}
                     <button
                       type="button"
                       onClick={handleAddCustom}
-                      className="w-full px-3 py-2 text-left text-sm hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors flex items-center space-x-2 text-green-700 dark:text-green-300"
+                      className="w-full px-3 py-2 text-left text-sm hover:bg-status-ok-wash transition-colors flex items-center space-x-2 text-status-ok"
                     >
                       <Plus className="w-4 h-4 shrink-0" />
                       <span className="truncate">Add "{search.trim()}"</span>
@@ -173,7 +173,7 @@ export default function DependencySelector({
 
                 {/* No results */}
                 {filteredServices.length === 0 && !search.trim() && (
-                  <div className="px-3 py-2 text-sm text-hud-on-surface-var text-center">
+                  <div className="px-3 py-2 text-sm text-ink-2 text-center">
                     Type to search or add a custom service
                   </div>
                 )}
@@ -187,14 +187,14 @@ export default function DependencySelector({
           type="button"
           onClick={onAdd}
           disabled={!value.trim()}
-          className="px-3 py-2 bg-hud-primary text-on-ink rounded-lg hover:bg-hud-primary-dim transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 py-2 bg-action text-on-action rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
 
       {/* Helper text */}
-      <p className="mt-1 text-xs text-hud-on-surface-var">
+      <p className="mt-1 text-xs text-ink-2">
         Select from existing services or type a custom name
       </p>
     </div>

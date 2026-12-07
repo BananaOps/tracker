@@ -101,7 +101,7 @@ Inventory of all services, modules, libraries, and containers with version and o
 
 ### Architecture
 
-Interactive dependency graph of services registered in the catalog.
+Select a service to see what fails with it, what it needs and which teams to notify.
 
 ![Architecture](./docs/assets/screenshots/architecture.png)
 
@@ -147,7 +147,7 @@ Quick access portal to all your tools and resources, synced from Homer.
 - **Version Tracking**: Monitor versions across your infrastructure
 - **Multi-Language**: Support for Go, Java, Python, JavaScript, and more
 - **Repository Links**: Direct links to GitHub/GitLab repositories
-- **Architecture View**: Interactive service dependency graph
+- **Architecture View**: Service dependencies and impact of a failure
 
 ### 🔒 Distributed Locking
 - **Exclusive Locks**: Prevent concurrent operations

@@ -66,19 +66,19 @@ export default function CommunicationChannelsManager({
   const getCommunicationChannelColor = (type: CommunicationType): string => {
     switch (type) {
       case CommunicationType.SLACK:
-        return 'bg-purple-200 text-purple-900 dark:bg-purple-800 dark:text-purple-100 border border-purple-300 dark:border-purple-600'
+        return 'bg-status-plan-wash text-status-plan border border-status-plan'
       case CommunicationType.TEAMS:
-        return 'bg-blue-200 text-blue-900 dark:bg-blue-800 dark:text-blue-100 border border-blue-300 dark:border-blue-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       case CommunicationType.EMAIL:
-        return 'bg-red-200 text-red-900 dark:bg-red-800 dark:text-red-100 border border-red-300 dark:border-red-600'
+        return 'bg-status-fail-wash text-status-fail border border-status-fail'
       case CommunicationType.DISCORD:
-        return 'bg-indigo-200 text-indigo-900 dark:bg-indigo-800 dark:text-indigo-100 border border-indigo-300 dark:border-indigo-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       case CommunicationType.MATTERMOST:
-        return 'bg-cyan-200 text-cyan-900 dark:bg-cyan-800 dark:text-cyan-100 border border-cyan-300 dark:border-cyan-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       case CommunicationType.TELEGRAM:
-        return 'bg-sky-200 text-sky-900 dark:bg-sky-800 dark:text-sky-100 border border-sky-300 dark:border-sky-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       default:
-        return 'bg-gray-200 text-gray-900 dark:bg-gray-700 dark:text-gray-100 border border-gray-300 dark:border-gray-600'
+        return 'bg-raised text-ink border border-rule-strong'
     }
   }
 
@@ -121,13 +121,13 @@ export default function CommunicationChannelsManager({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center space-x-2">
+    <div className="bg-surface border border-rule rounded-lg">
+      <div className="p-6 border-b border-rule">
+        <h3 className="text-lg font-semibold text-ink flex items-center space-x-2">
           <MessageSquare className="w-5 h-5" />
           <span>Communication Channels</span>
         </h3>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-sm text-ink-2">
           Add communication channels for this service (Slack, Teams, Email, etc.)
         </p>
       </div>
@@ -135,21 +135,21 @@ export default function CommunicationChannelsManager({
         {/* Existing Channels */}
         {channels.length > 0 && (
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Current Channels</label>
+            <label className="text-sm font-medium text-ink">Current Channels</label>
             <div className="space-y-2">
               {channels.map((channel, index) => (
-                <div key={index} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-3 border border-rule rounded-lg">
                   <div className="flex items-center space-x-3">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getCommunicationChannelColor(channel.type)}`}>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-xs text-xs font-medium ${getCommunicationChannelColor(channel.type)}`}>
                       <div className="flex items-center space-x-1">
                         {getCommunicationChannelIcon(channel.type)}
                         <span>{getCommunicationChannelLabel(channel.type)}</span>
                       </div>
                     </span>
                     <div>
-                      <div className="font-medium text-sm text-gray-900 dark:text-gray-100">{channel.name}</div>
+                      <div className="font-medium text-sm text-ink">{channel.name}</div>
                       {channel.description && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400">{channel.description}</div>
+                        <div className="text-xs text-ink-2">{channel.description}</div>
                       )}
                     </div>
                   </div>
@@ -158,13 +158,13 @@ export default function CommunicationChannelsManager({
                       href={channel.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                      className="text-xs text-status-run hover:text-status-run"
                     >
                       Open
                     </a>
                     <button
                       onClick={() => removeChannel(index)}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                      className="p-2 text-muted hover:text-status-fail hover:bg-status-fail-wash rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -176,12 +176,12 @@ export default function CommunicationChannelsManager({
         )}
 
         {/* Add New Channel */}
-        <div className="space-y-4 p-4 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Add New Channel</label>
+        <div className="space-y-4 p-4 border border-dashed border-rule-strong rounded-lg">
+          <label className="text-sm font-medium text-ink">Add New Channel</label>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label htmlFor="channel-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label>
+              <label htmlFor="channel-type" className="block text-sm font-medium text-ink">Type</label>
               <select
                 id="channel-type"
                 value={newChannel.type}
@@ -190,7 +190,7 @@ export default function CommunicationChannelsManager({
                   type: e.target.value as CommunicationType,
                   url: '' // Reset URL when type changes
                 }))}
-                className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+                className="block w-full px-3 py-2 border border-rule-strong rounded-md"
               >
                 <option value={CommunicationType.SLACK}>Slack</option>
                 <option value={CommunicationType.TEAMS}>Microsoft Teams</option>
@@ -202,39 +202,39 @@ export default function CommunicationChannelsManager({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="channel-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
+              <label htmlFor="channel-name" className="block text-sm font-medium text-ink">Name</label>
               <input
                 type="text"
                 id="channel-name"
                 placeholder="e.g., #general, Support Team"
                 value={newChannel.name}
                 onChange={(e) => setNewChannel(prev => ({ ...prev, name: e.target.value }))}
-                className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+                className="block w-full px-3 py-2 border border-rule-strong rounded-md"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="channel-url" className="block text-sm font-medium text-gray-700 dark:text-gray-300">URL</label>
+            <label htmlFor="channel-url" className="block text-sm font-medium text-ink">URL</label>
             <input
               type="url"
               id="channel-url"
               placeholder={getPlaceholderUrl(newChannel.type || CommunicationType.SLACK)}
               value={newChannel.url}
               onChange={(e) => setNewChannel(prev => ({ ...prev, url: e.target.value }))}
-              className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+              className="block w-full px-3 py-2 border border-rule-strong rounded-md"
             />
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="channel-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description (Optional)</label>
+            <label htmlFor="channel-description" className="block text-sm font-medium text-ink">Description (Optional)</label>
             <input
               type="text"
               id="channel-description"
               placeholder="Brief description of this communication channel"
               value={newChannel.description}
               onChange={(e) => setNewChannel(prev => ({ ...prev, description: e.target.value }))}
-              className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+              className="block w-full px-3 py-2 border border-rule-strong rounded-md"
             />
           </div>
 

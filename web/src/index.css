@@ -1,54 +1,63 @@
 @import 'tailwindcss';
 /* Design system tokens (generated from src/design/tokens.json). Unlayered on purpose:
    --font-sans, --font-mono and --radius-xs..lg share Tailwind's theme names, and these
-   values override Tailwind's defaults, so font-sans, font-mono and rounded-* follow the tokens. */
+   values override Tailwind's defaults. */
 @import './design/tokens.css';
 @import '@fortawesome/fontawesome-svg-core/styles.css' layer(base);
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design system: tokens exposed as utilities (bg-paper, text-ink, border-rule-strong,
-   bg-signature, text-impact…). Colours only appear in components through these. */
+/* Tokens exposed as utilities (bg-paper, text-ink, border-rule, text-status-ok…).
+   Colours only appear in components through these. */
 @theme inline {
   --color-paper: var(--paper);
-  --color-surface: var(--surface);
-  --color-sunken: var(--sunken);
-  --color-overlay: var(--overlay);
-  --color-scrim: var(--scrim);
-  --color-rule: var(--rule);
-  --color-rule-soft: var(--rule-soft);
-  --color-rule-strong: var(--rule-strong);
   --color-grid: var(--grid);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-selected: var(--selected);
+  --color-field: var(--field);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
   --color-ink: var(--ink);
-  --color-ink-hover: var(--ink-hover);
-  --color-on-ink: var(--on-ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-signature: var(--signature);
-  --color-on-signature: var(--on-signature);
-  --color-signature-wash: var(--signature-wash);
-  --color-needle: var(--needle);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-now: var(--now);
+  --color-now-text: var(--now-text);
+  --color-on-now: var(--on-now);
   --color-focus-ring: var(--focus-ring);
-  --color-failed: var(--failed);
-  --color-failed-wash: var(--failed-wash);
-  --color-warning: var(--warning);
-  --color-warning-wash: var(--warning-wash);
-  --color-on-status: var(--on-status);
-  --color-tag-line: var(--tag-line);
-  --color-impact: var(--impact);
-  --color-on-impact: var(--on-impact);
-  --color-impact-wash: var(--impact-wash);
-  --color-chart-done: var(--chart-done);
-  --color-chart-open: var(--chart-open);
   --color-type-deployment: var(--type-deployment);
   --color-type-operation: var(--type-operation);
   --color-type-drift: var(--type-drift);
+  --color-type-incident: var(--type-incident);
   --color-type-rpa: var(--type-rpa);
-  --color-data-1: var(--data-1);
-  --color-data-2: var(--data-2);
-  --color-data-3: var(--data-3);
-  --color-data-4: var(--data-4);
-
-  --font-grotesk: var(--font-sans);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-critical: var(--critical);
+  --color-on-critical: var(--on-critical);
+  --color-impact: var(--impact);
+  --color-impact-wash: var(--impact-wash);
+  --color-impact-line: var(--impact-line);
+  --color-neutral-wash: var(--neutral-wash);
+  --color-prod: var(--prod);
+  --color-on-prod: var(--on-prod);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-wash: var(--status-ok-wash);
+  --color-status-warn: var(--status-warn);
+  --color-status-warn-wash: var(--status-warn-wash);
+  --color-status-fail: var(--status-fail);
+  --color-status-fail-wash: var(--status-fail-wash);
+  --color-status-run: var(--status-run);
+  --color-status-run-wash: var(--status-run-wash);
+  --color-status-plan: var(--status-plan);
+  --color-status-plan-wash: var(--status-plan-wash);
+  --color-live: var(--live);
+  --color-scrim: var(--scrim);
 
   --spacing-space-1: var(--space-1);
   --spacing-space-2: var(--space-2);
@@ -56,113 +65,21 @@
   --spacing-space-4: var(--space-4);
   --spacing-space-5: var(--space-5);
   --spacing-space-6: var(--space-6);
-  --spacing-space-8: var(--space-8);
+  --spacing-space-7: var(--space-7);
   --spacing-space-16: var(--space-16);
   --spacing-control-md: var(--control-md);
   --spacing-control-sm: var(--control-sm);
-  --spacing-row-pad-comfy: var(--row-pad-comfy);
-  --spacing-row-pad-compact: var(--row-pad-compact);
   --spacing-sidebar-w: var(--sidebar-w);
+  --spacing-rail-w: var(--rail-w);
   --spacing-drawer-w: var(--drawer-w);
 }
 
-@utility shadow-overlay {
-  box-shadow: var(--shadow-overlay);
-}
-
-/* Type styles from tokens.json: family, size, line height, weight and tracking.
-   The mono styles carry tabular figures. */
-@utility text-metric-xl {
-  font-family: var(--typo-metric-xl-family);
-  font-size: var(--typo-metric-xl-size);
-  line-height: var(--typo-metric-xl-line-height);
-  font-weight: var(--typo-metric-xl-weight);
-  letter-spacing: var(--typo-metric-xl-tracking);
-  font-variant-numeric: tabular-nums;
-}
-@utility text-metric {
-  font-family: var(--typo-metric-family);
-  font-size: var(--typo-metric-size);
-  line-height: var(--typo-metric-line-height);
-  font-weight: var(--typo-metric-weight);
-  letter-spacing: var(--typo-metric-tracking);
-  font-variant-numeric: tabular-nums;
-}
-@utility text-title-lg {
-  font-family: var(--typo-title-lg-family);
-  font-size: var(--typo-title-lg-size);
-  line-height: var(--typo-title-lg-line-height);
-  font-weight: var(--typo-title-lg-weight);
-  letter-spacing: var(--typo-title-lg-tracking);
-}
-@utility text-title {
-  font-family: var(--typo-title-family);
-  font-size: var(--typo-title-size);
-  line-height: var(--typo-title-line-height);
-  font-weight: var(--typo-title-weight);
-  letter-spacing: var(--typo-title-tracking);
-}
-@utility text-title-sm {
-  font-family: var(--typo-title-sm-family);
-  font-size: var(--typo-title-sm-size);
-  line-height: var(--typo-title-sm-line-height);
-  font-weight: var(--typo-title-sm-weight);
-  letter-spacing: var(--typo-title-sm-tracking);
-}
-@utility text-summary {
-  font-family: var(--typo-summary-family);
-  font-size: var(--typo-summary-size);
-  line-height: var(--typo-summary-line-height);
-  font-weight: var(--typo-summary-weight);
-  letter-spacing: var(--typo-summary-tracking);
-}
-@utility text-body-strong {
-  font-family: var(--typo-body-strong-family);
-  font-size: var(--typo-body-strong-size);
-  line-height: var(--typo-body-strong-line-height);
-  font-weight: var(--typo-body-strong-weight);
-  letter-spacing: var(--typo-body-strong-tracking);
-}
-@utility text-body {
-  font-family: var(--typo-body-family);
-  font-size: var(--typo-body-size);
-  line-height: var(--typo-body-line-height);
-  font-weight: var(--typo-body-weight);
-  letter-spacing: var(--typo-body-tracking);
-}
-@utility text-caption {
-  font-family: var(--typo-caption-family);
-  font-size: var(--typo-caption-size);
-  line-height: var(--typo-caption-line-height);
-  font-weight: var(--typo-caption-weight);
-  letter-spacing: var(--typo-caption-tracking);
-}
-@utility text-data {
-  font-family: var(--typo-data-family);
-  font-size: var(--typo-data-size);
-  line-height: var(--typo-data-line-height);
-  font-weight: var(--typo-data-weight);
-  letter-spacing: var(--typo-data-tracking);
-  font-variant-numeric: tabular-nums;
-}
-@utility text-data-sm {
-  font-family: var(--typo-data-sm-family);
-  font-size: var(--typo-data-sm-size);
-  line-height: var(--typo-data-sm-line-height);
-  font-weight: var(--typo-data-sm-weight);
-  letter-spacing: var(--typo-data-sm-tracking);
-  font-variant-numeric: tabular-nums;
-}
-@utility text-data-strong {
-  font-family: var(--typo-data-strong-family);
-  font-size: var(--typo-data-strong-size);
-  line-height: var(--typo-data-strong-line-height);
-  font-weight: var(--typo-data-strong-weight);
-  letter-spacing: var(--typo-data-strong-tracking);
-  font-variant-numeric: tabular-nums;
-}
-
 @theme {
+  /* Straight corners everywhere; rounded-full stays for dots and avatars. */
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+
   /* Tailwind 3 line heights. v4 expresses them as unitless ratios, which a
      smaller child (text-[10px] inside text-xs) then inherits and shrinks by. */
   --text-xs--line-height: 1rem;
@@ -173,171 +90,187 @@
   --text-2xl--line-height: 2rem;
   --text-3xl--line-height: 2.25rem;
   --text-4xl--line-height: 2.5rem;
-}
 
-/* Legacy theme (Intergalactic), removed in lot 5. Inline, so that hud-* utilities
-   read --hud-* where they are used and follow a .light / .dark subtree. */
-@theme inline {
-  --color-hud-bg: rgb(var(--hud-bg));
-  --color-hud-surface: rgb(var(--hud-surface));
-  --color-hud-surface-low: rgb(var(--hud-surface-low));
-  --color-hud-surface-high: rgb(var(--hud-surface-high));
-  --color-hud-surface-highest: rgb(var(--hud-surface-highest));
-  --color-hud-primary: rgb(var(--hud-primary));
-  --color-hud-primary-dim: rgb(var(--hud-primary-dim));
-  --color-hud-secondary: rgb(var(--hud-secondary));
-  --color-hud-tertiary: rgb(var(--hud-tertiary));
-  --color-hud-on-surface: rgb(var(--hud-on-surface));
-  --color-hud-on-surface-var: rgb(var(--hud-on-surface-var));
-  --color-hud-outline: rgb(var(--hud-outline));
-  --color-hud-outline-var: rgb(var(--hud-outline-var));
-  --color-hud-success: rgb(var(--hud-success));
-  --color-hud-error: rgb(var(--hud-error));
-  --color-hud-warning: rgb(var(--hud-warning));
+  --animate-pulse-live: pulse-live 1.6s ease-out infinite;
+  --animate-flame: flame 0.35s ease-in-out infinite;
+  --animate-sweep: sweep 2.6s ease-in-out infinite alternate;
 
-
-  --text-fs-100: 0.75rem;
-  --text-fs-100--line-height: 1rem;
-  --text-fs-200: 0.875rem;
-  --text-fs-200--line-height: 1.25rem;
-  --text-fs-300: 1rem;
-  --text-fs-300--line-height: 1.5rem;
-  --text-fs-400: 1.25rem;
-  --text-fs-400--line-height: 1.75rem;
-  --text-fs-500: 1.5rem;
-  --text-fs-500--line-height: 2rem;
-  --text-fs-600: 2rem;
-  --text-fs-600--line-height: 2.5rem;
-  --text-fs-700: 2.25rem;
-  --text-fs-700--line-height: 2.75rem;
-  --text-fs-800: 3rem;
-  --text-fs-800--line-height: 3.5rem;
-
-  --radius-ig-sm: 4px;
-  --radius-ig: 6px;
-  --radius-ig-md: 8px;
-  --radius-ig-lg: 12px;
-
-  --shadow-ig-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-ig-card-hover:
-    0 4px 12px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
-  --shadow-ig-dropdown:
-    0 8px 24px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08);
-  --shadow-ig-focus: 0 0 0 3px rgb(var(--hud-primary) / 0.15);
-
-  --animate-glow-pulse: glow-pulse 2s ease-in-out infinite;
-
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.3;
-    }
+  @keyframes pulse-live {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+    100% { box-shadow: 0 0 0 7px transparent; }
   }
-  @keyframes glow-pulse {
-    0%,
-    100% {
-      box-shadow: 0 0 4px 1px currentColor;
-    }
-    50% {
-      box-shadow: 0 0 10px 3px currentColor;
-    }
+  @keyframes flame {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(1.5); }
+  }
+  @keyframes sweep {
+    from { left: 0; }
+    to { left: calc(100% - 9px); }
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+/* Type styles from tokens.json. */
+@utility text-display-xl {
+  font-family: var(--font-display);
+  font-size: var(--typo-display-xl-size);
+  line-height: var(--typo-display-xl-line-height);
+  font-weight: var(--typo-display-xl-weight);
+  letter-spacing: var(--typo-display-xl-tracking);
+  font-stretch: 82%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-display-lg {
+  font-family: var(--font-display);
+  font-size: var(--typo-display-lg-size);
+  line-height: var(--typo-display-lg-line-height);
+  font-weight: var(--typo-display-lg-weight);
+  letter-spacing: var(--typo-display-lg-tracking);
+  font-stretch: 82%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: var(--typo-display-size);
+  line-height: var(--typo-display-line-height);
+  font-weight: var(--typo-display-weight);
+  letter-spacing: var(--typo-display-tracking);
+  font-stretch: 82%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-display-sm {
+  font-family: var(--font-display);
+  font-size: var(--typo-display-sm-size);
+  line-height: var(--typo-display-sm-line-height);
+  font-weight: var(--typo-display-sm-weight);
+  letter-spacing: var(--typo-display-sm-tracking);
+  font-stretch: 82%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-title {
+  font-family: var(--font-sans);
+  font-size: var(--typo-title-size);
+  line-height: var(--typo-title-line-height);
+  font-weight: var(--typo-title-weight);
+  letter-spacing: var(--typo-title-tracking);
+}
+@utility text-body-strong {
+  font-family: var(--font-sans);
+  font-size: var(--typo-body-strong-size);
+  line-height: var(--typo-body-strong-line-height);
+  font-weight: var(--typo-body-strong-weight);
+  letter-spacing: var(--typo-body-strong-tracking);
+}
+@utility text-body {
+  font-family: var(--font-sans);
+  font-size: var(--typo-body-size);
+  line-height: var(--typo-body-line-height);
+  font-weight: var(--typo-body-weight);
+  letter-spacing: var(--typo-body-tracking);
+}
+@utility text-small {
+  font-family: var(--font-sans);
+  font-size: var(--typo-small-size);
+  line-height: var(--typo-small-line-height);
+  font-weight: var(--typo-small-weight);
+  letter-spacing: var(--typo-small-tracking);
+}
+@utility text-caption {
+  font-family: var(--font-sans);
+  font-size: var(--typo-caption-size);
+  line-height: var(--typo-caption-line-height);
+  font-weight: var(--typo-caption-weight);
+  letter-spacing: var(--typo-caption-tracking);
+}
+@utility text-data {
+  font-family: var(--font-mono);
+  font-size: var(--typo-data-size);
+  line-height: var(--typo-data-line-height);
+  font-weight: var(--typo-data-weight);
+  letter-spacing: var(--typo-data-tracking);
+  font-variant-numeric: tabular-nums;
+}
+@utility text-data-sm {
+  font-family: var(--font-mono);
+  font-size: var(--typo-data-sm-size);
+  line-height: var(--typo-data-sm-line-height);
+  font-weight: var(--typo-data-sm-weight);
+  letter-spacing: var(--typo-data-sm-tracking);
+  font-variant-numeric: tabular-nums;
+}
+@utility text-label {
+  font-family: var(--font-mono);
+  font-size: var(--typo-label-size);
+  line-height: var(--typo-label-line-height);
+  font-weight: var(--typo-label-weight);
+  letter-spacing: var(--typo-label-tracking);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-stamp {
+  font-family: var(--font-mono);
+  font-size: var(--typo-stamp-size);
+  line-height: var(--typo-stamp-line-height);
+  font-weight: var(--typo-stamp-weight);
+  letter-spacing: var(--typo-stamp-tracking);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
+@utility shadow-overlay {
+  box-shadow: var(--shadow-overlay);
+}
+@utility shadow-drawer {
+  box-shadow: var(--shadow-drawer);
+}
 
-  /* Tailwind 3 placeholder color; v4 defaults to 50% of the text color. */
-  input::placeholder,
-  textarea::placeholder {
-    color: var(--color-gray-400);
-  }
+/* Engineering paper: a 24 px grid over paper. */
+@utility bg-mission {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Conflict hatching. */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--critical) 0 3px, transparent 3px 7px);
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold transition-all duration-150;
-  background-color: rgb(var(--hud-primary));
-  color: var(--on-ink);
-  box-shadow: 0 1px 2px rgb(var(--hud-primary) / 0.25);
-  &:hover {
-    background-color: rgb(var(--hud-primary-dim));
-    box-shadow: 0 2px 6px rgb(var(--hud-primary) / 0.35);
-  }
-  &:active {
-    transform: translateY(0.5px);
-  }
+  @apply inline-flex h-control-md cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-action bg-action px-3.5 text-[13px] font-semibold text-on-action transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50;
 }
 
 @utility btn-secondary {
-  @apply inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold transition-all duration-150 border;
-  background-color: rgb(var(--hud-surface));
-  color: rgb(var(--hud-on-surface));
-  border-color: rgb(var(--hud-outline-var));
-  &:hover {
-    background-color: rgb(var(--hud-surface-high));
-    border-color: rgb(var(--hud-outline));
-  }
+  @apply inline-flex h-control-md cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xs border border-rule-strong bg-field px-3 text-[13px] font-medium text-ink transition-colors hover:bg-raised disabled:pointer-events-none disabled:opacity-50;
+}
+
+@utility btn-ghost {
+  @apply inline-flex h-control-md cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xs px-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:bg-raised hover:text-ink disabled:pointer-events-none disabled:opacity-50;
 }
 
 @utility card {
-  @apply rounded-lg p-6 border;
-  background-color: rgb(var(--hud-surface));
-  border-color: rgb(var(--hud-outline-var) / 0.6);
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.04),
-    0 1px 2px rgb(0 0 0 / 0.06);
+  @apply rounded-xs border border-rule bg-surface p-4;
 }
 
 @utility input {
-  @apply w-full px-3 py-2 rounded-md text-sm focus:outline-hidden transition-all duration-150 border;
-  height: 36px;
-  background-color: rgb(var(--hud-surface));
-  border-color: rgb(var(--hud-outline-var));
-  color: rgb(var(--hud-on-surface));
-  &:focus {
-    border-color: rgb(var(--hud-primary));
-    box-shadow: 0 0 0 3px rgb(var(--hud-primary) / 0.12);
-  }
-  &::placeholder {
-    color: rgb(var(--hud-on-surface-var));
-  }
+  @apply h-control-md w-full rounded-xs border border-rule-strong bg-field px-2.5 text-[13px] text-ink placeholder:text-muted;
 }
 
 @utility select {
-  @apply w-full px-3 py-2 rounded-md text-sm focus:outline-hidden transition-all duration-150 border;
-  height: 36px;
-  background-color: rgb(var(--hud-surface));
-  border-color: rgb(var(--hud-outline-var));
-  color: rgb(var(--hud-on-surface));
-  &:focus {
-    border-color: rgb(var(--hud-primary));
-    box-shadow: 0 0 0 3px rgb(var(--hud-primary) / 0.12);
-  }
+  @apply h-control-md w-full rounded-xs border border-rule-strong bg-field px-2.5 text-[13px] text-ink;
 }
 
 @utility animate-slide-in {
-  animation: slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @utility animate-fade-up {
-  animation: fade-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fade-up 0.2s ease-out;
 }
 
 @utility no-scrollbar {
@@ -348,208 +281,76 @@
   scrollbar-width: none;
 }
 
-@utility icon-gradient {
-  /* Intergalactic-palette icon colors */
-  color: #1b3575;
-}
-
-@utility icon-gradient-blue {
-  color: #1b3575;
-}
-
-@utility icon-gradient-purple {
-  color: #4a7fdb;
-}
-
-@utility icon-gradient-yellow {
-  color: #e8580a;
-}
-
-@utility icon-gradient-red {
-  color: #c0330a;
-}
-
 @layer base {
-  /* TEMPORARY: compatibility bridge, removed in lot 5.
-     The legacy --hud-* variables (RGB channels, used as rgb(var(--hud-…))) now
-     point to the design system tokens, so every screen adopts the new palette
-     before it is redesigned. Declared on .light and .dark too, so that a themed
-     subtree (the showcase) recomputes them. Success stays neutral, like done. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--rule);
+  }
+
   :root,
-  .light,
+  .light {
+    color-scheme: light;
+  }
   .dark {
-    --hud-bg:                  var(--paper-rgb);
-    --hud-surface:             var(--surface-rgb);
-    --hud-surface-low:         var(--sunken-rgb);
-    --hud-surface-high:        var(--sunken-rgb);
-    --hud-surface-highest:     var(--rule-soft-rgb);
-    --hud-primary:             var(--ink-rgb);
-    --hud-primary-dim:         var(--ink-hover-rgb);
-    --hud-secondary:           var(--muted-rgb);
-    --hud-tertiary:            var(--muted-rgb);
-    --hud-on-surface:          var(--ink-rgb);
-    --hud-on-surface-var:      var(--muted-rgb);
-    --hud-outline:             var(--rule-strong-rgb);
-    --hud-outline-var:         var(--rule-rgb);
-    --hud-success:             var(--muted-rgb);
-    --hud-error:               var(--failed-rgb);
-    --hud-warning:             var(--warning-rgb);
-    --hud-sidebar-bg:          var(--surface-rgb);
-    --hud-sidebar-border:      var(--rule-rgb);
-    --hud-sidebar-active:      var(--sunken-rgb);
-    --hud-sidebar-text:        var(--muted-rgb);
-    --hud-sidebar-text-active: var(--ink-rgb);
-    --hud-header-bg:           var(--surface-rgb);
+    color-scheme: dark;
   }
 
   body {
     background-color: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-size: 14px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Fix calendar icon color in dark mode for datetime-local inputs */
-  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    @apply dark:invert dark:opacity-70;
-  }
-  input[type="date"]::-webkit-calendar-picker-indicator {
-    @apply dark:invert dark:opacity-70;
-  }
-  input[type="time"]::-webkit-calendar-picker-indicator {
-    @apply dark:invert dark:opacity-70;
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
   }
 }
 
-@layer utilities {
-  @keyframes slide-in {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+/* Outside the layers, so that no component can drop the keyboard focus ring. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes fade-up {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
   }
-
-  @keyframes fade-up {
-    from { transform: translateY(8px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
 }
 
-/* Dark mode overrides. They target existing utility classes, so they stay
-   plain CSS outside the utilities layer rather than becoming utilities. */
-/* Dark mode icon color overrides */
-.dark .icon-gradient {
-  color: #4a7fdb;
+/* React Flow, on the tokens. */
+.react-flow__controls-button {
+  background: var(--surface) !important;
+  border-color: var(--rule) !important;
+  fill: var(--ink) !important;
 }
-.dark .icon-gradient-blue {
-  color: #4a7fdb;
+.react-flow__minimap {
+  background: var(--raised) !important;
+  border: 1px solid var(--rule);
 }
-.dark .icon-gradient-purple {
-  color: #99afe8;
+.react-flow__attribution {
+  background: transparent !important;
 }
-.dark .icon-gradient-yellow {
-  color: #f59e0b;
-}
-.dark .icon-gradient-red {
-  color: #e8580a;
-}
-
-/* Dark mode compatibility layer for legacy gray Tailwind classes */
-/* Tailwind 3 also applied these overrides to the variants of the targeted
-   classes (dark:, hover:, dark:hover:); Tailwind 4 does not, so every
-   variant the templates use is listed explicitly. */
-.dark .text-gray-900,
-.dark .text-gray-800,
-.dark .text-gray-700 {
-  color: rgb(var(--hud-on-surface)) !important;
-}
-.dark .text-gray-600,
-.dark .text-gray-500,
-.dark .text-gray-400,
-.dark .text-gray-300 {
-  color: rgb(var(--hud-on-surface-var)) !important;
-}
-.dark .bg-white,
-.dark .bg-gray-50 {
-  background-color: rgb(var(--hud-surface)) !important;
-}
-.dark .bg-gray-100 {
-  background-color: rgb(var(--hud-surface-low)) !important;
-}
-.dark .bg-gray-200,
-.dark .bg-gray-700 {
-  background-color: rgb(var(--hud-surface-high)) !important;
-}
-.dark .bg-gray-800 {
-  background-color: rgb(var(--hud-surface)) !important;
-}
-.dark .bg-gray-900 {
-  background-color: rgb(var(--hud-bg)) !important;
-}
-.dark .border-gray-200,
-.dark .border-gray-300,
-.dark .border-gray-400 {
-  border-color: rgb(var(--hud-outline-var) / .65) !important;
-}
-.dark .border-gray-500,
-.dark .border-gray-600,
-.dark .border-gray-700 {
-  border-color: rgb(var(--hud-outline) / .7) !important;
-}
-.dark .hover\:bg-gray-50:hover,
-.dark .hover\:bg-gray-100:hover {
-  background-color: rgb(var(--hud-surface-high)) !important;
-}
-.dark .hover\:bg-gray-700:hover,
-.dark .hover\:bg-gray-800:hover {
-  background-color: rgb(var(--hud-surface-highest)) !important;
-}
-.dark .hover\:text-gray-700:hover,
-.dark .hover\:text-gray-600:hover {
-  color: rgb(var(--hud-on-surface)) !important;
-}
-.dark .hover\:text-gray-400:hover {
-  color: rgb(var(--hud-on-surface-var)) !important;
-}
-.dark .hover\:text-gray-900:hover {
-  color: rgb(var(--hud-on-surface)) !important;
-}
-.dark .hover\:text-gray-600:hover {
-  color: rgb(var(--hud-on-surface-var)) !important;
-}
-.dark .hover\:bg-gray-50:hover {
-  background-color: rgb(var(--hud-surface)) !important;
-}
-.dark .hover\:bg-gray-100:hover {
-  background-color: rgb(var(--hud-surface-low)) !important;
-}
-.dark .hover\:bg-gray-200:hover {
-  background-color: rgb(var(--hud-surface-high)) !important;
-}
-.dark .dark\:text-gray-600,
-.dark .dark\:text-gray-500,
-.dark .dark\:text-gray-400,
-.dark .dark\:text-gray-300 {
-  color: rgb(var(--hud-on-surface-var)) !important;
-}
-.dark .dark\:bg-gray-700 {
-  background-color: rgb(var(--hud-surface-high)) !important;
-}
-.dark .dark\:bg-gray-800 {
-  background-color: rgb(var(--hud-surface)) !important;
-}
-.dark .dark\:bg-gray-900 {
-  background-color: rgb(var(--hud-bg)) !important;
-}
-.dark .dark\:border-gray-600,
-.dark .dark\:border-gray-700 {
-  border-color: rgb(var(--hud-outline) / .7) !important;
-}
-.dark .dark\:hover\:text-gray-300:hover {
-  color: rgb(var(--hud-on-surface-var)) !important;
-}
-.dark .dark\:hover\:bg-gray-700:hover {
-  background-color: rgb(var(--hud-surface-high)) !important;
-}
-.dark .dark\:hover\:bg-gray-800:hover {
-  background-color: rgb(var(--hud-surface)) !important;
+.react-flow__attribution a {
+  color: var(--muted) !important;
 }

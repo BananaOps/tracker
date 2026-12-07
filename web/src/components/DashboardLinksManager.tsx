@@ -60,25 +60,25 @@ export default function DashboardLinksManager({
   const getDashboardColor = (type: DashboardType): string => {
     switch (type) {
       case DashboardType.GRAFANA:
-        return 'bg-orange-200 text-orange-900 dark:bg-orange-800 dark:text-orange-100 border border-orange-300 dark:border-orange-600'
+        return 'bg-status-warn-wash text-status-warn border border-status-warn'
       case DashboardType.DATADOG:
-        return 'bg-purple-200 text-purple-900 dark:bg-purple-800 dark:text-purple-100 border border-purple-300 dark:border-purple-600'
+        return 'bg-status-plan-wash text-status-plan border border-status-plan'
       case DashboardType.NEWRELIC:
-        return 'bg-green-200 text-green-900 dark:bg-green-800 dark:text-green-100 border border-green-300 dark:border-green-600'
+        return 'bg-status-ok-wash text-status-ok border border-status-ok'
       case DashboardType.PROMETHEUS:
-        return 'bg-red-200 text-red-900 dark:bg-red-800 dark:text-red-100 border border-red-300 dark:border-red-600'
+        return 'bg-status-fail-wash text-status-fail border border-status-fail'
       case DashboardType.KIBANA:
-        return 'bg-yellow-200 text-yellow-900 dark:bg-yellow-800 dark:text-yellow-100 border border-yellow-300 dark:border-yellow-600'
+        return 'bg-status-warn-wash text-status-warn border border-status-warn'
       case DashboardType.SPLUNK:
-        return 'bg-gray-200 text-gray-900 dark:bg-gray-700 dark:text-gray-100 border border-gray-300 dark:border-gray-600'
+        return 'bg-raised text-ink border border-rule-strong'
       case DashboardType.DYNATRACE:
-        return 'bg-blue-200 text-blue-900 dark:bg-blue-800 dark:text-blue-100 border border-blue-300 dark:border-blue-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       case DashboardType.APPDYNAMICS:
-        return 'bg-indigo-200 text-indigo-900 dark:bg-indigo-800 dark:text-indigo-100 border border-indigo-300 dark:border-indigo-600'
+        return 'bg-status-run-wash text-status-run border border-status-run'
       case DashboardType.CUSTOM:
-        return 'bg-teal-200 text-teal-900 dark:bg-teal-800 dark:text-teal-100 border border-teal-300 dark:border-teal-600'
+        return 'bg-status-ok-wash text-status-ok border border-status-ok'
       default:
-        return 'bg-gray-200 text-gray-900 dark:bg-gray-700 dark:text-gray-100 border border-gray-300 dark:border-gray-600'
+        return 'bg-raised text-ink border border-rule-strong'
     }
   }
 
@@ -133,13 +133,13 @@ export default function DashboardLinksManager({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center space-x-2">
+    <div className="bg-surface border border-rule rounded-lg">
+      <div className="p-6 border-b border-rule">
+        <h3 className="text-lg font-semibold text-ink flex items-center space-x-2">
           <BarChart3 className="w-5 h-5" />
           <span>Dashboard Links</span>
         </h3>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-sm text-ink-2">
           Add monitoring and observability dashboard links (Grafana, Datadog, New Relic, etc.)
         </p>
       </div>
@@ -147,21 +147,21 @@ export default function DashboardLinksManager({
         {/* Existing Dashboards */}
         {dashboards.length > 0 && (
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Current Dashboards</label>
+            <label className="text-sm font-medium text-ink">Current Dashboards</label>
             <div className="space-y-2">
               {dashboards.map((dashboard, index) => (
-                <div key={index} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-3 border border-rule rounded-lg">
                   <div className="flex items-center space-x-3">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getDashboardColor(dashboard.type)}`}>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-xs text-xs font-medium ${getDashboardColor(dashboard.type)}`}>
                       <div className="flex items-center space-x-1">
                         {getDashboardIcon(dashboard.type)}
                         <span>{getDashboardLabel(dashboard.type)}</span>
                       </div>
                     </span>
                     <div>
-                      <div className="font-medium text-sm text-gray-900 dark:text-gray-100">{dashboard.name}</div>
+                      <div className="font-medium text-sm text-ink">{dashboard.name}</div>
                       {dashboard.description && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400">{dashboard.description}</div>
+                        <div className="text-xs text-ink-2">{dashboard.description}</div>
                       )}
                     </div>
                   </div>
@@ -170,13 +170,13 @@ export default function DashboardLinksManager({
                       href={dashboard.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                      className="text-xs text-status-run hover:text-status-run"
                     >
                       Open
                     </a>
                     <button
                       onClick={() => removeDashboard(index)}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                      className="p-2 text-muted hover:text-status-fail hover:bg-status-fail-wash rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -188,12 +188,12 @@ export default function DashboardLinksManager({
         )}
 
         {/* Add New Dashboard */}
-        <div className="space-y-4 p-4 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Add New Dashboard</label>
+        <div className="space-y-4 p-4 border border-dashed border-rule-strong rounded-lg">
+          <label className="text-sm font-medium text-ink">Add New Dashboard</label>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label htmlFor="dashboard-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label>
+              <label htmlFor="dashboard-type" className="block text-sm font-medium text-ink">Type</label>
               <select
                 id="dashboard-type"
                 value={newDashboard.type}
@@ -202,7 +202,7 @@ export default function DashboardLinksManager({
                   type: e.target.value as DashboardType,
                   url: '' // Reset URL when type changes
                 }))}
-                className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+                className="block w-full px-3 py-2 border border-rule-strong rounded-md"
               >
                 <option value={DashboardType.GRAFANA}>Grafana</option>
                 <option value={DashboardType.DATADOG}>Datadog</option>
@@ -217,39 +217,39 @@ export default function DashboardLinksManager({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="dashboard-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
+              <label htmlFor="dashboard-name" className="block text-sm font-medium text-ink">Name</label>
               <input
                 type="text"
                 id="dashboard-name"
                 placeholder="e.g., Service Overview, Performance Metrics"
                 value={newDashboard.name}
                 onChange={(e) => setNewDashboard(prev => ({ ...prev, name: e.target.value }))}
-                className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+                className="block w-full px-3 py-2 border border-rule-strong rounded-md"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="dashboard-url" className="block text-sm font-medium text-gray-700 dark:text-gray-300">URL</label>
+            <label htmlFor="dashboard-url" className="block text-sm font-medium text-ink">URL</label>
             <input
               type="url"
               id="dashboard-url"
               placeholder={getPlaceholderUrl(newDashboard.type || DashboardType.GRAFANA)}
               value={newDashboard.url}
               onChange={(e) => setNewDashboard(prev => ({ ...prev, url: e.target.value }))}
-              className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+              className="block w-full px-3 py-2 border border-rule-strong rounded-md"
             />
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="dashboard-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description (Optional)</label>
+            <label htmlFor="dashboard-description" className="block text-sm font-medium text-ink">Description (Optional)</label>
             <input
               type="text"
               id="dashboard-description"
               placeholder="Brief description of this dashboard"
               value={newDashboard.description}
               onChange={(e) => setNewDashboard(prev => ({ ...prev, description: e.target.value }))}
-              className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs focus:outline-hidden focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-gray-100"
+              className="block w-full px-3 py-2 border border-rule-strong rounded-md"
             />
           </div>
 

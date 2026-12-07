@@ -7,7 +7,7 @@
 // Light colours go under :root and .light, dark ones under .dark (ThemeContext
 // sets one of the two classes on <html>; either can also scope a subtree).
 // Every opaque colour also gets an "-rgb" channel variable (--paper-rgb:
-// 243 241 236) for the rgb(var(--x) / α) form. Spacing, radii, sizes, font
+// 239 234 221) for the rgb(var(--x) / α) form. Spacing, radii, sizes, font
 // families and type styles go in the first block too.
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -18,11 +18,13 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE = resolve(root, 'src/design/tokens.json')
 const TARGET = resolve(root, 'src/design/tokens.css')
 
-// Fontsource registers its variable fonts under "<Family> Variable".
+// Fontsource registers its variable fonts under "<Family> Variable" (Space
+// Mono is static and keeps its name).
 // That name is put first, ahead of the family stack from tokens.json.
 const FONTSOURCE_FAMILIES = {
-  sans: '"Spline Sans Variable"',
-  mono: '"Spline Sans Mono Variable"',
+  display: '"Archivo Variable"',
+  sans: '"Hanken Grotesk Variable"',
+  mono: '"Space Mono"',
 }
 
 function hexToChannels(value) {
@@ -52,7 +54,6 @@ function typeLines(type) {
     for (const style of group.styles) {
       const prefix = `--typo-${style.name}`
       lines.push(
-        `${prefix}-family: var(--font-${group.family});`,
         `${prefix}-size: ${style.fontSize};`,
         `${prefix}-line-height: ${style.lineHeight};`,
         `${prefix}-weight: ${style.fontWeight};`,

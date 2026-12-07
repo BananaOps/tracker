@@ -43,13 +43,13 @@ describe('design system showcase', () => {
 
   it('shows each section in the light and the dark theme', () => {
     const { container } = renderShowcase()
-    for (const name of ['Colour', 'Typography', 'Radius, spacing and size', 'Legacy bridge']) {
+    for (const name of ['Colour', 'Typography', 'Radius, spacing and size', 'Stamps']) {
       const section = screen.getByRole('region', { name })
       expect(section.querySelectorAll(':scope .light').length).toBe(1)
       expect(section.querySelectorAll(':scope .dark').length).toBe(1)
     }
-    expect(within(screen.getByRole('region', { name: 'Colour' })).getAllByText('signature')).toHaveLength(2)
-    expect(container.querySelectorAll('.text-metric-xl')).toHaveLength(2)
+    expect(within(screen.getByRole('region', { name: 'Colour' })).getAllByText('now')).toHaveLength(2)
+    expect(container.querySelectorAll('.text-display-xl')).toHaveLength(2)
   })
 
   it('marks the selected page theme', () => {

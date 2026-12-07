@@ -395,4 +395,3 @@ export interface ListCatalogsResponse {
   catalogs: Catalog[]
   totalCount: number
 }
-

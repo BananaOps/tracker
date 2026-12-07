@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
           changeOrigin: true,
         },
+        // Swagger UI of the backend, linked from the navigation
+        '/docs': { target: backendUrl, changeOrigin: true },
+        '/swagger.json': { target: backendUrl, changeOrigin: true },
         // In dev, proxy Homer config.yml directly to avoid CORS + no backend needed
         ...(homerUrl
           ? {

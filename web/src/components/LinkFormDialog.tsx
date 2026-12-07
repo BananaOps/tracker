@@ -20,7 +20,7 @@ const EMPTY: Omit<StoredLink, 'id' | 'created_at' | 'updated_at'> = {
   url: '',
   description: '',
   icon: '',
-  color: '#6366f1',
+  color: 'var(--status-run)',
 }
 
 export default function LinkFormDialog({
@@ -44,7 +44,7 @@ export default function LinkFormDialog({
               url: initial.url,
               description: initial.description ?? '',
               icon: initial.icon ?? '',
-              color: initial.color ?? '#6366f1',
+              color: initial.color ?? 'var(--status-run)',
             }
           : EMPTY,
       )
@@ -81,23 +81,23 @@ export default function LinkFormDialog({
     <Dialog open={open} onClose={onClose}>
       <DialogContent className="max-w-lg p-0 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-rule">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
-              <Link2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <div className="w-8 h-8 rounded-lg bg-status-run-wash flex items-center justify-center">
+              <Link2 className="w-4 h-4 text-status-run" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+              <h2 className="text-sm font-semibold text-ink">
                 {initial ? 'Edit link' : 'Add a link'}
               </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-ink-2">
                 {initial ? 'Update the link details' : 'Save a URL to your links page'}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted hover:text-ink-2 hover:bg-raised transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,34 +106,34 @@ export default function LinkFormDialog({
         <form onSubmit={handleSubmit}>
           <div className="px-6 py-5 space-y-5">
             {/* Live preview */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-rule">
               <div
                 className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden"
-                style={{ backgroundColor: !form.icon && !faviconUrl ? form.color || '#6366f1' : undefined }}
+                style={{ backgroundColor: !form.icon && !faviconUrl ? form.color || 'var(--status-run)' : undefined }}
               >
                 {form.icon ? (
                   <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white"
-                    style={{ backgroundColor: form.color || '#6366f1' }}
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-on-action"
+                    style={{ backgroundColor: form.color || 'var(--status-run)' }}
                   >
                     <i className={form.icon} aria-hidden="true" />
                   </div>
                 ) : faviconUrl ? (
                   <img src={faviconUrl} alt="" className="w-6 h-6 object-contain" />
                 ) : (
-                  <ExternalLink className="w-5 h-5 text-white" />
+                  <ExternalLink className="w-5 h-5 text-on-action" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                  {form.name || <span className="text-gray-400">Link name</span>}
+                <p className="text-sm font-medium text-ink truncate">
+                  {form.name || <span className="text-muted">Link name</span>}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                  {form.description || form.url || <span className="text-gray-300 dark:text-gray-600">https://example.com</span>}
+                <p className="text-xs text-ink-2 truncate">
+                  {form.description || form.url || <span className="text-muted">https://example.com</span>}
                 </p>
               </div>
               {form.group && (
-                <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">
+                <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-xs bg-status-run-wash text-status-run">
                   {form.group}
                 </span>
               )}
@@ -143,7 +143,7 @@ export default function LinkFormDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="lf-name">
-                  Name <span className="text-red-500">*</span>
+                  Name <span className="text-status-fail">*</span>
                 </Label>
                 <Input
                   id="lf-name"
@@ -173,7 +173,7 @@ export default function LinkFormDialog({
             {/* URL */}
             <div className="space-y-1.5">
               <Label htmlFor="lf-url">
-                URL <span className="text-red-500">*</span>
+                URL <span className="text-status-fail">*</span>
               </Label>
               <Input
                 id="lf-url"
@@ -188,7 +188,7 @@ export default function LinkFormDialog({
             <div className="space-y-1.5">
               <Label htmlFor="lf-desc">
                 Description
-                <span className="ml-1 text-xs font-normal text-gray-400">optional</span>
+                <span className="ml-1 text-xs font-normal text-muted">optional</span>
               </Label>
               <Input
                 id="lf-desc"
@@ -203,7 +203,7 @@ export default function LinkFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="lf-icon">
                   Icon
-                  <span className="ml-1 text-xs font-normal text-gray-400">Font Awesome class</span>
+                  <span className="ml-1 text-xs font-normal text-muted">Font Awesome class</span>
                 </Label>
                 <Input
                   id="lf-icon"
@@ -217,7 +217,7 @@ export default function LinkFormDialog({
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor="lf-color"
-                    className="shrink-0 w-10 h-10 rounded-lg border border-gray-300 dark:border-gray-600 cursor-pointer overflow-hidden"
+                    className="shrink-0 w-10 h-10 rounded-lg border border-rule-strong cursor-pointer overflow-hidden"
                     style={{ backgroundColor: form.color }}
                   >
                     <input
@@ -233,29 +233,29 @@ export default function LinkFormDialog({
                     value={form.color}
                     onChange={e => set('color', e.target.value)}
                     className="font-mono text-xs"
-                    placeholder="#6366f1"
+                    placeholder="var(--status-run)"
                   />
                 </div>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                <div className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-status-fail-wash border border-status-fail">
+                <div className="w-1.5 h-1.5 rounded-full bg-status-fail shrink-0" />
+                <p className="text-sm text-status-fail">{error}</p>
               </div>
             )}
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 px-6 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800">
+          <div className="flex items-center justify-end gap-2 px-6 py-4 bg-surface border-t border-rule">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={saving} className="min-w-[100px]">
               {saving ? (
                 <span className="flex items-center gap-2">
-                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span className="w-3.5 h-3.5 border-2 border-current border-current rounded-full animate-spin" />
                   Saving…
                 </span>
               ) : initial ? 'Save changes' : 'Add link'}
