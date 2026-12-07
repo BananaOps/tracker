@@ -42,19 +42,76 @@ spec:
             - name: grpc
               containerPort: {{ .Values.service.grpc.port }}
               protocol: TCP
-          #livenessProbe:
-          #  httpGet:
-          #    path: /status
-          #    port: metrics
-          #readinessProbe:
-          #  httpGet:
-          #    path: /status
-          #    port: metrics
+          {{- if .Values.probes.enabled }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 10
+            timeoutSeconds: 3
+          {{- end }}
+          {{- if or .Values.auth.existingSecret .Values.env.db.existingSecret .Values.extraEnvFrom }}
+          envFrom:
+            {{- with .Values.auth.existingSecret }}
+            - secretRef:
+                name: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.env.db.existingSecret }}
+            - secretRef:
+                name: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.extraEnvFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
           env:
+            {{- if not .Values.env.db.existingSecret }}
+            {{- $bundled := "" }}
+            {{- if .Values.mongodb.enabled }}
+            {{- $bundled = include "tracker.mongodb.fullname" . }}
+            {{- end }}
             - name: DB_HOST
-              value: {{ .Values.env.db.host | quote }}
+              value: {{ required "Set env.db.host or env.db.existingSecret when mongodb.enabled is false" (.Values.env.db.host | default $bundled) | quote }}
             - name: DB_PORT
               value: {{ .Values.env.db.port | quote }}
+            {{- end }}
+            - name: DB_NAME
+              value: {{ .Values.env.db.name | quote }}
+            {{- with .Values.auth }}
+            {{- if not (kindIs "invalid" .anonymousPermissions) }}
+            - name: AUTH_ANONYMOUS_PERMISSIONS
+              value: {{ join "," .anonymousPermissions | quote }}
+            {{- end }}
+            {{- if .trustProxy }}
+            - name: AUTH_TRUST_PROXY
+              value: "true"
+            {{- end }}
+            {{- range $name, $value := dict
+                "AUTH_PUBLIC_URL" .publicUrl
+                "AUTH_SESSION_TTL" .sessionTTL
+                "AUTH_OIDC_ISSUER" .oidc.issuer
+                "AUTH_OIDC_CLIENT_ID" .oidc.clientId
+                "AUTH_OIDC_SCOPES" .oidc.scopes
+                "AUTH_OIDC_GROUPS_CLAIM" .oidc.groupsClaim
+                "AUTH_OIDC_USERNAME_CLAIM" .oidc.usernameClaim
+                "AUTH_OIDC_BUTTON_LABEL" .oidc.buttonLabel }}
+            {{- if $value }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             - name: HTTP_PORT
               value: {{ .Values.service.http.port | quote }}
             - name: GRPC_PORT
@@ -113,6 +170,9 @@ spec:
             {{- if .Values.env.clarity.projectId }}
             - name: CLARITY_PROJECT_ID
               value: {{ .Values.env.clarity.projectId | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
           command:
             - ./tracker

@@ -60,3 +60,27 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Name of the bundled MongoDB. Same rule as the Bitnami chart it replaces, so
+that an upgrade keeps the StatefulSet and its volume.
+*/}}
+{{- define "tracker.mongodb.fullname" -}}
+{{- $name := default "mongodb" .Values.mongodb.nameOverride }}
+{{- if .Values.mongodb.fullnameOverride }}
+{{- .Values.mongodb.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else if contains $name .Release.Name }}
+{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+
+{{/*
+Selector of the bundled MongoDB. A StatefulSet cannot change it: do not edit.
+*/}}
+{{- define "tracker.mongodb.selectorLabels" -}}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/name: {{ default "mongodb" .Values.mongodb.nameOverride }}
+app.kubernetes.io/component: mongodb
+{{- end }}
