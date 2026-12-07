@@ -11,5 +11,5 @@ spec:
     - name: wget
       image: busybox
       command: ['wget']
-      args: ['{{ include "tracker.fullname" . }}:{{ .Values.service.port }}/status']
+      args: ['{{ include "tracker.fullname" . }}:{{ .Values.service.metrics.port }}/readyz', '-O', '-']
   restartPolicy: Never

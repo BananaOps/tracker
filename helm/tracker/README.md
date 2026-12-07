@@ -8,7 +8,7 @@ Tracker is a comprehensive API solution for tracking deployments, managing catal
 
 ## Prerequisites
 
-- Kubernetes 1.19+
+- Kubernetes 1.23+
 - Helm 3.0+
 - Gateway API CRDs (if using HTTPRoute)
 
@@ -50,6 +50,17 @@ helm upgrade tracker ./tracker
 helmfile apply
 ```
 
+### From a chart with the Bitnami MongoDB (0.22.0 and older)
+
+The bundled MongoDB now runs the official `mongo:7.0` image. `helm upgrade` keeps the StatefulSet, the volume and the data. MongoDB restarts once. Back up first, for example with `mongodump`.
+
+- Remove `mongodb.image.*` from your values if you had set it: those images do not work here.
+- `mongodb.useStatefulSet: false`: set `mongodb.persistence.existingClaim` to the claim of the former Deployment (`<release>-mongodb`).
+- `mongodb.auth.enabled: true` and `mongodb.architecture: replicaset` are refused: move to your own server.
+- If Kubernetes answers that the StatefulSet spec cannot be updated (custom labels or annotations on the volume), run `kubectl delete statefulset <release>-mongodb --cascade=orphan`, then upgrade again. The volume is kept.
+- The probes need Tracker 0.23.0 or newer. With an older `image.tag`, set `probes.enabled: false`.
+- The VictoriaMetrics scrape is only created when the operator is installed. With `helm template`, add `--api-versions operator.victoriametrics.com/v1beta1`.
+
 ## Uninstalling
 
 ```bash
@@ -76,15 +87,45 @@ The following table lists the configurable parameters of the Tracker chart and t
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `mongodb.enabled` | Enable MongoDB deployment | `true` |
-| `mongodb.auth.enabled` | Enable MongoDB authentication | `false` |
-| `mongodb.useStatefulSet` | Use StatefulSet for MongoDB | `true` |
+| `mongodb.image.repository`, `mongodb.image.tag` | MongoDB image | `mongo`, `7.0` |
+| `mongodb.persistence.enabled` | Keep the data in a volume | `true` |
+| `mongodb.persistence.size` | Size of the volume | `8Gi` |
+| `mongodb.persistence.storageClass` | Storage class | `""` |
+| `mongodb.persistence.existingClaim` | Use an existing volume claim | `""` |
+| `mongodb.networkPolicy.enabled` | Only let Tracker reach MongoDB | `false` |
+| `mongodb.resources` | Resources of MongoDB | See values.yaml |
+
+The bundled MongoDB has one node and no password. In production, use your own server (see [Using External MongoDB](#using-external-mongodb)), or at least enable the network policy.
 
 ### Database Environment
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `env.db.host` | MongoDB host | `tracker-mongodb` |
+| `env.db.host` | MongoDB host, empty for the bundled one | `""` |
 | `env.db.port` | MongoDB port | `27017` |
+| `env.db.name` | Database name | `tracker` |
+| `env.db.existingSecret` | Secret with the key `DB_URI`, a full connection string | `""` |
+
+### Authentication
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `auth.existingSecret` | Secret whose keys become environment variables: `AUTH_ADMIN_PASSWORD`, `AUTH_SESSION_SECRET`, `AUTH_OIDC_CLIENT_SECRET` | `""` |
+| `auth.publicUrl` | Public URL of the interface, required by OIDC | `""` |
+| `auth.trustProxy` | Read the client address from `X-Forwarded-For` | `false` |
+| `auth.anonymousPermissions` | Permissions without login. `null`: everything except managing access. `[]`: nothing | `null` |
+| `auth.sessionTTL` | Lifetime of a session | `""` |
+| `auth.oidc.*` | `issuer`, `clientId`, `scopes`, `groupsClaim`, `usernameClaim`, `buttonLabel` | `""` |
+
+The web interface has no login page yet: without anonymous permissions it cannot show or change anything. Failed logins are counted per pod, so the limit grows with the number of replicas. See [AUTHENTICATION.md](../../docs/AUTHENTICATION.md).
+
+### Probes and Extra Environment
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `probes.enabled` | Probes on the metrics port: `/healthz` (process) and `/readyz` (database) | `true` |
+| `extraEnv` | More environment variables | `[]` |
+| `extraEnvFrom` | More sources of environment variables | `[]` |
 
 ### Jira Integration
 
@@ -357,13 +398,11 @@ autoscaling:
   targetCPUUtilizationPercentage: 70
 
 mongodb:
-  enabled: true
-  auth:
-    enabled: true
-    rootPassword: "secure-password"
-  persistence:
-    enabled: true
-    size: 20Gi
+  enabled: false
+
+auth:
+  existingSecret: tracker-auth
+  publicUrl: https://tracker.production.com
 
 ingress:
   enabled: true
@@ -382,6 +421,8 @@ ingress:
         - tracker.production.com
 
 env:
+  db:
+    existingSecret: tracker-db
   jira:
     domain: "company.atlassian.net"
     projectKey: "TRACK"
@@ -416,8 +457,6 @@ resources:
 
 mongodb:
   enabled: true
-  auth:
-    enabled: false
 
 ingress:
   enabled: true
@@ -440,8 +479,12 @@ mongodb:
 
 env:
   db:
-    host: "mongodb.external.com"
-    port: 27017
+    existingSecret: tracker-db
+```
+
+```bash
+kubectl create secret generic tracker-db \
+  --from-literal=DB_URI='mongodb://user:password@mongodb.external.com:27017/?authSource=admin'
 ```
 
 ## Ports
@@ -473,13 +516,13 @@ The following environment variables are automatically configured:
 kubectl port-forward svc/tracker 8080:8080 -n tracker
 
 # Access the API
-curl http://localhost:8080/health
+curl http://localhost:8080/api/v1alpha1/events/today
 ```
 
 ### Through Ingress
 
 ```bash
-curl https://tracker.example.com/health
+curl https://tracker.example.com/api/v1alpha1/events/today
 ```
 
 ## Monitoring

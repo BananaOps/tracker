@@ -1,0 +1,31 @@
+name: Helm
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/helm.yml
+      - helm/**
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Helm lint and render
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Check out code
+      uses: actions/checkout@v7
+
+    - name: Install Helm
+      uses: azure/setup-helm@v5
+
+    - name: Lint
+      run: helm lint --strict helm/tracker
+
+    - name: Render with the defaults
+      run: helm template tracker helm/tracker
+
+    - name: Render with every option
+      run: helm template tracker helm/tracker -f helm/test-values.yml --api-versions operator.victoriametrics.com/v1beta1

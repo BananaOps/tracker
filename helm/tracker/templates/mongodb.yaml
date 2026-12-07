@@ -1,0 +1,157 @@
+{{- with .Values.mongodb }}
+{{- if .enabled }}
+{{- if (.auth).enabled }}
+{{- fail "mongodb.auth.enabled is not supported by the bundled MongoDB. Use your own server: mongodb.enabled=false and env.db.existingSecret with a DB_URI." }}
+{{- end }}
+{{- if eq (default "standalone" .architecture) "replicaset" }}
+{{- fail "The bundled MongoDB has a single node. For a replica set use your own server: mongodb.enabled=false and env.db.existingSecret with a DB_URI." }}
+{{- end }}
+{{- if and (eq (toString .useStatefulSet) "false") (not .persistence.existingClaim) }}
+{{- fail "MongoDB ran as a Deployment (mongodb.useStatefulSet=false). Set mongodb.persistence.existingClaim to its volume claim to keep your data." }}
+{{- end }}
+{{- $name := include "tracker.mongodb.fullname" $ }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tracker.mongodb.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb
+  selector:
+    {{- include "tracker.mongodb.selectorLabels" $ | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tracker.mongodb.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  replicas: 1
+  # serviceName, selector and volumeClaimTemplates cannot change on an existing
+  # StatefulSet. They are those of the Bitnami chart this one replaces.
+  serviceName: {{ $name }}
+  selector:
+    matchLabels:
+      {{- include "tracker.mongodb.selectorLabels" $ | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tracker.mongodb.selectorLabels" $ | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # Explicit: on an upgrade, Kubernetes would keep the account of the Bitnami
+      # chart, which no longer exists, and the pod could not be created.
+      serviceAccountName: default
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .podSecurityContext | nindent 8 }}
+      containers:
+        - name: mongodb
+          image: "{{ .image.repository }}:{{ .image.tag }}"
+          imagePullPolicy: {{ .image.pullPolicy }}
+          args: ["--bind_ip_all"]
+          securityContext:
+            {{- toYaml .containerSecurityContext | nindent 12 }}
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          startupProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 5
+            # Ten minutes, for a recovery after a crash
+            failureThreshold: 120
+          livenessProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 20
+            failureThreshold: 6
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok || quit(1)"]
+            periodSeconds: 15
+            timeoutSeconds: 10
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            # data/db is where the Bitnami image stored the database
+            - name: datadir
+              mountPath: /data/db
+              subPath: data/db
+            - name: tmp
+              mountPath: /data/configdb
+              subPath: configdb
+            - name: tmp
+              mountPath: /tmp
+              subPath: tmp
+      {{- with .nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if not .persistence.enabled }}
+        - name: datadir
+          emptyDir: {}
+        {{- else if .persistence.existingClaim }}
+        - name: datadir
+          persistentVolumeClaim:
+            claimName: {{ .persistence.existingClaim }}
+        {{- end }}
+  {{- if and .persistence.enabled (not .persistence.existingClaim) }}
+  volumeClaimTemplates:
+    - metadata:
+        name: datadir
+      spec:
+        accessModes:
+          {{- toYaml .persistence.accessModes | nindent 10 }}
+        resources:
+          requests:
+            storage: {{ .persistence.size | quote }}
+        {{- if .persistence.storageClass }}
+        storageClassName: {{ if eq .persistence.storageClass "-" }}""{{ else }}{{ .persistence.storageClass }}{{ end }}
+        {{- end }}
+  {{- end }}
+{{- if .networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tracker.mongodb.selectorLabels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "tracker.mongodb.selectorLabels" $ | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "tracker.selectorLabels" $ | nindent 14 }}
+      ports:
+        - port: 27017
+{{- end }}
+{{- end }}
+{{- end }}

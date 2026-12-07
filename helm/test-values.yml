@@ -1,7 +1,40 @@
+# Turns every option on, to check that the chart renders (CI)
+mongodb:
+  networkPolicy:
+    enabled: true
+auth:
+  existingSecret: tracker-auth
+  publicUrl: https://tracker.example.com
+  trustProxy: true
+  anonymousPermissions: [event:read, catalog:read]
+  sessionTTL: 12h
+  oidc:
+    issuer: https://idp.example.com
+    clientId: tracker
+env:
+  db:
+    existingSecret: tracker-db
+  slack:
+    bot:
+      enabled: true
+      existingSecret: tracker-slack
+      ingress:
+        enabled: true
+        host: tracker-slack.example.com
+extraEnv:
+  - name: EXAMPLE
+    value: "1"
+ingress:
+  enabled: true
+gateway:
+  enabled: true
+autoscaling:
+  enabled: true
+
 # Configure Prometheus service scrapping with
 prometheus:
   monitor:
-    enabled: false
+    enabled: true
     additionalLabels: {}
     relabelings:
       - action: replace

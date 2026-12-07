@@ -3,18 +3,61 @@
 # Declare variables to be passed into your templates.
 
 
+# Bundled MongoDB: one node, no password, for a quick start. In production,
+# prefer your own server (mongodb.enabled=false and env.db.existingSecret).
 mongodb:
   enabled: true
-  auth:
+  image:
+    repository: mongo
+    tag: "7.0"
+    pullPolicy: IfNotPresent
+  persistence:
+    enabled: true
+    # Use an existing volume claim instead of creating one
+    existingClaim: ""
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 8Gi
+  # Only let the Tracker pods reach MongoDB. Off by default: it would cut a
+  # backup job that connects from another pod.
+  networkPolicy:
     enabled: false
-  useStatefulSet: true
+  resources:
+    limits:
+      memory: 1Gi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  # User and groups of the files written by the former Bitnami image
+  podSecurityContext:
+    fsGroup: 1001
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 0
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  nodeSelector: {}
+  affinity: {}
+  tolerations: []
 
 replicaCount: 1
 
 env:
   db:
-    host: tracker-mongodb
+    # Empty: the bundled MongoDB
+    host: ""
     port: 27017
+    name: tracker
+    # Existing Secret holding DB_URI, a full connection string
+    # (mongodb://user:password@host:27017/?authSource=admin). Replaces host and port.
+    existingSecret: ""
   jira:
     # Jira domain for ticket creation (e.g., your-company.atlassian.net or jira.company.com)
     domain: "jira.company.com"
@@ -63,6 +106,37 @@ env:
     # Leave empty to disable Clarity entirely.
     # Get your project ID at https://clarity.microsoft.com
     projectId: ""
+
+# Authentication, see docs/AUTHENTICATION.md
+auth:
+  # Existing Secret whose keys become environment variables:
+  # AUTH_ADMIN_PASSWORD, AUTH_SESSION_SECRET and AUTH_OIDC_CLIENT_SECRET
+  existingSecret: ""
+  # Public URL of the interface, required by OIDC
+  publicUrl: ""
+  # Read the client address from X-Forwarded-For, behind a proxy you control
+  trustProxy: false
+  # Permissions of visitors who are not logged in, e.g. [event:read, catalog:read].
+  # null keeps the default of Tracker: everything except managing access.
+  # []: nothing. The web interface has no login page yet and needs them.
+  anonymousPermissions: null
+  # Lifetime of a session, e.g. 12h
+  sessionTTL: ""
+  oidc:
+    issuer: ""
+    clientId: ""
+    scopes: ""
+    groupsClaim: ""
+    usernameClaim: ""
+    buttonLabel: ""
+
+# More environment variables, as in a container spec
+extraEnv: []
+extraEnvFrom: []
+
+# Probes on the metrics port. Disable them with an image older than 0.23.0.
+probes:
+  enabled: true
 
 image:
   repository: bananaops/tracker
@@ -160,7 +234,8 @@ prometheus:
     relabelings: []
     scrapeTimeout: 10s
 
-# Configure VictoiraMetrics service scrapping with
+# Configure VictoriaMetrics service scraping. Only created when the
+# VictoriaMetrics operator is installed in the cluster.
 victoriametrics:
   monitor: 
     enabled: true

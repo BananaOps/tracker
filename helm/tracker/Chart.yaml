@@ -4,8 +4,3 @@ description: A Helm chart dedicated to deploy tracker api en open source solutio
 type: application
 version: 0.22.0
 appVersion: "0.22.0"
-dependencies:
-- condition: mongodb.enabled
-  name: mongodb
-  repository: oci://registry-1.docker.io/bitnamicharts
-  version: 14.x.x
