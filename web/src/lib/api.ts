@@ -198,11 +198,6 @@ const realCatalogApi = {
     return data
   },
 
-  getVersionCompliance: async () => {
-    const { data } = await axiosInstance.get<import('../types/api').GetVersionComplianceResponse>('/catalog/version-compliance')
-    return data
-  },
-
   updateVersions: async (name: string, versions: string[], latestVersion?: string, referenceVersion?: string) => {
     const requestData = {
       name,

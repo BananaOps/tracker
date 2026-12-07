@@ -17,7 +17,6 @@ const CatalogTable = lazy(() => import('./pages/CatalogTable'))
 const CreateCatalog = lazy(() => import('./pages/CreateCatalog'))
 const CatalogDetail = lazy(() => import('./pages/CatalogDetail'))
 const CatalogDependencies = lazy(() => import('./pages/CatalogDependencies'))
-const VersionCompliance = lazy(() => import('./pages/VersionCompliance'))
 const DriftsList = lazy(() => import('./pages/DriftsList'))
 const RpaUsage = lazy(() => import('./pages/RpaUsage'))
 const CreateDrift = lazy(() => import('./pages/CreateDrift'))
@@ -46,7 +45,7 @@ function App() {
           <Route path="catalog/create" element={<CreateCatalog />} />
           <Route path="catalog/edit/:name" element={<CreateCatalog />} />
           <Route path="catalog/dependencies" element={<CatalogDependencies />} />
-          <Route path="catalog/version-compliance" element={<VersionCompliance />} />
+          <Route path="catalog/version-compliance" element={<Navigate to="/catalog" replace />} />
           <Route path="catalog/:serviceName" element={<CatalogDetail />} />
           <Route path="catalog/:serviceName/events" element={<CatalogDetail />} />
           <Route path="drifts" element={<DriftsList />} />

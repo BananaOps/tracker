@@ -105,12 +105,6 @@ Interactive dependency graph of services registered in the catalog.
 
 ![Architecture](./docs/assets/screenshots/architecture.png)
 
-### Compliance
-
-Version compliance tracking to identify projects using outdated deliverables.
-
-![Compliance](./docs/assets/screenshots/compliance.png)
-
 ### Locks
 
 View and manage deployment locks across all services and environments.
@@ -154,7 +148,6 @@ Quick access portal to all your tools and resources, synced from Homer.
 - **Multi-Language**: Support for Go, Java, Python, JavaScript, and more
 - **Repository Links**: Direct links to GitHub/GitLab repositories
 - **Architecture View**: Interactive service dependency graph
-- **Compliance Tracking**: Identify projects with outdated deliverables
 
 ### 🔒 Distributed Locking
 - **Exclusive Locks**: Prevent concurrent operations
