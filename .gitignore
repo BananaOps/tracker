@@ -43,7 +43,7 @@ bin/
 
 # Frontend build artifacts
 web/dist/
-web/node_modules/
+node_modules/
 web/.env
 web/.env.local
 
