@@ -161,18 +161,19 @@ func (b *Bot) handleInteraction(w http.ResponseWriter, r *http.Request) {
 		if err := b.submit(r.Context(), i); err != nil {
 			slog.Error("slack: form refused", "callback", i.View.CallbackID, "error", err)
 			// Shown under the first field; the form stays open.
-			writeJSON(w, slack.NewErrorsViewSubmissionResponse(map[string]string{fieldTitle: errorText(err)}))
+			writeJSON(w, slack.NewErrorsViewSubmissionResponse(map[string]string{fieldTitle: errorText(err, 140)}))
 		}
 	case slack.InteractionTypeBlockActions:
 		b.act(r.Context(), i)
 	}
 }
 
-func errorText(err error) string {
+// errorText is the message of a refused call, without its gRPC code.
+func errorText(err error, limit int) string {
 	if s, ok := status.FromError(err); ok {
-		return truncate(s.Message(), 140)
+		return truncate(s.Message(), limit)
 	}
-	return truncate(err.Error(), 140)
+	return truncate(err.Error(), limit)
 }
 
 func encodeMetadata(m formMetadata) string {
@@ -407,7 +408,7 @@ func (b *Bot) thread(ctx context.Context, channel, ts, text string) error {
 func (b *Bot) complain(i slack.InteractionCallback, cause error) {
 	slog.Error("slack: action failed", "user", i.User.Name, "error", cause)
 	b.background("report a failed action", func(ctx context.Context) error {
-		_, err := b.api.PostEphemeralContext(ctx, i.Channel.ID, i.User.ID, slack.MsgOptionText(":x: Tracker could not do that: "+escape(errorText(cause)), false))
+		_, err := b.api.PostEphemeralContext(ctx, i.Channel.ID, i.User.ID, slack.MsgOptionText(":x: Tracker could not do that: "+escape(errorText(cause, 1000)), false))
 		return err
 	})
 }

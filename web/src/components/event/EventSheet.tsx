@@ -137,6 +137,9 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
       queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['event', id] })
       queryClient.invalidateQueries({ queryKey: ['event-changelog', id] })
+      // Starting or finishing an event locks or unlocks its service.
+      queryClient.invalidateQueries({ queryKey: ['event-locks'] })
+      queryClient.invalidateQueries({ queryKey: ['locks'] })
     },
     onError: fail('The event could not be updated'),
   })

@@ -38,6 +38,17 @@ Distributed locks are synchronization mechanisms that allow multiple processes o
 - **who** (string, required): Identifier of the lock owner (user, service, pipeline ID)
 - **createdAt** (timestamp, auto-generated): Lock creation time
 
+## Events and Locks
+
+A deployment or an operation locks its service, in its environment, while it runs.
+
+- Setting it to `start` or `in_progress`, at creation or later, takes the lock.
+- If the service already has a lock in that environment, whatever its resource, the change is refused with HTTP 409 (gRPC `ALREADY_EXISTS`) and the message names the event, or the person, holding it. The event is left as it was.
+- An event can start under a lock that is linked to it (`event_id`).
+- The lock is released when the event becomes `success`, `failure`, `done`, `close` or `error`, goes back to `planned` or `waiting_approval`, or is deleted. It follows the event when its service or environment changes.
+
+Example of message: `cannot set the event to in_progress: service checkout is already locked in production by the event "Release 2.4" (alex)`.
+
 ## REST API
 
 ### Create Lock

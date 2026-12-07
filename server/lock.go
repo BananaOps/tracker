@@ -13,6 +13,8 @@ import (
 	"github.com/bananaops/tracker/internal/config"
 	store "github.com/bananaops/tracker/internal/stores"
 	"go.mongodb.org/mongo-driver/mongo"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -97,16 +99,14 @@ func (e *Lock) CreateLock(
 			"event_id", lockPresent.EventId,
 			"created_at", lockPresent.CreatedAt.AsTime(),
 		)
-		return nil, fmt.Errorf("service %s is already locked for %s in %s by %s (lock_id: %s, event_id: %s)",
-			lockPresent.Service, lockPresent.Resource, lockPresent.Environment,
-			lockPresent.Who, lockPresent.Id, lockPresent.EventId)
+		return nil, e.lockedError(ctx, lockPresent)
 	}
 
 	lockResult.Lock, err = e.store.Create(context.Background(), lock)
 	if mongo.IsDuplicateKeyError(err) {
 		// A concurrent request took the lock between the check above and the
 		// insert: the unique index on service, environment and resource refused it.
-		return nil, fmt.Errorf("service %s is already locked for %s in %s", i.Service, i.Resource, i.Environment)
+		return nil, status.Errorf(codes.AlreadyExists, "service %s is already locked for %s in %s", i.Service, i.Resource, i.Environment)
 	}
 	if err != nil {
 		return nil, err
@@ -221,7 +221,7 @@ func (e *Lock) UpdateLock(
 	// Persist update
 	updated, err := e.store.Update(ctx, map[string]interface{}{"id": i.Id}, existing)
 	if mongo.IsDuplicateKeyError(err) {
-		return nil, fmt.Errorf("service %s is already locked for %s in %s", existing.Service, existing.Resource, existing.Environment)
+		return nil, status.Errorf(codes.AlreadyExists, "service %s is already locked for %s in %s", existing.Service, existing.Resource, existing.Environment)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to update lock %s: %w", i.Id, err)
@@ -328,46 +328,18 @@ func (e *Lock) ListLocks(
 	return LocksResult, nil
 }
 
-// UnlockByEventId libère un lock associé à un event_id
-// It is not an RPC and performs no scope check: UpdateEvent already checked the event.
-func (e *Lock) UnlockByEventId(ctx context.Context, eventId string) error {
+// UnlockByEventId libère les locks associés à un event_id, sauf keepID.
+// It is not an RPC and performs no scope check: the caller already checked the event.
+func (e *Lock) UnlockByEventId(ctx context.Context, eventId, keepID string) error {
 	if eventId == "" {
 		return nil // Pas de lock à libérer
 	}
-
-	// Essayer avec "event_id" (snake_case)
-	lock, err := e.store.Get(ctx, map[string]interface{}{"event_id": eventId})
-	if err != nil || lock == nil || lock.Id == "" {
-		// Certains documents peuvent avoir été sérialisés avec le nom de champ par défaut (eventid)
-		// Essayer avec la variante lowerCamel sans underscore
-		lock, err = e.store.Get(ctx, map[string]interface{}{"eventid": eventId})
-		if err != nil || lock == nil || lock.Id == "" {
-			// Lock n'existe pas, ce n'est pas une erreur
-			return nil
-		}
-	}
-
-	if lock.Id == "" {
-		return nil // Pas de lock trouvé
-	}
-
-	_, err = e.store.Unlock(ctx, map[string]interface{}{"id": lock.Id})
+	count, err := e.store.UnlockEvent(ctx, eventId, keepID)
 	if err != nil {
-		e.logger.Error("failed to unlock by event_id",
-			"event_id", eventId,
-			"lock_id", lock.Id,
-			"error", err,
-		)
-		return err
+		return fmt.Errorf("unlock event %s: %w", eventId, err)
 	}
-
-	e.logger.Info("lock released by event_id",
-		"event_id", eventId,
-		"lock_id", lock.Id,
-		"service", lock.Service,
-		"environment", lock.Environment,
-		"resource", lock.Resource,
-	)
-
+	if count > 0 {
+		e.logger.Info("lock released by event_id", "event_id", eventId, "count", count)
+	}
 	return nil
 }

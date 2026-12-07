@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"strings"
 	"time"
 
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
@@ -92,11 +91,20 @@ func shouldCreateLock(eventType v1alpha1.Type, status v1alpha1.Status) bool {
 		(status == v1alpha1.Status_start || status == v1alpha1.Status_in_progress)
 }
 
-// shouldReleaseLock détermine si un lock doit être libéré pour cet événement
-func shouldReleaseLock(eventType v1alpha1.Type, status v1alpha1.Status) bool {
-	// Libérer le lock quand l'événement se termine (success, failure ou done)
-	return (eventType == v1alpha1.Type_deployment || eventType == v1alpha1.Type_operation) &&
-		(status == v1alpha1.Status_success || status == v1alpha1.Status_failure || status == v1alpha1.Status_done)
+// shouldReleaseLock détermine si le passage de before à after libère le lock
+func shouldReleaseLock(before, after *v1alpha1.EventAttributes) bool {
+	if after.GetType() != v1alpha1.Type_deployment && after.GetType() != v1alpha1.Type_operation {
+		return false
+	}
+	switch after.GetStatus() {
+	case v1alpha1.Status_success, v1alpha1.Status_failure, v1alpha1.Status_done, v1alpha1.Status_close, v1alpha1.Status_error:
+		return true
+	case v1alpha1.Status_planned, v1alpha1.Status_waiting_approval:
+		// Un événement en cours qui est replanifié. Un lock posé à la main sur un
+		// événement qui n'a pas commencé est conservé.
+		return shouldCreateLock(before.GetType(), before.GetStatus())
+	}
+	return false
 }
 
 // getResourceType retourne le type de ressource pour le lock
@@ -109,6 +117,13 @@ func getResourceType(eventType v1alpha1.Type) string {
 	default:
 		return "unknown"
 	}
+}
+
+// refused prefixes the message of err with what could not be done, and keeps
+// its gRPC code.
+func refused(err error, what string) error {
+	s := status.Convert(err)
+	return status.Errorf(s.Code(), "%s: %s", what, s.Message())
 }
 
 func (e *Event) CreateEvent(
@@ -177,101 +192,33 @@ func (e *Event) CreateEvent(
 	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
 	addChangelogEntry(event, v1alpha1.ChangeType_created, user, "", "", "", "Event created")
 
-	// Vérifier et créer un lock si nécessaire AVANT de créer l'événement
-	var lockID string
+	// Vérifier et créer un lock si nécessaire AVANT de créer l'événement. It is
+	// authorized by event:write, not lock:write: creating an event that locks a
+	// service is one operation from the caller's point of view.
+	var eventLock *lock.Lock
 	if shouldCreateLock(i.Attributes.Type, i.Attributes.Status) {
-		lockReq := &lock.CreateLockRequest{
-			Service:     i.Attributes.Service,
-			Who:         user,
-			Environment: i.Attributes.Environment.String(),
-			Resource:    getResourceType(i.Attributes.Type),
-			EventId:     "", // Sera mis à jour après la création de l'événement
-		}
-
-		// This is an internal call: it reuses the request context, so the
-		// method name authz sees stays "/tracker.event.v1alpha1.EventService/
-		// CreateEvent", not CreateLock. The lock is therefore authorized by
-		// event:write, not lock:write, even though spec 3.1 files CreateLock
-		// under lock:write. That is deliberate: creating an event that locks a
-		// service is one operation from the caller's point of view.
-		// Side effect: tracker_auth_requests_total counts such a request twice
-		// under the same method label, once for CreateEvent and once for the
-		// nested Authorize below. Same for the UpdateLock call further down.
-		created, err := e.lockService.CreateLock(ctx, lockReq)
+		var err error
+		// The event has no id yet, the lock gets it below.
+		eventLock, err = e.lockService.lockForEvent(ctx, i.Attributes, user, "")
 		if err != nil {
-			e.logger.Error("failed to create lock",
-				"service", i.Attributes.Service,
-				"environment", i.Attributes.Environment.String(),
-				"resource", getResourceType(i.Attributes.Type),
-				"error", err,
-			)
-
-			// Améliorer le message d'erreur pour être plus explicite
-			if strings.Contains(err.Error(), "already locked") {
-				return nil, fmt.Errorf("cannot create event: service %s is already locked in %s. Please unlock it first",
-					i.Attributes.Service, i.Attributes.Environment.String())
-			}
-
-			return nil, fmt.Errorf("cannot create event: failed to create lock - %v", err)
+			return nil, refused(err, "cannot create event")
 		}
-		lockID = created.GetLock().GetId()
 	}
 
 	var eventResult = &v1alpha1.CreateEventResponse{}
 	var err error
 	eventResult.Event, err = e.store.Create(context.Background(), event)
 	if err != nil {
-		// The lock was taken for this event: do not leave the service locked
-		// by an event that does not exist.
-		if lockID != "" {
-			if _, errUnlock := e.lockService.store.Unlock(ctx, map[string]interface{}{"id": lockID}); errUnlock != nil {
-				e.logger.Error("failed to release the lock of an event that could not be created", "lock_id", lockID, "error", errUnlock)
-			}
-		}
+		// Do not leave the service locked by an event that does not exist.
+		e.lockService.undoLock(ctx, eventLock)
 		return nil, err
 	}
 
 	// Mettre à jour le lock avec l'event_id
-	if shouldCreateLock(i.Attributes.Type, i.Attributes.Status) {
-		// Récupérer le lock correspondant et mettre à jour son event_id
-		filter := map[string]interface{}{
-			"service":     i.Attributes.Service,
-			"environment": i.Attributes.Environment.String(),
-			"resource":    getResourceType(i.Attributes.Type),
-		}
-
-		existingLock, err2 := e.lockService.store.Get(ctx, filter)
-		if err2 == nil && existingLock != nil && existingLock.Id != "" {
-			// Internal call on the request context, see the comment above the
-			// CreateLock call: authorized by event:write and counted a second
-			// time in tracker_auth_requests_total under CreateEvent.
-			_, errUpd := e.lockService.UpdateLock(ctx, &lock.UpdateLockRequest{
-				Id:      existingLock.Id,
-				EventId: eventResult.Event.Metadata.Id,
-			})
-			if errUpd != nil {
-				e.logger.Warn("failed to update lock with event_id",
-					"lock_id", existingLock.Id,
-					"event_id", eventResult.Event.Metadata.Id,
-					"service", i.Attributes.Service,
-					"environment", i.Attributes.Environment.String(),
-					"error", errUpd,
-				)
-			} else {
-				e.logger.Info("lock updated with event_id",
-					"lock_id", existingLock.Id,
-					"event_id", eventResult.Event.Metadata.Id,
-					"service", i.Attributes.Service,
-					"environment", i.Attributes.Environment.String(),
-				)
-			}
-		} else {
-			e.logger.Warn("lock not found for event to update",
-				"service", i.Attributes.Service,
-				"environment", i.Attributes.Environment.String(),
-				"resource", getResourceType(i.Attributes.Type),
-				"error", err2,
-			)
+	if eventLock != nil {
+		eventLock.EventId = eventResult.Event.Metadata.Id
+		if _, errUpd := e.lockService.store.Update(ctx, map[string]interface{}{"id": eventLock.Id}, eventLock); errUpd != nil {
+			e.logger.Warn("failed to update lock with event_id", "lock_id", eventLock.Id, "event_id", eventLock.EventId, "error", errUpd)
 		}
 	}
 
@@ -499,6 +446,21 @@ func (e *Event) UpdateEvent(
 		},
 	}
 
+	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
+
+	// An event that starts, or that moves while running, needs its service to
+	// be free.
+	before := eventDatabase.Event.GetAttributes()
+	moved := before.GetService() != event.Attributes.Service || before.GetEnvironment() != event.Attributes.Environment
+	running := shouldCreateLock(event.Attributes.Type, event.Attributes.Status)
+	var eventLock *lock.Lock
+	if running && (moved || !shouldCreateLock(before.GetType(), before.GetStatus())) {
+		eventLock, err = e.lockService.lockForEvent(ctx, event.Attributes, user, event.Metadata.Id)
+		if err != nil {
+			return nil, refused(err, fmt.Sprintf("cannot set the event to %s", event.Attributes.Status))
+		}
+	}
+
 	// The duration is measured when the event reaches failure or success; a
 	// later update of a finished event keeps it.
 	finished := event.Attributes.Status == v1alpha1.Status_failure || event.Attributes.Status == v1alpha1.Status_success
@@ -510,9 +472,6 @@ func (e *Event) UpdateEvent(
 
 	// Preserve existing changelog
 	event.Changelog = eventDatabase.Event.Changelog
-
-	// Track changes and add changelog entries
-	user := cmp.Or(auth.ActorFromContext(ctx), i.Attributes.Owner, "system")
 
 	// Detect if this is an approval (only owner changed, nothing else)
 	isApproval := eventDatabase.Event.Attributes.Owner != event.Attributes.Owner &&
@@ -597,6 +556,10 @@ func (e *Event) UpdateEvent(
 		}
 	}
 
+	if eventLock != nil {
+		addChangelogEntry(event, v1alpha1.ChangeType_locked, user, "", "", "", fmt.Sprintf("Service locked in %s", eventLock.Environment))
+	}
+
 	// Use the appropriate filter based on whether SlackId or Id is provided
 	var filter map[string]interface{}
 	if i.SlackId != "" {
@@ -607,12 +570,13 @@ func (e *Event) UpdateEvent(
 
 	eventResult.Event, err = e.store.Update(context.Background(), filter, event)
 	if err != nil {
+		e.lockService.undoLock(ctx, eventLock)
 		return nil, err
 	}
 
-	// Libérer le lock si l'événement se termine
-	if shouldReleaseLock(event.Attributes.Type, event.Attributes.Status) {
-		err = e.lockService.UnlockByEventId(ctx, eventResult.Event.Metadata.Id)
+	// Libérer le lock si l'événement se termine, ou l'ancien s'il a été déplacé
+	if shouldReleaseLock(before, event.Attributes) || (moved && eventLock != nil) {
+		err = e.lockService.UnlockByEventId(ctx, eventResult.Event.Metadata.Id, eventLock.GetId())
 		if err != nil {
 			e.logger.Warn("failed to release lock",
 				"event_id", eventResult.Event.Metadata.Id,
@@ -664,6 +628,11 @@ func (e *Event) DeleteEvents(
 	err := e.store.Delete(context.Background(), map[string]interface{}{"metadata.id": i.Id})
 	if err != nil {
 		return nil, err
+	}
+
+	// A deleted event must not keep its service locked
+	if err := e.lockService.UnlockByEventId(ctx, i.Id, ""); err != nil {
+		e.logger.Warn("failed to release the lock of a deleted event", "event_id", i.Id, "error", err)
 	}
 
 	return eventResult, nil

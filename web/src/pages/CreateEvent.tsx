@@ -82,13 +82,8 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
   const getErrorMessage = () => {
     if (!createMutation.isError) return ''
     const errorMessage = apiErrorMessage(createMutation.error, 'Unknown error')
-    if (errorMessage.includes('already locked') || errorMessage.includes('is already locked')) {
-      return 'Cannot create event: Service is already locked. Please check the Locks page to see who has locked it and unlock it first if needed.'
-    } else if (errorMessage.toLowerCase().includes('cannot create event')) {
-      return `${errorMessage}`
-    } else if (errorMessage.toLowerCase().includes('internal error')) {
-      return 'Cannot create event: There may be a lock conflict. Please check the Locks page.'
-    }
+    // The message names what holds the lock.
+    if (errorMessage.startsWith('cannot create event: ')) return `Cannot${errorMessage.slice('cannot'.length)}`
     return `Error creating event: ${errorMessage}`
   }
 
