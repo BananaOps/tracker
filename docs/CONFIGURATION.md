@@ -63,7 +63,7 @@ BUY_ME_COFFEE_URL=https://www.buymeacoffee.com/yourname
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AUTH_ANONYMOUS_PERMISSIONS` | all except `access:manage` | Comma separated permissions granted to unauthenticated callers. Set it to an empty value to require authentication everywhere. The default becomes empty in the next major release. |
-| `AUTH_ADMIN_PASSWORD` | - | Password of the initial `admin` account. Only used when no user exists yet. When unset, run `tracker admin-password` to get one. |
+| `AUTH_ADMIN_PASSWORD` | generated | Password of the initial `admin` account. Only used when no user exists yet. When unset, a random password is printed once in the logs. |
 | `AUTH_SESSION_SECRET` | persisted in MongoDB | Base64 secret (32 bytes minimum) signing session cookies. Set it explicitly when running several replicas without a shared database secret. |
 | `AUTH_SESSION_TTL` | `12h` | Session lifetime. |
 | `AUTH_PUBLIC_URL` | - | Public URL of the UI. An `https` URL makes cookies `Secure`. Required with OIDC, where it is the base of the redirect URI (`scheme://host[:port]`, no path). |
