@@ -242,9 +242,13 @@ func (b *Bot) submitEdit(ctx context.Context, i slack.InteractionCallback, meta 
 	if err != nil {
 		return err
 	}
-	b.background("refresh an edited message", func(ctx context.Context) error {
-		if _, _, _, err := b.api.UpdateMessageContext(ctx, meta.Channel, meta.TS, b.message(updated)...); err != nil {
-			return fmt.Errorf("update message: %w", err)
+	b.background("tell about an edit", func(ctx context.Context) error {
+		// EventUpdated refreshes the message, except those of tracker-slack,
+		// whose channel is only known here.
+		if updated.GetMetadata().GetSlackId() != slackID(meta.Channel, meta.TS) {
+			if _, _, _, err := b.api.UpdateMessageContext(ctx, meta.Channel, meta.TS, b.message(updated)...); err != nil {
+				return fmt.Errorf("update message: %w", err)
+			}
 		}
 		return b.thread(ctx, meta.Channel, meta.TS, ":pencil: Edited by <@"+i.User.ID+">")
 	})
@@ -352,10 +356,15 @@ func (b *Bot) record(ctx context.Context, e *eventv1.Event, user string, change 
 
 // mark tells the thread what happened and shows it as a reaction.
 func (b *Bot) mark(ctx context.Context, i slack.InteractionCallback, emoji, label string) error {
-	item := slack.NewRefToMessage(i.Channel.ID, i.Message.Timestamp)
 	if err := b.thread(ctx, i.Channel.ID, i.Message.Timestamp, fmt.Sprintf(":%s: %s by <@%s>", emoji, label, i.User.ID)); err != nil {
 		return err
 	}
+	return b.react(ctx, i.Channel.ID, i.Message.Timestamp, emoji)
+}
+
+// react leaves emoji as the only reaction of the bot on a message.
+func (b *Bot) react(ctx context.Context, channel, ts, emoji string) error {
+	item := slack.NewRefToMessage(channel, ts)
 	b.clearReactions(ctx, item, emoji)
 	if err := b.api.AddReactionContext(ctx, emoji, item); err != nil && err.Error() != "already_reacted" {
 		return fmt.Errorf("add reaction: %w", err)

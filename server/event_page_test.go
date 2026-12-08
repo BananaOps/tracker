@@ -2,10 +2,12 @@ package server
 
 import (
 	"testing"
+	"time"
 
 	eventv1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
@@ -49,4 +51,21 @@ func TestPageBounds(t *testing.T) {
 		size, page := pageBounds(tc.perPage, tc.page, 1000)
 		assert.Equal(t, []int64{tc.size, tc.want}, []int64{size, page})
 	}
+}
+
+func TestDurationStartsWhenTheWorkDoes(t *testing.T) {
+	now := time.Now()
+	ago := func(d time.Duration) *timestamppb.Timestamp { return timestamppb.New(now.Add(-d)) }
+	e := &eventv1.Event{Attributes: &eventv1.EventAttributes{}, Metadata: &eventv1.EventMetadata{CreatedAt: ago(72 * time.Hour)}}
+	check := func(want time.Duration) {
+		t.Helper()
+		assert.Equal(t, want, now.Sub(startedAt(e, now)).Round(time.Second))
+	}
+	check(72 * time.Hour)
+	e.Attributes.StartDate = ago(-time.Hour)
+	check(72 * time.Hour)
+	e.Attributes.StartDate = ago(time.Hour)
+	check(time.Hour)
+	e.Changelog = []*eventv1.ChangelogEntry{{ChangeType: eventv1.ChangeType_status_changed, NewValue: "in_progress", Timestamp: ago(10 * time.Minute)}}
+	check(10 * time.Minute)
 }

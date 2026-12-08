@@ -217,6 +217,7 @@ var serv = &cobra.Command{
 		var bot *slackbot.Bot
 		if slackCfg.Enabled() {
 			bot = slackbot.New(slackCfg, events, catalogs, store.NewLeaseStore(), server.RPCContext)
+			events.OnUpdate = bot.EventUpdated
 			if err := bot.Register(mux); err != nil {
 				log.Fatalf("cannot register the Slack endpoints: %v", err)
 			}
