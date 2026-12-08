@@ -77,8 +77,8 @@ var serv = &cobra.Command{
 			log.Fatalf("authentication bootstrap failed: %v", err)
 		}
 		if bootstrap.AdminCreated {
-			if bootstrap.GeneratedPassword != "" {
-				slog.Warn("Initial admin account created with a generated password. Change it at first login.", "username", "admin", "password", bootstrap.GeneratedPassword)
+			if authCfg.AdminPassword == "" {
+				slog.Warn("Initial admin account created. Run \"tracker admin-password\" next to the server to get its password.", "username", "admin")
 			} else {
 				slog.Info("Initial admin account created from AUTH_ADMIN_PASSWORD", "username", "admin")
 			}
@@ -376,7 +376,7 @@ var serv = &cobra.Command{
 		})
 
 		// Resolve the principal of every HTTP request (SPA, API and custom handlers)
-		httpHandler = auth.HTTPMiddleware(resolver, authCfg)(httpHandler)
+		httpHandler = server.SecurityHeaders(auth.HTTPMiddleware(resolver, authCfg)(httpHandler))
 
 		httpServer := &http.Server{
 			Addr:              ":" + config.ConfigGeneral.HttpPort,

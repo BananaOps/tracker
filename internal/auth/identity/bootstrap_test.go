@@ -39,7 +39,6 @@ func TestBootstrapCreatesAdminWithGivenPassword(t *testing.T) {
 	res, err := Bootstrap(context.Background(), users, teams, "initial-admin-password")
 	require.NoError(t, err)
 	assert.True(t, res.AdminCreated)
-	assert.Empty(t, res.GeneratedPassword)
 
 	admins := teams.teams[store.AdministratorsTeamName]
 	require.NotNil(t, admins)
@@ -62,9 +61,8 @@ func TestBootstrapGeneratesPasswordAndIsIdempotent(t *testing.T) {
 	users, teams := &memUsers{}, &memTeams{teams: map[string]*store.Team{}}
 	res, err := Bootstrap(context.Background(), users, teams, "")
 	require.NoError(t, err)
-	assert.Len(t, res.GeneratedPassword, 24)
-	ok, _ := auth.VerifyPassword(users.users[0].PasswordHash, res.GeneratedPassword)
-	assert.True(t, ok)
+	assert.True(t, res.AdminCreated)
+	assert.NotEmpty(t, users.users[0].PasswordHash)
 
 	again, err := Bootstrap(context.Background(), users, teams, "")
 	require.NoError(t, err)
@@ -124,7 +122,6 @@ func TestBootstrapToleratesAdminCreatedByAPeer(t *testing.T) {
 	res, err := Bootstrap(context.Background(), users, teams, "")
 	require.NoError(t, err, "a peer replica created the admin, this replica just carries on")
 	assert.False(t, res.AdminCreated, "this replica did not create it")
-	assert.Empty(t, res.GeneratedPassword, "nothing must be logged as a password")
 	assert.Equal(t, teams.teams[store.AdministratorsTeamName].ID, res.AdminsTeamID)
 	assert.Equal(t, 1, users.attempts)
 }
