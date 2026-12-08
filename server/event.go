@@ -133,6 +133,11 @@ func (e *Event) CreateEvent(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	if i.GetAttributes() == nil {
 		return nil, status.Error(codes.InvalidArgument, "attributes are required")
@@ -172,11 +177,11 @@ func (e *Event) CreateEvent(
 
 	if event.Attributes.RelatedId != "" {
 		// check attributes.relatedId is present
-		relatedEvent, err := e.store.Get(context.Background(), map[string]interface{}{"metadata.id": &i.Attributes.RelatedId})
+		relatedEvent, err := e.store.Get(ctx, map[string]interface{}{"metadata.id": &i.Attributes.RelatedId})
 		// An event outside the caller's scope is reported as missing, with
 		// the same message, so that its existence does not leak.
 		if errors.Is(err, mongo.ErrNoDocuments) || (err == nil && !authz.ScopeFromContext(ctx).Allows(relatedEvent.GetAttributes().GetService())) {
-			return nil, fmt.Errorf("no event found in tracker for attributes.related_id %s", i.Attributes.RelatedId)
+			return nil, status.Errorf(codes.InvalidArgument, "no event found in tracker for attributes.related_id %s", i.Attributes.RelatedId)
 		}
 		if err != nil {
 			return nil, err
@@ -207,7 +212,7 @@ func (e *Event) CreateEvent(
 
 	var eventResult = &v1alpha1.CreateEventResponse{}
 	var err error
-	eventResult.Event, err = e.store.Create(context.Background(), event)
+	eventResult.Event, err = e.store.Create(ctx, event)
 	if err != nil {
 		// Do not leave the service locked by an event that does not exist.
 		e.lockService.undoLock(ctx, eventLock)
@@ -248,19 +253,22 @@ func (e *Event) GetEvent(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	var eventResult = &v1alpha1.GetEventResponse{}
 	var err error
 
 	if utils.IsUUID(i.Id) {
-		eventResult.Event, err = e.store.Get(context.Background(), map[string]interface{}{"metadata.id": i.Id})
+		eventResult.Event, err = e.store.Get(ctx, map[string]interface{}{"metadata.id": i.Id})
 		if err != nil {
-			return nil, fmt.Errorf("no event found in tracker for id %s", i.Id)
+			return nil, lookupError(err, "no event found in tracker for id %s", i.Id)
 		}
 	} else {
-		eventResult.Event, err = e.store.Get(context.Background(), map[string]interface{}{"metadata.slackid": i.Id})
+		eventResult.Event, err = e.store.Get(ctx, map[string]interface{}{"metadata.slackid": i.Id})
 		if err != nil {
-			return nil, fmt.Errorf("no event found in tracker for slack id %s", i.Id)
+			return nil, lookupError(err, "no event found in tracker for slack id %s", i.Id)
 		}
 	}
 
@@ -278,14 +286,17 @@ func (e *Event) SearchEvents(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
-
-	filter, err := utils.CreateFilter(i)
-	if err != nil {
+	if err := validate(i); err != nil {
 		return nil, err
 	}
 
+	filter, err := utils.CreateFilter(i)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
 	var eventsResult = &v1alpha1.SearchEventsResponse{}
-	eventsResult.Events, err = e.store.Search(context.Background(), authz.ScopeFromContext(ctx), filter)
+	eventsResult.Events, err = e.store.Search(ctx, authz.ScopeFromContext(ctx), filter)
 	if err != nil {
 		return nil, err
 	}
@@ -300,6 +311,9 @@ func (e *Event) ListEvents(
 	i *v1alpha1.ListEventsRequest,
 ) (*v1alpha1.ListEventsResponse, error) {
 	if err := authz.Authorize(ctx); err != nil {
+		return nil, err
+	}
+	if err := validate(i); err != nil {
 		return nil, err
 	}
 
@@ -319,7 +333,7 @@ func (e *Event) ListEvents(
 		return eventsResult, nil
 	}
 
-	eventsResult.Events, err = e.store.List(context.Background(), authz.ScopeFromContext(ctx))
+	eventsResult.Events, err = e.store.List(ctx, authz.ScopeFromContext(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -336,6 +350,9 @@ func (e *Event) TodayEvents(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	start, end := todayRange(time.Now())
 	var todayFilter = &v1alpha1.SearchEventsRequest{StartDate: start, EndDate: end}
@@ -346,7 +363,7 @@ func (e *Event) TodayEvents(
 	}
 
 	var eventsResult = &v1alpha1.TodayEventsResponse{}
-	eventsResult.Events, err = e.store.Search(context.Background(), authz.ScopeFromContext(ctx), filter)
+	eventsResult.Events, err = e.store.Search(ctx, authz.ScopeFromContext(ctx), filter)
 	if err != nil {
 		return nil, err
 	}
@@ -387,6 +404,11 @@ func (e *Event) UpdateEvent(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	if i.GetAttributes() == nil {
 		return nil, status.Error(codes.InvalidArgument, "attributes are required")
@@ -397,14 +419,14 @@ func (e *Event) UpdateEvent(
 	var err error
 
 	if i.SlackId == "" {
-		eventDatabase.Event, err = e.store.Get(context.Background(), map[string]interface{}{"metadata.id": i.Id})
+		eventDatabase.Event, err = e.store.Get(ctx, map[string]interface{}{"metadata.id": i.Id})
 		if err != nil {
-			return nil, fmt.Errorf("no event found in tracker for id %s", i.Id)
+			return nil, lookupError(err, "no event found in tracker for id %s", i.Id)
 		}
 	} else {
-		eventDatabase.Event, err = e.store.Get(context.Background(), map[string]interface{}{"metadata.slackid": i.SlackId})
+		eventDatabase.Event, err = e.store.Get(ctx, map[string]interface{}{"metadata.slackid": i.SlackId})
 		if err != nil {
-			return nil, fmt.Errorf("no event found in tracker for slack id %s", i.SlackId)
+			return nil, lookupError(err, "no event found in tracker for slack id %s", i.SlackId)
 		}
 	}
 
@@ -568,7 +590,7 @@ func (e *Event) UpdateEvent(
 		filter = map[string]interface{}{"metadata.id": i.Id}
 	}
 
-	eventResult.Event, err = e.store.Update(context.Background(), filter, event)
+	eventResult.Event, err = e.store.Update(ctx, filter, event)
 	if err != nil {
 		e.lockService.undoLock(ctx, eventLock)
 		return nil, err
@@ -607,6 +629,11 @@ func (e *Event) DeleteEvents(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// A restricted caller may only delete an event of its scope. An unknown
 	// id keeps today's answer: nothing is deleted and no error is returned.
@@ -625,7 +652,7 @@ func (e *Event) DeleteEvents(
 
 	var eventResult = &v1alpha1.DeleteEventResponse{}
 
-	err := e.store.Delete(context.Background(), map[string]interface{}{"metadata.id": i.Id})
+	err := e.store.Delete(ctx, map[string]interface{}{"metadata.id": i.Id})
 	if err != nil {
 		return nil, err
 	}
@@ -645,14 +672,16 @@ func (e *Event) AddChangelogEntry(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// Retrieve the existing event
 	eventDatabase, err := e.store.Get(ctx, map[string]interface{}{"metadata.id": i.Id})
 	if err != nil {
-		if err.Error() == "mongo: no documents in result" {
-			return nil, fmt.Errorf("event not found with id %s", i.Id)
-		}
-		return nil, err
+		return nil, lookupError(err, "no event found in tracker for id %s", i.Id)
 	}
 	if err := authz.RequireService(ctx, eventDatabase.GetAttributes().GetService()); err != nil {
 		return nil, err
@@ -660,7 +689,7 @@ func (e *Event) AddChangelogEntry(
 
 	// Validate the changelog entry
 	if i.Entry == nil {
-		return nil, fmt.Errorf("changelog entry cannot be nil")
+		return nil, status.Error(codes.InvalidArgument, "entry is required")
 	}
 
 	// Set timestamp if not provided
@@ -698,14 +727,14 @@ func (e *Event) GetEventChangelog(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
 
 	// Retrieve the existing event
 	eventDatabase, err := e.store.Get(ctx, map[string]interface{}{"metadata.id": i.Id})
 	if err != nil {
-		if err.Error() == "mongo: no documents in result" {
-			return nil, fmt.Errorf("event not found with id %s", i.Id)
-		}
-		return nil, err
+		return nil, lookupError(err, "no event found in tracker for id %s", i.Id)
 	}
 	if err := authz.RequireService(ctx, eventDatabase.GetAttributes().GetService()); err != nil {
 		return nil, err
@@ -757,14 +786,16 @@ func (e *Event) AddSlackId(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+	ctx, cancel := writeContext(ctx)
+	defer cancel()
 
 	// Retrieve the existing event
 	eventDatabase, err := e.store.Get(ctx, map[string]interface{}{"metadata.id": i.Id})
 	if err != nil {
-		if err.Error() == "mongo: no documents in result" {
-			return nil, fmt.Errorf("event not found with id %s", i.Id)
-		}
-		return nil, err
+		return nil, lookupError(err, "no event found in tracker for id %s", i.Id)
 	}
 	if err := authz.RequireService(ctx, eventDatabase.GetAttributes().GetService()); err != nil {
 		return nil, err
@@ -772,12 +803,12 @@ func (e *Event) AddSlackId(
 
 	// Validate the Slack ID
 	if i.SlackId == "" {
-		return nil, fmt.Errorf("slack_id cannot be empty")
+		return nil, status.Error(codes.InvalidArgument, "slack_id is required")
 	}
 
 	// Check if Slack ID already exists
 	if eventDatabase.Metadata.SlackId != "" {
-		return nil, fmt.Errorf("event already has a slack_id: %s", eventDatabase.Metadata.SlackId)
+		return nil, status.Errorf(codes.AlreadyExists, "event already has a slack_id: %s", eventDatabase.Metadata.SlackId)
 	}
 
 	// Update the Slack ID
@@ -829,87 +860,7 @@ func (e *Event) GetEventStats(
 	if err := authz.Authorize(ctx); err != nil {
 		return nil, err
 	}
-
-	// Build filter from request
-	statsFilter := &utils.StatsFilter{
-		StartDate: i.StartDate,
-		EndDate:   i.EndDate,
-		Source:    i.Source,
-		Service:   i.Service,
-	}
-
-	// Convert environments
-	if len(i.Environments) > 0 {
-		statsFilter.Environments = make([]int32, len(i.Environments))
-		for idx, env := range i.Environments {
-			statsFilter.Environments[idx] = int32(env)
-		}
-	}
-
-	// Convert impact
-	if i.Impact != nil {
-		impact := i.Impact.Value
-		statsFilter.Impact = &impact
-	}
-
-	// Convert priorities
-	if len(i.Priorities) > 0 {
-		statsFilter.Priorities = make([]int32, len(i.Priorities))
-		for idx, p := range i.Priorities {
-			statsFilter.Priorities[idx] = int32(p)
-		}
-	}
-
-	// Convert types
-	if len(i.Types) > 0 {
-		statsFilter.Types = make([]int32, len(i.Types))
-		for idx, t := range i.Types {
-			statsFilter.Types[idx] = int32(t)
-		}
-	}
-
-	// Convert statuses
-	if len(i.Statuses) > 0 {
-		statsFilter.Statuses = make([]int32, len(i.Statuses))
-		for idx, s := range i.Statuses {
-			statsFilter.Statuses[idx] = int32(s)
-		}
-	}
-
-	filter, err := utils.CreateStatsFilter(statsFilter)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create stats filter: %w", err)
-	}
-
-	count, err := e.store.CountWithFilter(ctx, authz.ScopeFromContext(ctx), filter)
-	if err != nil {
-		return nil, fmt.Errorf("failed to count events: %w", err)
-	}
-
-	// Safe conversion: count is always >= 0
-	var totalCount uint64
-	if count >= 0 {
-		totalCount = uint64(count) // #nosec G115
-	}
-
-	e.logger.Info("event stats retrieved",
-		"start_date", i.StartDate,
-		"end_date", i.EndDate,
-		"count", totalCount,
-	)
-
-	return &v1alpha1.GetEventStatsResponse{
-		TotalCount: totalCount,
-		StartDate:  i.StartDate,
-		EndDate:    i.EndDate,
-	}, nil
-}
-
-func (e *Event) GetEventStatsByMonth(
-	ctx context.Context,
-	i *v1alpha1.GetEventStatsByMonthRequest,
-) (*v1alpha1.GetEventStatsByMonthResponse, error) {
-	if err := authz.Authorize(ctx); err != nil {
+	if err := validate(i); err != nil {
 		return nil, err
 	}
 
@@ -961,7 +912,93 @@ func (e *Event) GetEventStatsByMonth(
 
 	filter, err := utils.CreateStatsFilter(statsFilter)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create stats filter: %w", err)
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	count, err := e.store.CountWithFilter(ctx, authz.ScopeFromContext(ctx), filter)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count events: %w", err)
+	}
+
+	// Safe conversion: count is always >= 0
+	var totalCount uint64
+	if count >= 0 {
+		totalCount = uint64(count) // #nosec G115
+	}
+
+	e.logger.Info("event stats retrieved",
+		"start_date", i.StartDate,
+		"end_date", i.EndDate,
+		"count", totalCount,
+	)
+
+	return &v1alpha1.GetEventStatsResponse{
+		TotalCount: totalCount,
+		StartDate:  i.StartDate,
+		EndDate:    i.EndDate,
+	}, nil
+}
+
+func (e *Event) GetEventStatsByMonth(
+	ctx context.Context,
+	i *v1alpha1.GetEventStatsByMonthRequest,
+) (*v1alpha1.GetEventStatsByMonthResponse, error) {
+	if err := authz.Authorize(ctx); err != nil {
+		return nil, err
+	}
+	if err := validate(i); err != nil {
+		return nil, err
+	}
+
+	// Build filter from request
+	statsFilter := &utils.StatsFilter{
+		StartDate: i.StartDate,
+		EndDate:   i.EndDate,
+		Source:    i.Source,
+		Service:   i.Service,
+	}
+
+	// Convert environments
+	if len(i.Environments) > 0 {
+		statsFilter.Environments = make([]int32, len(i.Environments))
+		for idx, env := range i.Environments {
+			statsFilter.Environments[idx] = int32(env)
+		}
+	}
+
+	// Convert impact
+	if i.Impact != nil {
+		impact := i.Impact.Value
+		statsFilter.Impact = &impact
+	}
+
+	// Convert priorities
+	if len(i.Priorities) > 0 {
+		statsFilter.Priorities = make([]int32, len(i.Priorities))
+		for idx, p := range i.Priorities {
+			statsFilter.Priorities[idx] = int32(p)
+		}
+	}
+
+	// Convert types
+	if len(i.Types) > 0 {
+		statsFilter.Types = make([]int32, len(i.Types))
+		for idx, t := range i.Types {
+			statsFilter.Types[idx] = int32(t)
+		}
+	}
+
+	// Convert statuses
+	if len(i.Statuses) > 0 {
+		statsFilter.Statuses = make([]int32, len(i.Statuses))
+		for idx, s := range i.Statuses {
+			statsFilter.Statuses[idx] = int32(s)
+		}
+	}
+
+	filter, err := utils.CreateStatsFilter(statsFilter)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
 	results, err := e.store.AggregateByMonth(ctx, authz.ScopeFromContext(ctx), filter, i.GroupByService)

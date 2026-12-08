@@ -34,11 +34,11 @@ const lockServiceField = "service"
 
 // List returns the Locks of the services in scope.
 func (c *LockStoreClient) List(ctx context.Context, scope auth.Scope) (results []*v1alpha1.Lock, err error) {
-	cursor, err := c.collection.Find(context.TODO(), scopedFilter(bson.D{}, scope, lockServiceField))
+	cursor, err := c.collection.Find(ctx, scopedFilter(bson.D{}, scope, lockServiceField))
 	if err != nil {
 		return nil, err
 	}
-	if err = cursor.All(context.TODO(), &results); err != nil {
+	if err = cursor.All(ctx, &results); err != nil {
 		return
 	}
 
@@ -75,12 +75,12 @@ func (c *LockStoreClient) Create(ctx context.Context, lockInsert *v1alpha1.Lock)
 	lockInsert.Id = id.String()
 	lockInsert.CreatedAt = timestamppb.Now()
 
-	_, err = c.collection.InsertOne(context.TODO(), lockInsert)
+	_, err = c.collection.InsertOne(ctx, lockInsert)
 	if err != nil {
 		return nil, err
 	}
 
-	err = c.collection.FindOne(context.TODO(), map[string]interface{}{"id": &lockInsert.Id}).Decode(&result)
+	err = c.collection.FindOne(ctx, map[string]interface{}{"id": &lockInsert.Id}).Decode(&result)
 	if err != nil {
 		return
 	}
@@ -92,14 +92,14 @@ func (c *LockStoreClient) Create(ctx context.Context, lockInsert *v1alpha1.Lock)
 func (c *LockStoreClient) Get(ctx context.Context, filter map[string]interface{}) (result *v1alpha1.Lock, err error) {
 	result = &v1alpha1.Lock{}
 
-	err = c.collection.FindOne(context.TODO(), filter).Decode(&result)
+	err = c.collection.FindOne(ctx, filter).Decode(&result)
 	return
 }
 
 // Search and returns the list of Locks that match those selectors.
 func (c *LockStoreClient) Unlock(ctx context.Context, filter map[string]interface{}) (count int64, err error) {
 
-	cursor, err := c.collection.DeleteOne(context.TODO(), filter)
+	cursor, err := c.collection.DeleteOne(ctx, filter)
 	if err != nil {
 		return
 	}
@@ -110,6 +110,6 @@ func (c *LockStoreClient) Unlock(ctx context.Context, filter map[string]interfac
 func (c *LockStoreClient) Update(ctx context.Context, filter map[string]interface{}, lockUpdate *v1alpha1.Lock) (result *v1alpha1.Lock, err error) {
 	result = &v1alpha1.Lock{}
 	updateFilter := bson.D{{Key: "$set", Value: lockUpdate}}
-	err = c.collection.FindOneAndUpdate(context.TODO(), filter, updateFilter, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&result)
+	err = c.collection.FindOneAndUpdate(ctx, filter, updateFilter, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&result)
 	return
 }

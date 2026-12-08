@@ -31,11 +31,11 @@ const catalogServiceField = "name"
 
 // List returns the Catalogs within scope.
 func (c *CatalogStoreClient) List(ctx context.Context, scope auth.Scope) (results []*v1alpha1.Catalog, err error) {
-	cursor, err := c.collection.Find(context.TODO(), scopedFilter(bson.D{}, scope, catalogServiceField))
+	cursor, err := c.collection.Find(ctx, scopedFilter(bson.D{}, scope, catalogServiceField))
 	if err != nil {
 		return nil, err
 	}
-	if err = cursor.All(context.TODO(), &results); err != nil {
+	if err = cursor.All(ctx, &results); err != nil {
 		return
 	}
 
@@ -46,7 +46,7 @@ func (c *CatalogStoreClient) List(ctx context.Context, scope auth.Scope) (result
 func (c *CatalogStoreClient) Get(ctx context.Context, filter map[string]interface{}) (result *v1alpha1.Catalog, err error) {
 	result = &v1alpha1.Catalog{}
 
-	err = c.collection.FindOne(context.TODO(), filter).Decode(&result)
+	err = c.collection.FindOne(ctx, filter).Decode(&result)
 	return
 }
 
@@ -60,6 +60,6 @@ func (c *CatalogStoreClient) Update(ctx context.Context, filter map[string]inter
 }
 
 func (c *CatalogStoreClient) Delete(ctx context.Context, filter map[string]interface{}) (err error) {
-	_, err = c.collection.DeleteOne(context.TODO(), filter)
+	_, err = c.collection.DeleteOne(ctx, filter)
 	return
 }

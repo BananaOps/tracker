@@ -68,16 +68,20 @@ func (m *EventAttributes) validate(all bool) error {
 
 	// no validation rules for Priority
 
-	if err := m._validateUuid(m.GetRelatedId()); err != nil {
-		err = EventAttributesValidationError{
-			field:  "RelatedId",
-			reason: "value must be a valid UUID",
-			cause:  err,
+	if m.GetRelatedId() != "" {
+
+		if err := m._validateUuid(m.GetRelatedId()); err != nil {
+			err = EventAttributesValidationError{
+				field:  "RelatedId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
 		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
+
 	}
 
 	// no validation rules for Service

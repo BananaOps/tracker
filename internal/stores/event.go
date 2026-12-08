@@ -34,11 +34,11 @@ func NewStoreEventFromCollection(coll *mongo.Collection) *EventStoreClient {
 
 // List takes label and field selectors, and returns the list of Events that match those selectors.
 func (c *EventStoreClient) List(ctx context.Context, scope auth.Scope) (results []*v1alpha1.Event, err error) {
-	cursor, err := c.collection.Find(context.TODO(), scopedFilter(bson.D{}, scope, eventServiceField))
+	cursor, err := c.collection.Find(ctx, scopedFilter(bson.D{}, scope, eventServiceField))
 	if err != nil {
 		return nil, err
 	}
-	if err = cursor.All(context.TODO(), &results); err != nil {
+	if err = cursor.All(ctx, &results); err != nil {
 		return
 	}
 
@@ -74,12 +74,12 @@ func (c *EventStoreClient) Create(ctx context.Context, eventInsert *v1alpha1.Eve
 	eventInsert.Metadata.Id = id.String()
 	eventInsert.Metadata.CreatedAt = timestamppb.Now()
 
-	_, err = c.collection.InsertOne(context.TODO(), eventInsert)
+	_, err = c.collection.InsertOne(ctx, eventInsert)
 	if err != nil {
 		return nil, err
 	}
 
-	err = c.collection.FindOne(context.TODO(), map[string]interface{}{"metadata.id": &eventInsert.Metadata.Id}).Decode(&result)
+	err = c.collection.FindOne(ctx, map[string]interface{}{"metadata.id": &eventInsert.Metadata.Id}).Decode(&result)
 	if err != nil {
 		return
 	}
@@ -91,21 +91,21 @@ func (c *EventStoreClient) Create(ctx context.Context, eventInsert *v1alpha1.Eve
 func (c *EventStoreClient) Get(ctx context.Context, filter map[string]interface{}) (result *v1alpha1.Event, err error) {
 	result = &v1alpha1.Event{}
 
-	err = c.collection.FindOne(context.TODO(), filter).Decode(&result)
+	err = c.collection.FindOne(ctx, filter).Decode(&result)
 	return
 }
 
 // Search and returns the list of Events that match those selectors.
 func (c *EventStoreClient) Search(ctx context.Context, scope auth.Scope, filter map[string]interface{}) (results []*v1alpha1.Event, err error) {
 
-	cursor, err := c.collection.Find(context.TODO(), scopedFilter(filter, scope, eventServiceField))
+	cursor, err := c.collection.Find(ctx, scopedFilter(filter, scope, eventServiceField))
 	if err != nil {
 		return
 	}
-	if err = cursor.All(context.TODO(), &results); err != nil {
+	if err = cursor.All(ctx, &results); err != nil {
 		return
 	}
-	defer cursor.Close(context.Background())
+	defer cursor.Close(ctx)
 
 	return
 }
@@ -113,12 +113,12 @@ func (c *EventStoreClient) Search(ctx context.Context, scope auth.Scope, filter 
 func (c *EventStoreClient) Update(ctx context.Context, filter map[string]interface{}, eventUpdate *v1alpha1.Event) (result *v1alpha1.Event, err error) {
 	result = &v1alpha1.Event{}
 	updateFilter := bson.D{{Key: "$set", Value: eventUpdate}}
-	err = c.collection.FindOneAndUpdate(context.TODO(), filter, updateFilter, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&result)
+	err = c.collection.FindOneAndUpdate(ctx, filter, updateFilter, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&result)
 	return
 }
 
 func (c *EventStoreClient) Delete(ctx context.Context, filter map[string]interface{}) (err error) {
-	_, err = c.collection.DeleteOne(context.TODO(), filter)
+	_, err = c.collection.DeleteOne(ctx, filter)
 	return
 }
 
