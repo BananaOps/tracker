@@ -1,69 +1,48 @@
-# Configuration Guide
+# Configuration
 
-This guide covers all configuration options for Tracker.
+Tracker reads its configuration from environment variables when it starts. With Helm, use the values of the [chart](../helm/tracker/README.md).
 
-## Environment Variables
-
-Tracker is configured primarily through environment variables. Below is a complete reference.
-
-### Database Configuration
+## Database
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DB_HOST` | `localhost` | MongoDB hostname or IP address |
+| `DB_URI` | - | Full MongoDB connection string. Replaces `DB_HOST`, `DB_PORT`, `DB_USERNAME` and `DB_PASSWORD` |
+| `DB_HOST` | `127.0.0.1` | MongoDB host |
 | `DB_PORT` | `27017` | MongoDB port |
 | `DB_NAME` | `tracker` | Database name |
-| `DB_URI` | - | Full connection string, replaces `DB_HOST`, `DB_PORT`, `DB_USERNAME` and `DB_PASSWORD` |
-| `DB_USERNAME` | - | Username for FerretDB or LDAP: the connection then uses TLS and the `PLAIN` mechanism |
-| `DB_PASSWORD` | - | Password of `DB_USERNAME` |
+| `DB_USERNAME`, `DB_PASSWORD` | - | For FerretDB or LDAP: the connection uses TLS and the `PLAIN` mechanism |
 | `DB_CA_FILE` | - | CA certificate (PEM) of the server |
+| `DB_CERT_FILE`, `DB_KEY_FILE` | - | Client certificate, with `DB_CA_FILE` |
+| `DB_EVENT_COLLECTION` | `events` | Collection of the events |
+| `DB_LOCK_COLLECTION` | `locks` | Collection of the locks |
 
-A MongoDB server with a password, a replica set or Atlas needs `DB_URI`. Special characters of the password must be percent-encoded. `DB_NAME` still names the database.
+A MongoDB server with a password, a replica set or Atlas needs `DB_URI`. Percent-encode the special characters of the password. The options of the driver, such as the pool size or the timeouts, go in the connection string:
 
-**Example:**
 ```bash
-DB_URI=mongodb://tracker_user:secure_password@mongodb.example.com:27017/?authSource=admin
-DB_NAME=tracker_prod
+DB_URI=mongodb://user:password@mongo1:27017,mongo2:27017/?authSource=admin&replicaSet=rs0&maxPoolSize=50
+DB_NAME=tracker
 ```
 
-### Server Configuration
+Indexes are created at startup.
+
+## Server
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `HTTP_PORT` | `8080` | HTTP/REST API and Web UI port |
-| `GRPC_PORT` | `8765` | gRPC API port |
-| `METRICS_PORT` | `8081` | Prometheus metrics port |
-| `LOG_LEVEL` | `info` | Logging level: `debug`, `info`, `warn`, `error` |
-| `LOG_FORMAT` | `json` | Log format: `json` or `text` |
-| `MCP_ENABLED` | `true` | Serve the Model Context Protocol endpoint for AI agents at `/mcp`, see [MCP Server](./MCP_SERVER.md) |
+| `HTTP_PORT` | `8080` | Web interface and REST API |
+| `GRPC_PORT` | `8765` | gRPC API |
+| `METRICS_PORT` | `8081` | `/metrics` (Prometheus), `/healthz` and `/readyz`. Keep it private |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs are JSON, on the standard output |
+| `MCP_ENABLED` | `true` | Serve the endpoint for AI agents at `/mcp`, see [MCP_SERVER.md](./MCP_SERVER.md) |
 
-**Example:**
-```bash
-HTTP_PORT=9080
-GRPC_PORT=9765
-METRICS_PORT=9081
-LOG_LEVEL=debug
-```
+Tracker has no setting for TLS, CORS or a general rate limit: put it behind a reverse proxy for those. Only failed logins are limited.
 
-### Demo Mode
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DEMO_MODE` | `false` | Enable demo mode banner |
-| `BUY_ME_COFFEE_URL` | - | Buy Me a Coffee link for demo banner |
-
-**Example:**
-```bash
-DEMO_MODE=true
-BUY_ME_COFFEE_URL=https://www.buymeacoffee.com/yourname
-```
-
-### Authentication
+## Authentication
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AUTH_ANONYMOUS_PERMISSIONS` | all except `access:manage` | Comma separated permissions granted to unauthenticated callers. Set it to an empty value to require authentication everywhere. The default becomes empty in the next major release. |
-| `AUTH_ADMIN_PASSWORD` | generated | Password of the initial `admin` account. Only used when no user exists yet. When unset, a random password is printed once in the logs. |
+| `AUTH_ADMIN_PASSWORD` | - | Password of the initial `admin` account. Only used when no user exists yet. When unset, run `tracker admin-password` to get one. |
 | `AUTH_SESSION_SECRET` | persisted in MongoDB | Base64 secret (32 bytes minimum) signing session cookies. Set it explicitly when running several replicas without a shared database secret. |
 | `AUTH_SESSION_TTL` | `12h` | Session lifetime. |
 | `AUTH_PUBLIC_URL` | - | Public URL of the UI. An `https` URL makes cookies `Secure`. Required with OIDC, where it is the base of the redirect URI (`scheme://host[:port]`, no path). |
@@ -101,354 +80,47 @@ AUTH_OIDC_CLIENT_SECRET=<from your secret store>
 # Redirect URI to register: https://tracker.example.com/api/v1alpha1/auth/oidc/callback
 ```
 
-### Slack Integration
+## Web interface
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SLACK_EVENTS_CHANNEL_URL` | - | Slack channel URL for events |
+| `JIRA_DOMAIN` | `your-domain.atlassian.net` | Jira host, for the links of the tickets |
+| `JIRA_PROJECT_KEY` | - | Jira project |
+| `SLACK_WORKSPACE` | `your-workspace` | Slack workspace, for the links of the messages |
+| `SLACK_EVENTS_CHANNEL` | - | Id of the events channel, linked in the menu |
+| `HOMER_URL` | - | Homer dashboard whose links are shown, see [LINKS.md](./LINKS.md) |
+| `CLARITY_PROJECT_ID` | - | Microsoft Clarity project. Empty: no analytics |
+| `DEMO_MODE` | `false` | Demo banner. Visitors can only read, unless `AUTH_ANONYMOUS_PERMISSIONS` is set |
+| `BUY_ME_COFFEE_URL` | - | Link of the demo banner |
 
-**Example:**
-```bash
-SLACK_EVENTS_CHANNEL_URL=https://yourworkspace.slack.com/archives/C123456
-```
+## Integrations
 
-The Slack bot (commands, forms, messages) has its own page: [SLACK.md](./SLACK.md).
+The Slack bot has its own variables, see [SLACK.md](./SLACK.md).
 
-### Frontend Configuration
-
-Frontend configuration is done through environment variables prefixed with `VITE_`:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `VITE_API_BASE_URL` | `/api` | API base URL |
-| `VITE_GRPC_WEB_URL` | - | gRPC-Web endpoint (if using) |
-
-**Example (.env.local):**
-```bash
-VITE_API_BASE_URL=https://api.tracker.example.com/api
-```
-
-## Configuration Files
-
-### Docker Compose
-
-Create a `.env` file in the same directory as `docker-compose.yml`:
-
-```bash
-# .env
-DEMO_MODE=false
-DB_NAME=tracker_production
-SLACK_EVENTS_CHANNEL_URL=https://yourworkspace.slack.com/archives/C123456
-```
-
-Then reference in `docker-compose.yml`:
+## Example
 
 ```yaml
-services:
-  tracker:
-    env_file:
-      - .env
-    environment:
-      DB_HOST: mongodb
-      DB_PORT: 27017
-```
-
-### Kubernetes ConfigMap
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: tracker-config
-data:
-  DB_HOST: "mongodb-service"
-  DB_PORT: "27017"
-  DB_NAME: "tracker"
-  HTTP_PORT: "8080"
-  GRPC_PORT: "8765"
-  LOG_LEVEL: "info"
-```
-
-### Kubernetes Secret
-
-For sensitive data:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: tracker-secrets
-type: Opaque
-stringData:
-  DB_URI: "mongodb://tracker_user:secure_password@mongodb:27017/?authSource=admin"
-```
-
-Apply to deployment:
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: tracker
-spec:
-  template:
-    spec:
-      containers:
-      - name: tracker
-        envFrom:
-        - configMapRef:
-            name: tracker-config
-        - secretRef:
-            name: tracker-secrets
-```
-
-## MongoDB Configuration
-
-### Connection String
-
-Tracker supports MongoDB connection strings:
-
-```bash
-DB_CONNECTION_STRING=mongodb://user:password@host1:27017,host2:27017/tracker?replicaSet=rs0
-```
-
-### Replica Set
-
-For high availability:
-
-```bash
-DB_HOST=mongo1:27017,mongo2:27017,mongo3:27017
-DB_REPLICA_SET=rs0
-DB_NAME=tracker
-```
-
-### Authentication
-
-With authentication enabled:
-
-```bash
-DB_URI=mongodb://tracker_user:secure_password@mongodb.example.com:27017/?authSource=admin
-DB_NAME=tracker
-```
-
-### TLS/SSL
-
-For secure connections:
-
-```bash
-DB_TLS_ENABLED=true
-DB_TLS_CA_FILE=/path/to/ca.pem
-DB_TLS_CERT_FILE=/path/to/cert.pem
-DB_TLS_KEY_FILE=/path/to/key.pem
-```
-
-## Logging Configuration
-
-### Log Levels
-
-- `debug`: Detailed debugging information
-- `info`: General informational messages (default)
-- `warn`: Warning messages
-- `error`: Error messages only
-
-```bash
-LOG_LEVEL=info
-```
-
-### Log Format
-
-**JSON (recommended for production):**
-```bash
-LOG_FORMAT=json
-```
-
-**Text (human-readable for development):**
-```bash
-LOG_FORMAT=text
-```
-
-## Metrics Configuration
-
-Tracker exposes Prometheus metrics on the metrics port.
-
-**Access metrics:**
-```bash
-curl http://localhost:8081/metrics
-```
-
-**Prometheus scrape config:**
-```yaml
-scrape_configs:
-  - job_name: 'tracker'
-    static_configs:
-      - targets: ['tracker:8081']
-```
-
-## Performance Tuning
-
-### Database Indexes
-
-Tracker automatically creates indexes on startup. Monitor index usage:
-
-```bash
-# Connect to MongoDB
-mongosh tracker
-
-# Check indexes
-db.events.getIndexes()
-db.catalog.getIndexes()
-```
-
-### Connection Pooling
-
-Configure MongoDB connection pool:
-
-```bash
-DB_MAX_POOL_SIZE=100
-DB_MIN_POOL_SIZE=10
-```
-
-### Request Timeouts
-
-```bash
-HTTP_READ_TIMEOUT=30s
-HTTP_WRITE_TIMEOUT=30s
-GRPC_TIMEOUT=30s
-```
-
-## Security
-
-### CORS Configuration
-
-```bash
-CORS_ALLOWED_ORIGINS=https://tracker.example.com,https://app.example.com
-CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE
-CORS_ALLOWED_HEADERS=Content-Type,Authorization
-```
-
-### Rate Limiting
-
-```bash
-RATE_LIMIT_ENABLED=true
-RATE_LIMIT_REQUESTS_PER_SECOND=100
-```
-
-## Example Configurations
-
-### Development
-
-```bash
-# .env.development
-DB_HOST=localhost
-DB_PORT=27017
-DB_NAME=tracker_dev
-HTTP_PORT=8080
-GRPC_PORT=8765
-LOG_LEVEL=debug
-LOG_FORMAT=text
-DEMO_MODE=true
-```
-
-### Production
-
-```bash
-# .env.production
-DB_URI=${DB_URI}  # From secrets manager
-DB_NAME=tracker
-HTTP_PORT=8080
-GRPC_PORT=8765
-LOG_LEVEL=info
-LOG_FORMAT=json
-DEMO_MODE=false
-CORS_ALLOWED_ORIGINS=https://tracker.example.com
-RATE_LIMIT_ENABLED=true
-```
-
-### Docker Compose Production
-
-```yaml
-version: '3.8'
-
 services:
   mongodb:
-    image: mongo:8
+    image: mongo:7
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
     volumes:
       - mongodb_data:/data/db
-    networks:
-      - tracker-network
 
   tracker:
     image: bananaops/tracker:latest
     restart: always
     environment:
       DB_URI: mongodb://admin:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
-      DB_NAME: tracker
-      LOG_LEVEL: info
-      LOG_FORMAT: json
-      DEMO_MODE: false
+      AUTH_PUBLIC_URL: https://tracker.example.com
     ports:
       - "8080:8080"
-      - "8081:8081"
-      - "8765:8765"
     depends_on:
       - mongodb
-    networks:
-      - tracker-network
-
-networks:
-  tracker-network:
-    driver: bridge
 
 volumes:
   mongodb_data:
 ```
-
-## Troubleshooting
-
-### Configuration Not Applied
-
-1. Check environment variables are set:
-   ```bash
-   docker exec tracker env | grep DB_
-   ```
-
-2. Restart the service:
-   ```bash
-   docker-compose restart tracker
-   ```
-
-### Database Connection Failed
-
-1. Verify MongoDB is accessible:
-   ```bash
-   telnet mongodb.example.com 27017
-   ```
-
-2. Check credentials:
-   ```bash
-   mongosh "mongodb://user:password@host:27017/tracker"
-   ```
-
-### Port Conflicts
-
-Change ports in configuration:
-```bash
-HTTP_PORT=9080
-GRPC_PORT=9765
-METRICS_PORT=9081
-```
-
-## Next Steps
-
-- [Installation Guide](./INSTALLATION.md) - Install Tracker
-- [Development Guide](./DEVELOPMENT.md) - Set up development environment
-- [User Guide](./USER_GUIDE.md) - Learn how to use Tracker
-
-## Getting Help
-
-- 🐛 [Report Issues](https://github.com/BananaOps/tracker/issues)
-- 💬 [Discussions](https://github.com/BananaOps/tracker/discussions)

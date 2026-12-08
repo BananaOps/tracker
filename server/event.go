@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"time"
 
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
@@ -55,7 +54,7 @@ func NewEvent() *Event {
 		UnimplementedEventServiceServer: v1alpha1.UnimplementedEventServiceServer{},
 		store:                           store.NewStoreEvent(config.ConfigDatabase.EventCollection),
 		lockService:                     NewLock(),
-		logger:                          slog.New(slog.NewJSONHandler(os.Stdout, nil)),
+		logger:                          slog.Default(),
 	}
 }
 
