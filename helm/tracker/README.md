@@ -117,7 +117,7 @@ The bundled MongoDB has one node and no password. In production, use your own se
 | `auth.sessionTTL` | Lifetime of a session | `""` |
 | `auth.oidc.*` | `issuer`, `clientId`, `scopes`, `groupsClaim`, `usernameClaim`, `buttonLabel` | `""` |
 
-The web interface has no login page yet: without anonymous permissions it cannot show or change anything. Failed logins are counted per pod, so the limit grows with the number of replicas. See [AUTHENTICATION.md](../../docs/AUTHENTICATION.md).
+Failed logins are counted per pod, so the limit grows with the number of replicas. See [AUTHENTICATION.md](../../docs/AUTHENTICATION.md).
 
 ### Probes and Extra Environment
 

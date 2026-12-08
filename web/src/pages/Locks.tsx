@@ -8,6 +8,7 @@ import { EnvStamp } from '../components/event/Stamps'
 import Toast from '../components/Toast'
 import { Cell, DataTable, Row } from '../components/ui/data-table'
 import { EmptyState, Loading, MetricTile, PageBody, Panel } from '../components/ui/panel'
+import { useAuth } from '../contexts/auth'
 import { useNow } from '../hooks/useNow'
 import { locksApi, type Lock } from '../lib/api'
 import { parseTimestamp } from '../lib/dates'
@@ -18,6 +19,7 @@ import { getEnvironmentLabel } from '../lib/eventUtils'
 export default function Locks() {
   const queryClient = useQueryClient()
   const now = useNow()
+  const { hasPermission, inScope } = useAuth()
   const [selected, setSelected] = useState<Lock | null>(null)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
 
@@ -63,7 +65,7 @@ export default function Locks() {
                   <Cell>
                     <span className="flex justify-end gap-1.5">
                       {eventId && <Link to={`/events/${eventId}`} className="btn-ghost h-control-sm text-xs">View event</Link>}
-                      <button type="button" disabled={unlock.isPending} onClick={() => setSelected(lock)} className="btn-secondary h-control-sm text-xs"><Unlock aria-hidden="true" className="h-3.5 w-3.5" />Unlock</button>
+                      {hasPermission('lock:write') && inScope(lock.service) && <button type="button" disabled={unlock.isPending} onClick={() => setSelected(lock)} className="btn-secondary h-control-sm text-xs"><Unlock aria-hidden="true" className="h-3.5 w-3.5" />Unlock</button>}
                     </span>
                   </Cell>
                 </Row>

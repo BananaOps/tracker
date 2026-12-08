@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getLinksConfig, getHomerUrl, type LinkGroup, type LinkItem } from '../config'
 import { linksApi, type StoredLink } from '../lib/linksApi'
+import { useCan } from '../contexts/auth'
 import LinkFormDialog from '../components/LinkFormDialog'
 
 interface HomerLink { name: string; url: string; icon?: string; logo?: string }
@@ -63,6 +64,7 @@ function storedToGroups(items: StoredLink[]): LinkGroup[] {
 }
 
 export default function Links() {
+  const canEdit = useCan('links:write')
   const [search, setSearch] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<StoredLink | null>(null)
@@ -179,10 +181,12 @@ export default function Links() {
               Refresh
             </Button>
           )}
-          <Button size="sm" onClick={openAdd} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Add Link
-          </Button>
+          {canEdit && (
+            <Button size="sm" onClick={openAdd} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Add Link
+            </Button>
+          )}
         </div>
       </div>
 
@@ -218,10 +222,7 @@ export default function Links() {
           <LinkIcon className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p className="text-sm font-medium">No links found</p>
           <p className="text-xs mt-2">
-            <button onClick={openAdd} className="text-status-run hover:underline">
-              Add your first link
-            </button>
-            {' '}or{' '}
+            {canEdit && <><button onClick={openAdd} className="text-status-run hover:underline">Add your first link</button> or </>}
             <a href="https://github.com/BananaOps/tracker/blob/main/docs/LINKS.md" target="_blank" rel="noopener noreferrer" className="text-status-run hover:underline">
               configure Homer integration
             </a>
@@ -302,6 +303,7 @@ interface LinkRowProps {
 }
 
 function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
+  const canEdit = useCan('links:write')
   const iconColor = item.color || 'var(--action)'
   const hostname = (() => {
     try { return new URL(item.url).hostname } catch { return '' }
@@ -366,7 +368,7 @@ function LinkRow({ item, stored, onEdit, onDelete }: LinkRowProps) {
             homer
           </span>
         )}
-        {stored ? (
+        {stored && canEdit ? (
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
             <button
               onClick={() => onEdit(stored)}

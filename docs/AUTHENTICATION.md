@@ -45,6 +45,13 @@ Set it to an empty value to require authentication everywhere:
 AUTH_ANONYMOUS_PERMISSIONS=
 ```
 
+## Web interface
+
+- **Sign in** is in the header. A page a visitor may not open leads to the login page, and back once signed in.
+- Pages and buttons follow the permissions and the services of the account. The server checks every request anyway.
+- The account menu changes the password of a local account and signs out.
+- Users, Teams and API keys are under **Administration**, with `access:manage`. A team can be limited to some services.
+
 ## Who signs the history of an event
 
 The server writes the author and the date of each changelog entry. The author is the username, or `apikey:<prefix>` for an API key, and the Slack user for an action made in Slack. The `owner` of an event is a separate field that the client chooses.
@@ -151,9 +158,7 @@ every claim it needs must be in the `id_token`.
 The local `admin` account keeps working next to SSO and is the way back in
 when the IdP is misconfigured or down. SSO is off unless `AUTH_OIDC_ISSUER` is
 set. When it is on, `GET /api/v1alpha1/auth/config` reports `oidcEnabled` and
-`oidcButtonLabel`. The Single Sign-On button of the login page ships with the
-web PR #201: until it is merged, start a login by opening
-`/api/v1alpha1/auth/oidc/login` directly.
+`oidcButtonLabel`, and the login page shows the Single Sign-On button.
 
 ### Configuration
 
@@ -296,8 +301,7 @@ A failed login redirects to `/login?error=<code>`:
 Two refusals are shown on a `403` page instead: the account is not registered
 in Tracker (provisioning disabled) and the Tracker account is disabled.
 
-The web login page does not display the `?error=` code yet: a follow-up will
-add it. Until then, read the reason in the server logs, where every failure is
+The login page explains the error. The server logs give the reason: every failure is
 an `auth.login` entry with `method=oidc` and a `reason` (`state_mismatch`,
 `transaction_missing`, `id_token_verification_failed`, `not_provisioned`,
 `user_disabled`, `provider_unavailable`...). Team sync problems are logged as

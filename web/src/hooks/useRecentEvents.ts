@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { addDays, startOfDay, subDays } from 'date-fns'
+import { useCan } from '@/contexts/auth'
 import { eventsApi } from '@/lib/api'
 
 // Days of history, today included: what may still affect users or be in flight.
@@ -12,7 +13,9 @@ const UPCOMING_DAYS = 90
  * banner, overlap count) and the dashboard under one cache key.
  */
 export function useRecentEvents(refetchInterval = 60_000) {
+  const enabled = useCan('event:read')
   return useQuery({
+    enabled,
     queryKey: ['events', 'recent'],
     queryFn: () => {
       const now = new Date()

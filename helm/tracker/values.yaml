@@ -118,7 +118,7 @@ auth:
   trustProxy: false
   # Permissions of visitors who are not logged in, e.g. [event:read, catalog:read].
   # null keeps the default of Tracker: everything except managing access.
-  # []: nothing. The web interface has no login page yet and needs them.
+  # []: nothing, everybody signs in.
   anonymousPermissions: null
   # Lifetime of a session, e.g. 12h
   sessionTTL: ""

@@ -1,6 +1,7 @@
 import axios from 'axios'
 import type { CreateEventRequest, Event, ListEventsResponse, Catalog, ChangelogEntry, EventType, Priority, Status, Environment } from '../types/api'
 import { staticEventsApi, staticCatalogApi, staticLocksApi } from './staticApi'
+import { handleAuthError } from './authEvents'
 import { catalogFromAPI, convertEventFromAPI, type ApiEventRequest } from './apiConverters'
 // Détecter si on est en mode statique (GitHub Pages)
 const isStaticMode = import.meta.env.VITE_STATIC_MODE === 'true'
@@ -15,11 +16,12 @@ const axiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
-    // Ajouter un token d'authentification si nécessaire
-    ...(import.meta.env.VITE_API_TOKEN && {
-      'Authorization': `Bearer ${import.meta.env.VITE_API_TOKEN}`
-    }),
   },
+})
+
+axiosInstance.interceptors.response.use(undefined, (error: unknown) => {
+  handleAuthError(error)
+  return Promise.reject(error)
 })
 
 // Events leave the API layer with the web enums ('p1', 'tnr'): protojson

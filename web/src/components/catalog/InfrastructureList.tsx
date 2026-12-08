@@ -21,11 +21,12 @@ const blank = (): InfrastructureResource => ({ id: `infra-${Date.now()}`, name: 
 interface InfrastructureListProps {
   resources: InfrastructureResource[]
   saving: boolean
+  readOnly?: boolean
   onChange: (resources: InfrastructureResource[], message: string) => void
 }
 
 /** Databases, queues, buckets… of a service, with their form. */
-export default function InfrastructureList({ resources, saving, onChange }: InfrastructureListProps) {
+export default function InfrastructureList({ resources, saving, readOnly, onChange }: InfrastructureListProps) {
   const [draft, setDraft] = useState<InfrastructureResource | null>(null)
   const [removing, setRemoving] = useState<InfrastructureResource | null>(null)
   const known = !!draft && resources.some((resource) => resource.id === draft.id)
@@ -41,7 +42,7 @@ export default function InfrastructureList({ resources, saving, onChange }: Infr
   return (
     <Panel
       title="Infrastructure"
-      aside={<button type="button" disabled={saving} onClick={() => setDraft(blank())} className="btn-secondary ml-auto h-control-sm text-xs"><Plus aria-hidden="true" className="h-3.5 w-3.5" />Add resource</button>}
+      aside={!readOnly && <button type="button" disabled={saving} onClick={() => setDraft(blank())} className="btn-secondary ml-auto h-control-sm text-xs"><Plus aria-hidden="true" className="h-3.5 w-3.5" />Add resource</button>}
     >
       {resources.length === 0 ? (
         <EmptyState title="No resource">Declare the databases, queues or buckets this service relies on.</EmptyState>
@@ -59,10 +60,10 @@ export default function InfrastructureList({ resources, saving, onChange }: Infr
               <Cell className="text-ink-2">{[resource.provider, resource.region].filter(Boolean).join(' · ') || '—'}</Cell>
               <Cell className="max-w-[200px] truncate text-data text-ink-2" title={resource.endpoint}>{resource.endpoint || '—'}</Cell>
               <Cell>
-                <span className="flex justify-end gap-1">
+                {!readOnly && <span className="flex justify-end gap-1">
                   <button type="button" disabled={saving} aria-label={`Edit ${resource.name}`} onClick={() => setDraft(resource)} className="btn-ghost h-control-sm w-control-sm px-0"><Pencil aria-hidden="true" className="h-3.5 w-3.5" /></button>
                   <button type="button" disabled={saving} aria-label={`Remove ${resource.name}`} onClick={() => setRemoving(resource)} className="btn-ghost h-control-sm w-control-sm px-0"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
-                </span>
+                </span>}
               </Cell>
             </Row>
           ))}
