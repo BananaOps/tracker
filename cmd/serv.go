@@ -44,6 +44,7 @@ var serv = &cobra.Command{
 	Short: "Run tracker server",
 	Run: func(cmd *cobra.Command, args []string) {
 
+		limitMemory()
 		ctx := context.TODO()
 
 		// Authentication: configuration, stores, bootstrap and principal resolver.

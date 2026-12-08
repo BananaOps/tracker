@@ -52,8 +52,11 @@ const realEventsApi = {
     startDate?: string
     endDate?: string
     environment?: Environment | number
+    statuses?: Status[]
+    perPage?: number
+    page?: number
   }) => {
-    const { data } = await axiosInstance.get<ListEventsResponse>('/events/search', { params })
+    const { data } = await axiosInstance.get<ListEventsResponse>('/events/search', { params, paramsSerializer: { indexes: null } })
     return eventsFromAPI(data)
   },
 

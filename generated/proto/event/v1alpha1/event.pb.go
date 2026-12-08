@@ -1009,17 +1009,23 @@ func (x *GetEventResponse) GetEvent() *Event {
 }
 
 type SearchEventsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Source        string                 `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
-	Type          Type                   `protobuf:"varint,2,opt,name=type,proto3,enum=tracker.event.v1alpha1.Type" json:"type,omitempty"`
-	Priority      Priority               `protobuf:"varint,3,opt,name=priority,proto3,enum=tracker.event.v1alpha1.Priority" json:"priority,omitempty"`
-	Status        Status                 `protobuf:"varint,4,opt,name=status,proto3,enum=tracker.event.v1alpha1.Status" json:"status,omitempty"`
-	Service       string                 `protobuf:"bytes,5,opt,name=service,proto3" json:"service,omitempty"`
-	StartDate     string                 `protobuf:"bytes,6,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
-	EndDate       string                 `protobuf:"bytes,7,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
-	Environment   Environment            `protobuf:"varint,8,opt,name=environment,proto3,enum=tracker.event.v1alpha1.Environment" json:"environment,omitempty"`
-	Impact        bool                   `protobuf:"varint,9,opt,name=impact,proto3" json:"impact,omitempty"`
-	SlackId       string                 `protobuf:"bytes,10,opt,name=slack_id,json=slackId,proto3" json:"slack_id,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Source      string                 `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	Type        Type                   `protobuf:"varint,2,opt,name=type,proto3,enum=tracker.event.v1alpha1.Type" json:"type,omitempty"`
+	Priority    Priority               `protobuf:"varint,3,opt,name=priority,proto3,enum=tracker.event.v1alpha1.Priority" json:"priority,omitempty"`
+	Status      Status                 `protobuf:"varint,4,opt,name=status,proto3,enum=tracker.event.v1alpha1.Status" json:"status,omitempty"`
+	Service     string                 `protobuf:"bytes,5,opt,name=service,proto3" json:"service,omitempty"`
+	StartDate   string                 `protobuf:"bytes,6,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
+	EndDate     string                 `protobuf:"bytes,7,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
+	Environment Environment            `protobuf:"varint,8,opt,name=environment,proto3,enum=tracker.event.v1alpha1.Environment" json:"environment,omitempty"`
+	Impact      bool                   `protobuf:"varint,9,opt,name=impact,proto3" json:"impact,omitempty"`
+	SlackId     string                 `protobuf:"bytes,10,opt,name=slack_id,json=slackId,proto3" json:"slack_id,omitempty"`
+	// Events in one of these statuses
+	Statuses []Status `protobuf:"varint,11,rep,packed,name=statuses,proto3,enum=tracker.event.v1alpha1.Status" json:"statuses,omitempty"`
+	// Events per page, newest first. 10000 by default and at most
+	PerPage *wrapperspb.UInt32Value `protobuf:"bytes,12,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	// Page number, from 1
+	Page          *wrapperspb.Int32Value `protobuf:"bytes,13,opt,name=page,proto3" json:"page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1124,10 +1130,32 @@ func (x *SearchEventsRequest) GetSlackId() string {
 	return ""
 }
 
+func (x *SearchEventsRequest) GetStatuses() []Status {
+	if x != nil {
+		return x.Statuses
+	}
+	return nil
+}
+
+func (x *SearchEventsRequest) GetPerPage() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.PerPage
+	}
+	return nil
+}
+
+func (x *SearchEventsRequest) GetPage() *wrapperspb.Int32Value {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
 type SearchEventsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Events        []*Event               `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
-	TotalCount    uint32                 `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Events []*Event               `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// Number of events that match, over all pages
+	TotalCount    uint32 `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2417,7 +2445,7 @@ const file_proto_event_v1alpha1_event_proto_rawDesc = "" +
 	"\x0fGetEventRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"G\n" +
 	"\x10GetEventResponse\x123\n" +
-	"\x05event\x18\x01 \x01(\v2\x1d.tracker.event.v1alpha1.EventR\x05event\"\xa3\x03\n" +
+	"\x05event\x18\x01 \x01(\v2\x1d.tracker.event.v1alpha1.EventR\x05event\"\xc9\x04\n" +
 	"\x13SearchEventsRequest\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x120\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x1c.tracker.event.v1alpha1.TypeR\x04type\x12<\n" +
@@ -2430,7 +2458,10 @@ const file_proto_event_v1alpha1_event_proto_rawDesc = "" +
 	"\venvironment\x18\b \x01(\x0e2#.tracker.event.v1alpha1.EnvironmentR\venvironment\x12\x16\n" +
 	"\x06impact\x18\t \x01(\bR\x06impact\x12\x19\n" +
 	"\bslack_id\x18\n" +
-	" \x01(\tR\aslackId\"n\n" +
+	" \x01(\tR\aslackId\x12:\n" +
+	"\bstatuses\x18\v \x03(\x0e2\x1e.tracker.event.v1alpha1.StatusR\bstatuses\x127\n" +
+	"\bper_page\x18\f \x01(\v2\x1c.google.protobuf.UInt32ValueR\aperPage\x12/\n" +
+	"\x04page\x18\r \x01(\v2\x1b.google.protobuf.Int32ValueR\x04page\"n\n" +
 	"\x14SearchEventsResponse\x125\n" +
 	"\x06events\x18\x01 \x03(\v2\x1d.tracker.event.v1alpha1.EventR\x06events\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\rR\n" +
@@ -2681,62 +2712,65 @@ var file_proto_event_v1alpha1_event_proto_depIdxs = []int32{
 	1,  // 19: tracker.event.v1alpha1.SearchEventsRequest.priority:type_name -> tracker.event.v1alpha1.Priority
 	2,  // 20: tracker.event.v1alpha1.SearchEventsRequest.status:type_name -> tracker.event.v1alpha1.Status
 	3,  // 21: tracker.event.v1alpha1.SearchEventsRequest.environment:type_name -> tracker.event.v1alpha1.Environment
-	9,  // 22: tracker.event.v1alpha1.SearchEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
-	37, // 23: tracker.event.v1alpha1.ListEventsRequest.per_page:type_name -> google.protobuf.UInt32Value
-	38, // 24: tracker.event.v1alpha1.ListEventsRequest.page:type_name -> google.protobuf.Int32Value
-	9,  // 25: tracker.event.v1alpha1.ListEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
-	37, // 26: tracker.event.v1alpha1.TodayEventsRequest.per_page:type_name -> google.protobuf.UInt32Value
-	38, // 27: tracker.event.v1alpha1.TodayEventsRequest.page:type_name -> google.protobuf.Int32Value
-	9,  // 28: tracker.event.v1alpha1.TodayEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
-	8,  // 29: tracker.event.v1alpha1.AddChangelogEntryRequest.entry:type_name -> tracker.event.v1alpha1.ChangelogEntry
-	9,  // 30: tracker.event.v1alpha1.AddChangelogEntryResponse.event:type_name -> tracker.event.v1alpha1.Event
-	37, // 31: tracker.event.v1alpha1.GetEventChangelogRequest.per_page:type_name -> google.protobuf.UInt32Value
-	38, // 32: tracker.event.v1alpha1.GetEventChangelogRequest.page:type_name -> google.protobuf.Int32Value
-	8,  // 33: tracker.event.v1alpha1.GetEventChangelogResponse.changelog:type_name -> tracker.event.v1alpha1.ChangelogEntry
-	5,  // 34: tracker.event.v1alpha1.UpdateEventRequest.attributes:type_name -> tracker.event.v1alpha1.EventAttributes
-	7,  // 35: tracker.event.v1alpha1.UpdateEventRequest.links:type_name -> tracker.event.v1alpha1.EventLinks
-	9,  // 36: tracker.event.v1alpha1.UpdateEventResponse.event:type_name -> tracker.event.v1alpha1.Event
-	9,  // 37: tracker.event.v1alpha1.AddSlackIdResponse.event:type_name -> tracker.event.v1alpha1.Event
-	3,  // 38: tracker.event.v1alpha1.GetEventStatsRequest.environments:type_name -> tracker.event.v1alpha1.Environment
-	39, // 39: tracker.event.v1alpha1.GetEventStatsRequest.impact:type_name -> google.protobuf.BoolValue
-	1,  // 40: tracker.event.v1alpha1.GetEventStatsRequest.priorities:type_name -> tracker.event.v1alpha1.Priority
-	0,  // 41: tracker.event.v1alpha1.GetEventStatsRequest.types:type_name -> tracker.event.v1alpha1.Type
-	2,  // 42: tracker.event.v1alpha1.GetEventStatsRequest.statuses:type_name -> tracker.event.v1alpha1.Status
-	3,  // 43: tracker.event.v1alpha1.GetEventStatsByMonthRequest.environments:type_name -> tracker.event.v1alpha1.Environment
-	39, // 44: tracker.event.v1alpha1.GetEventStatsByMonthRequest.impact:type_name -> google.protobuf.BoolValue
-	1,  // 45: tracker.event.v1alpha1.GetEventStatsByMonthRequest.priorities:type_name -> tracker.event.v1alpha1.Priority
-	0,  // 46: tracker.event.v1alpha1.GetEventStatsByMonthRequest.types:type_name -> tracker.event.v1alpha1.Type
-	2,  // 47: tracker.event.v1alpha1.GetEventStatsByMonthRequest.statuses:type_name -> tracker.event.v1alpha1.Status
-	33, // 48: tracker.event.v1alpha1.GetEventStatsByMonthResponse.stats:type_name -> tracker.event.v1alpha1.MonthlyStats
-	10, // 49: tracker.event.v1alpha1.EventService.CreateEvent:input_type -> tracker.event.v1alpha1.CreateEventRequest
-	24, // 50: tracker.event.v1alpha1.EventService.UpdateEvent:input_type -> tracker.event.v1alpha1.UpdateEventRequest
-	26, // 51: tracker.event.v1alpha1.EventService.DeleteEvents:input_type -> tracker.event.v1alpha1.DeleteEventRequest
-	12, // 52: tracker.event.v1alpha1.EventService.GetEvent:input_type -> tracker.event.v1alpha1.GetEventRequest
-	14, // 53: tracker.event.v1alpha1.EventService.SearchEvents:input_type -> tracker.event.v1alpha1.SearchEventsRequest
-	16, // 54: tracker.event.v1alpha1.EventService.ListEvents:input_type -> tracker.event.v1alpha1.ListEventsRequest
-	18, // 55: tracker.event.v1alpha1.EventService.TodayEvents:input_type -> tracker.event.v1alpha1.TodayEventsRequest
-	20, // 56: tracker.event.v1alpha1.EventService.AddChangelogEntry:input_type -> tracker.event.v1alpha1.AddChangelogEntryRequest
-	22, // 57: tracker.event.v1alpha1.EventService.GetEventChangelog:input_type -> tracker.event.v1alpha1.GetEventChangelogRequest
-	28, // 58: tracker.event.v1alpha1.EventService.AddSlackId:input_type -> tracker.event.v1alpha1.AddSlackIdRequest
-	30, // 59: tracker.event.v1alpha1.EventService.GetEventStats:input_type -> tracker.event.v1alpha1.GetEventStatsRequest
-	32, // 60: tracker.event.v1alpha1.EventService.GetEventStatsByMonth:input_type -> tracker.event.v1alpha1.GetEventStatsByMonthRequest
-	11, // 61: tracker.event.v1alpha1.EventService.CreateEvent:output_type -> tracker.event.v1alpha1.CreateEventResponse
-	25, // 62: tracker.event.v1alpha1.EventService.UpdateEvent:output_type -> tracker.event.v1alpha1.UpdateEventResponse
-	27, // 63: tracker.event.v1alpha1.EventService.DeleteEvents:output_type -> tracker.event.v1alpha1.DeleteEventResponse
-	13, // 64: tracker.event.v1alpha1.EventService.GetEvent:output_type -> tracker.event.v1alpha1.GetEventResponse
-	15, // 65: tracker.event.v1alpha1.EventService.SearchEvents:output_type -> tracker.event.v1alpha1.SearchEventsResponse
-	17, // 66: tracker.event.v1alpha1.EventService.ListEvents:output_type -> tracker.event.v1alpha1.ListEventsResponse
-	19, // 67: tracker.event.v1alpha1.EventService.TodayEvents:output_type -> tracker.event.v1alpha1.TodayEventsResponse
-	21, // 68: tracker.event.v1alpha1.EventService.AddChangelogEntry:output_type -> tracker.event.v1alpha1.AddChangelogEntryResponse
-	23, // 69: tracker.event.v1alpha1.EventService.GetEventChangelog:output_type -> tracker.event.v1alpha1.GetEventChangelogResponse
-	29, // 70: tracker.event.v1alpha1.EventService.AddSlackId:output_type -> tracker.event.v1alpha1.AddSlackIdResponse
-	31, // 71: tracker.event.v1alpha1.EventService.GetEventStats:output_type -> tracker.event.v1alpha1.GetEventStatsResponse
-	34, // 72: tracker.event.v1alpha1.EventService.GetEventStatsByMonth:output_type -> tracker.event.v1alpha1.GetEventStatsByMonthResponse
-	61, // [61:73] is the sub-list for method output_type
-	49, // [49:61] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	2,  // 22: tracker.event.v1alpha1.SearchEventsRequest.statuses:type_name -> tracker.event.v1alpha1.Status
+	37, // 23: tracker.event.v1alpha1.SearchEventsRequest.per_page:type_name -> google.protobuf.UInt32Value
+	38, // 24: tracker.event.v1alpha1.SearchEventsRequest.page:type_name -> google.protobuf.Int32Value
+	9,  // 25: tracker.event.v1alpha1.SearchEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
+	37, // 26: tracker.event.v1alpha1.ListEventsRequest.per_page:type_name -> google.protobuf.UInt32Value
+	38, // 27: tracker.event.v1alpha1.ListEventsRequest.page:type_name -> google.protobuf.Int32Value
+	9,  // 28: tracker.event.v1alpha1.ListEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
+	37, // 29: tracker.event.v1alpha1.TodayEventsRequest.per_page:type_name -> google.protobuf.UInt32Value
+	38, // 30: tracker.event.v1alpha1.TodayEventsRequest.page:type_name -> google.protobuf.Int32Value
+	9,  // 31: tracker.event.v1alpha1.TodayEventsResponse.events:type_name -> tracker.event.v1alpha1.Event
+	8,  // 32: tracker.event.v1alpha1.AddChangelogEntryRequest.entry:type_name -> tracker.event.v1alpha1.ChangelogEntry
+	9,  // 33: tracker.event.v1alpha1.AddChangelogEntryResponse.event:type_name -> tracker.event.v1alpha1.Event
+	37, // 34: tracker.event.v1alpha1.GetEventChangelogRequest.per_page:type_name -> google.protobuf.UInt32Value
+	38, // 35: tracker.event.v1alpha1.GetEventChangelogRequest.page:type_name -> google.protobuf.Int32Value
+	8,  // 36: tracker.event.v1alpha1.GetEventChangelogResponse.changelog:type_name -> tracker.event.v1alpha1.ChangelogEntry
+	5,  // 37: tracker.event.v1alpha1.UpdateEventRequest.attributes:type_name -> tracker.event.v1alpha1.EventAttributes
+	7,  // 38: tracker.event.v1alpha1.UpdateEventRequest.links:type_name -> tracker.event.v1alpha1.EventLinks
+	9,  // 39: tracker.event.v1alpha1.UpdateEventResponse.event:type_name -> tracker.event.v1alpha1.Event
+	9,  // 40: tracker.event.v1alpha1.AddSlackIdResponse.event:type_name -> tracker.event.v1alpha1.Event
+	3,  // 41: tracker.event.v1alpha1.GetEventStatsRequest.environments:type_name -> tracker.event.v1alpha1.Environment
+	39, // 42: tracker.event.v1alpha1.GetEventStatsRequest.impact:type_name -> google.protobuf.BoolValue
+	1,  // 43: tracker.event.v1alpha1.GetEventStatsRequest.priorities:type_name -> tracker.event.v1alpha1.Priority
+	0,  // 44: tracker.event.v1alpha1.GetEventStatsRequest.types:type_name -> tracker.event.v1alpha1.Type
+	2,  // 45: tracker.event.v1alpha1.GetEventStatsRequest.statuses:type_name -> tracker.event.v1alpha1.Status
+	3,  // 46: tracker.event.v1alpha1.GetEventStatsByMonthRequest.environments:type_name -> tracker.event.v1alpha1.Environment
+	39, // 47: tracker.event.v1alpha1.GetEventStatsByMonthRequest.impact:type_name -> google.protobuf.BoolValue
+	1,  // 48: tracker.event.v1alpha1.GetEventStatsByMonthRequest.priorities:type_name -> tracker.event.v1alpha1.Priority
+	0,  // 49: tracker.event.v1alpha1.GetEventStatsByMonthRequest.types:type_name -> tracker.event.v1alpha1.Type
+	2,  // 50: tracker.event.v1alpha1.GetEventStatsByMonthRequest.statuses:type_name -> tracker.event.v1alpha1.Status
+	33, // 51: tracker.event.v1alpha1.GetEventStatsByMonthResponse.stats:type_name -> tracker.event.v1alpha1.MonthlyStats
+	10, // 52: tracker.event.v1alpha1.EventService.CreateEvent:input_type -> tracker.event.v1alpha1.CreateEventRequest
+	24, // 53: tracker.event.v1alpha1.EventService.UpdateEvent:input_type -> tracker.event.v1alpha1.UpdateEventRequest
+	26, // 54: tracker.event.v1alpha1.EventService.DeleteEvents:input_type -> tracker.event.v1alpha1.DeleteEventRequest
+	12, // 55: tracker.event.v1alpha1.EventService.GetEvent:input_type -> tracker.event.v1alpha1.GetEventRequest
+	14, // 56: tracker.event.v1alpha1.EventService.SearchEvents:input_type -> tracker.event.v1alpha1.SearchEventsRequest
+	16, // 57: tracker.event.v1alpha1.EventService.ListEvents:input_type -> tracker.event.v1alpha1.ListEventsRequest
+	18, // 58: tracker.event.v1alpha1.EventService.TodayEvents:input_type -> tracker.event.v1alpha1.TodayEventsRequest
+	20, // 59: tracker.event.v1alpha1.EventService.AddChangelogEntry:input_type -> tracker.event.v1alpha1.AddChangelogEntryRequest
+	22, // 60: tracker.event.v1alpha1.EventService.GetEventChangelog:input_type -> tracker.event.v1alpha1.GetEventChangelogRequest
+	28, // 61: tracker.event.v1alpha1.EventService.AddSlackId:input_type -> tracker.event.v1alpha1.AddSlackIdRequest
+	30, // 62: tracker.event.v1alpha1.EventService.GetEventStats:input_type -> tracker.event.v1alpha1.GetEventStatsRequest
+	32, // 63: tracker.event.v1alpha1.EventService.GetEventStatsByMonth:input_type -> tracker.event.v1alpha1.GetEventStatsByMonthRequest
+	11, // 64: tracker.event.v1alpha1.EventService.CreateEvent:output_type -> tracker.event.v1alpha1.CreateEventResponse
+	25, // 65: tracker.event.v1alpha1.EventService.UpdateEvent:output_type -> tracker.event.v1alpha1.UpdateEventResponse
+	27, // 66: tracker.event.v1alpha1.EventService.DeleteEvents:output_type -> tracker.event.v1alpha1.DeleteEventResponse
+	13, // 67: tracker.event.v1alpha1.EventService.GetEvent:output_type -> tracker.event.v1alpha1.GetEventResponse
+	15, // 68: tracker.event.v1alpha1.EventService.SearchEvents:output_type -> tracker.event.v1alpha1.SearchEventsResponse
+	17, // 69: tracker.event.v1alpha1.EventService.ListEvents:output_type -> tracker.event.v1alpha1.ListEventsResponse
+	19, // 70: tracker.event.v1alpha1.EventService.TodayEvents:output_type -> tracker.event.v1alpha1.TodayEventsResponse
+	21, // 71: tracker.event.v1alpha1.EventService.AddChangelogEntry:output_type -> tracker.event.v1alpha1.AddChangelogEntryResponse
+	23, // 72: tracker.event.v1alpha1.EventService.GetEventChangelog:output_type -> tracker.event.v1alpha1.GetEventChangelogResponse
+	29, // 73: tracker.event.v1alpha1.EventService.AddSlackId:output_type -> tracker.event.v1alpha1.AddSlackIdResponse
+	31, // 74: tracker.event.v1alpha1.EventService.GetEventStats:output_type -> tracker.event.v1alpha1.GetEventStatsResponse
+	34, // 75: tracker.event.v1alpha1.EventService.GetEventStatsByMonth:output_type -> tracker.event.v1alpha1.GetEventStatsByMonthResponse
+	64, // [64:76] is the sub-list for method output_type
+	52, // [52:64] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_proto_event_v1alpha1_event_proto_init() }

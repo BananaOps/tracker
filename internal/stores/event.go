@@ -32,39 +32,39 @@ func NewStoreEventFromCollection(coll *mongo.Collection) *EventStoreClient {
 	return &EventStoreClient{collection: coll}
 }
 
-// List takes label and field selectors, and returns the list of Events that match those selectors.
+// List returns every event in scope. It is unbounded: only for small
+// collections and tests.
 func (c *EventStoreClient) List(ctx context.Context, scope auth.Scope) (results []*v1alpha1.Event, err error) {
-	cursor, err := c.collection.Find(ctx, scopedFilter(bson.D{}, scope, eventServiceField))
-	if err != nil {
-		return nil, err
-	}
-	if err = cursor.All(ctx, &results); err != nil {
-		return
-	}
-
-	return
+	return c.Search(ctx, scope, map[string]interface{}{})
 }
 
 // ListPage returns one page of events, newest first, and the number of
 // events in scope. page starts at 1.
-func (c *EventStoreClient) ListPage(ctx context.Context, scope auth.Scope, perPage, page int64) (results []*v1alpha1.Event, total int64, err error) {
-	filter := scopedFilter(bson.D{}, scope, eventServiceField)
-	total, err = c.collection.CountDocuments(ctx, filter)
-	if err != nil {
-		return nil, 0, err
-	}
+func (c *EventStoreClient) ListPage(ctx context.Context, scope auth.Scope, perPage, page int64) ([]*v1alpha1.Event, int64, error) {
+	return c.SearchPage(ctx, scope, bson.D{}, perPage, page)
+}
+
+// SearchPage returns one page of the events that match filter, newest first,
+// and how many match. page starts at 1.
+func (c *EventStoreClient) SearchPage(ctx context.Context, scope auth.Scope, filter interface{}, perPage, page int64) (results []*v1alpha1.Event, total int64, err error) {
+	scoped := scopedFilter(filter, scope, eventServiceField)
 	opts := options.Find().
 		SetSort(bson.D{{Key: "metadata.createdat.seconds", Value: -1}, {Key: "_id", Value: -1}}).
 		SetSkip((page - 1) * perPage).
 		SetLimit(perPage)
-	cursor, err := c.collection.Find(ctx, filter, opts)
+	cursor, err := c.collection.Find(ctx, scoped, opts)
 	if err != nil {
 		return nil, 0, err
 	}
 	if err = cursor.All(ctx, &results); err != nil {
 		return nil, 0, err
 	}
-	return results, total, nil
+	// A first page that is not full holds everything: no need to count.
+	if page == 1 && int64(len(results)) < perPage {
+		return results, int64(len(results)), nil
+	}
+	total, err = c.collection.CountDocuments(ctx, scoped)
+	return results, total, err
 }
 
 // Create takes the representation of an Event and creates it.  Returns the server's representation of the Event, and an error, if there is any.

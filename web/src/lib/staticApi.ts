@@ -37,6 +37,9 @@ export const staticEventsApi: EventsApi = {
     if (params.environment) {
       filtered = filtered.filter((e) => e.attributes?.environment === params.environment)
     }
+    if (params.statuses) {
+      filtered = filtered.filter((e) => params.statuses!.includes(e.attributes?.status))
+    }
     if (params.status) {
       filtered = filtered.filter((e) => e.attributes?.status === params.status)
     }

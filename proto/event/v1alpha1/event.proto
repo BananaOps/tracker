@@ -152,10 +152,17 @@ message SearchEventsRequest {
   Environment environment = 8;
   bool impact = 9;
   string slack_id = 10;
+  // Events in one of these statuses
+  repeated Status statuses = 11;
+  // Events per page, newest first. 10000 by default and at most
+  google.protobuf.UInt32Value per_page = 12;
+  // Page number, from 1
+  google.protobuf.Int32Value page = 13;
 }
 
 message SearchEventsResponse {
   repeated Event events = 1;
+  // Number of events that match, over all pages
   uint32 total_count = 2;
 }
 

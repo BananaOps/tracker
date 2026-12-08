@@ -15,6 +15,8 @@ import { cn } from '../lib/utils'
 
 const PAGE_SIZE = 20
 const MONTHS = 6
+// Enough for the charts; older operations only count in the total.
+const LATEST = 5000
 
 export default function RpaUsage() {
   const now = useNow(3_600_000)
@@ -22,8 +24,8 @@ export default function RpaUsage() {
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['events', 'rpa_usage'],
-    queryFn: () => eventsApi.search({ type: EventType.RPA_USAGE }),
-    refetchInterval: 60_000,
+    queryFn: () => eventsApi.search({ type: EventType.RPA_USAGE, perPage: LATEST }),
+    refetchInterval: 300_000,
   })
 
   const operations = useMemo(() => [...(data?.events ?? [])].sort((a, b) => (eventStart(b)?.getTime() ?? 0) - (eventStart(a)?.getTime() ?? 0)), [data])
@@ -52,7 +54,7 @@ export default function RpaUsage() {
   return (
     <PageBody>
       <div className="grid gap-3 sm:grid-cols-3">
-        <MetricTile label="Operations" value={operations.length} sub="Since the start" />
+        <MetricTile label="Operations" value={data?.totalCount ?? operations.length} sub="Since the start" />
         <MetricTile label="This month" value={months[MONTHS - 1].count} sub={`${months[MONTHS - 2].count} last month`} />
         <MetricTile label="Services" value={services.length} sub="Running robots" />
       </div>
