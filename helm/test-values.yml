@@ -21,6 +21,10 @@ env:
       ingress:
         enabled: true
         host: tracker-slack.example.com
+integrations:
+  gitlab:
+    existingSecret: tracker-gitlab
+  environments: production=production
 extraEnv:
   - name: EXAMPLE
     value: "1"

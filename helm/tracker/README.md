@@ -119,6 +119,13 @@ The bundled MongoDB has one node and no password. In production, use your own se
 
 Failed logins are counted per pod, so the limit grows with the number of replicas. See [AUTHENTICATION.md](../../docs/AUTHENTICATION.md).
 
+### GitLab Deployments
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `integrations.gitlab.existingSecret` | Secret with `INTEGRATION_GITLAB_SIGNING_TOKEN` or `INTEGRATION_GITLAB_SECRET_TOKEN`, see [INTEGRATIONS.md](../../docs/INTEGRATIONS.md) | `""` |
+| `integrations.environments` | GitLab environments to record | `""` |
+
 ### Probes and Extra Environment
 
 | Parameter | Description | Default |

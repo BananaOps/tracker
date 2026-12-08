@@ -224,7 +224,9 @@ func (e *Event) CreateEvent(
 		var err error
 		// The event has no id yet, the lock gets it below.
 		eventLock, err = e.lockService.lockForEvent(ctx, i.Attributes, lockHolder(ctx, i.Attributes.Owner), "")
-		if err != nil {
+		if comment := observedConflict(ctx, err); comment != "" {
+			addChangelogEntry(event, v1alpha1.ChangeType_commented, user, "", "", "", comment)
+		} else if err != nil {
 			return nil, refused(err, "cannot create event")
 		}
 	}
@@ -495,9 +497,10 @@ func (e *Event) UpdateEvent(
 	moved := before.GetService() != event.Attributes.Service || before.GetEnvironment() != event.Attributes.Environment
 	running := shouldCreateLock(event.Attributes.Type, event.Attributes.Status)
 	var eventLock *lock.Lock
+	var conflict string
 	if running && (moved || !shouldCreateLock(before.GetType(), before.GetStatus())) {
 		eventLock, err = e.lockService.lockForEvent(ctx, event.Attributes, lockHolder(ctx, i.Attributes.Owner), event.Metadata.Id)
-		if err != nil {
+		if conflict = observedConflict(ctx, err); conflict == "" && err != nil {
 			return nil, refused(err, fmt.Sprintf("cannot set the event to %s", event.Attributes.Status))
 		}
 	}
@@ -585,6 +588,9 @@ func (e *Event) UpdateEvent(
 		addChangelogEntry(event, v1alpha1.ChangeType_updated, user, "", "", "", "Event updated")
 	}
 
+	if conflict != "" {
+		addChangelogEntry(event, v1alpha1.ChangeType_commented, user, "", "", "", conflict)
+	}
 	if eventLock != nil {
 		addChangelogEntry(event, v1alpha1.ChangeType_locked, user, "", "", "", fmt.Sprintf("Service locked in %s", eventLock.Environment))
 	}

@@ -42,6 +42,15 @@ func EnsureIndexes(ctx context.Context, db *mongo.Database) error {
 		return err
 	}
 
+	// Index pour la collection integration_deployments
+	ttl := []mongo.IndexModel{{
+		Keys:    bson.D{{Key: "updatedAt", Value: 1}},
+		Options: options.Index().SetName("idx_integration_ttl").SetExpireAfterSeconds(int32(integrationDeploymentTTL / time.Second)),
+	}}
+	if err := createIndexes(ctx, db.Collection(integrationDeploymentsCollection), ttl, logger, integrationDeploymentsCollection); err != nil {
+		return err
+	}
+
 	logger.Info("All database indexes ensured successfully")
 	return nil
 }
