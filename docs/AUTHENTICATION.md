@@ -62,12 +62,18 @@ A visitor who is not logged in is not identified: the entry carries the name the
 
 On first start with an empty user collection, Tracker creates the built-in
 team `Administrators` (every permission, every service) and a local user
-`admin` in it. The password comes from `AUTH_ADMIN_PASSWORD`, or is generated
-and printed once in the logs:
+`admin` in it. The password comes from `AUTH_ADMIN_PASSWORD`. Without it, ask
+for one next to the running server:
 
+```bash
+kubectl exec deploy/tracker -- ./tracker admin-password   # Kubernetes
+docker exec tracker ./tracker admin-password              # Docker
+go run . admin-password 2>/dev/null                       # from the sources
 ```
-WARN Initial admin account created with a generated password. Change it at first login. username=admin password=...
-```
+
+The command prints a temporary password, never written to the logs. Run it
+again when every administrator is locked out: it also enables the account, puts
+it back in `Administrators` and ends its sessions.
 
 The account is flagged `mustChangePassword`, and the server enforces it: until
 the password is changed, the account can only read `/auth/me` and
