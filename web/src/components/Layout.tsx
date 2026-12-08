@@ -4,13 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import {
   AlignLeft, BarChart3, BookOpen, Bot, Braces, CalendarDays, ChartGantt, Circle, ExternalLink, GitBranch, LayoutDashboard,
-  KeyRound, Link as LinkIcon, Lock, MessageSquare, Network, Orbit, PanelLeftClose, PanelLeftOpen, Plus, Blend, ShieldCheck, Users,
+  KeyRound, Link as LinkIcon, Lock, MessageSquare, Network, Orbit, PanelLeftClose, PanelLeftOpen, Plus, Blend, ShieldCheck, Snowflake, Users,
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import OpenSourceBanner from './OpenSourceBanner'
 import StaticModeBanner from './StaticModeBanner'
 import DemoBanner from './DemoBanner'
 import Footer from './Footer'
+import FreezeBanner from './FreezeBanner'
 import ImpactBanner from './ImpactBanner'
 import LinksSearch from './LinksSearch'
 import Logo from './Logo'
@@ -66,6 +67,7 @@ const navigation: { label: string; items: NavItem[] }[] = [
     items: [
       { name: 'Drifts', href: '/drifts', icon: GitBranch, perm: 'event:read' },
       { name: 'RPA usage', href: '/rpa', icon: Bot, perm: 'event:read' },
+      { name: 'Freezes', href: '/freezes', icon: Snowflake, perm: 'event:read' },
       { name: 'Locks', href: '/locks', icon: Lock, perm: 'lock:read' },
     ],
   },
@@ -210,6 +212,7 @@ export default function Layout() {
 
           <div className="flex min-w-0 flex-1 flex-col">
             <ImpactBanner events={events} />
+            <FreezeBanner />
             <header className="relative z-30 flex min-h-[60px] shrink-0 items-center gap-3.5 border-b border-rule px-4 lg:px-space-7">
               {page && <h1 className="truncate text-display-lg">{page.name}</h1>}
               <Clock />

@@ -969,6 +969,8 @@ func (m *CreateEventRequest) validate(all bool) error {
 
 	// no validation rules for SlackId
 
+	// no validation rules for FreezeJustification
+
 	if len(errors) > 0 {
 		return CreateEventRequestMultiError(errors)
 	}
@@ -3010,6 +3012,8 @@ func (m *UpdateEventRequest) validate(all bool) error {
 	// no validation rules for SlackId
 
 	// no validation rules for Id
+
+	// no validation rules for FreezeJustification
 
 	if len(errors) > 0 {
 		return UpdateEventRequestMultiError(errors)

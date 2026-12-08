@@ -488,6 +488,7 @@ perform an operation.
 |------|-------|---------------------------------------------------|-----------------------------------|
 | Events | `attributes.service` | list, search, today, stats, monthly stats | get, create, update, delete, changelog (read and add), Slack id |
 | Locks | `service` | list | get, create, update, unlock |
+| Freezes | `services` | list | create, update, delete |
 | Catalog | `name` | list, version compliance | get, create or update, delete, versions, dependencies |
 
 ### Responses

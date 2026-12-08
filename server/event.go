@@ -47,6 +47,7 @@ type Event struct {
 	v1alpha1.UnimplementedEventServiceServer
 	store       *store.EventStoreClient
 	lockService *Lock
+	freezes     *store.FreezeStore
 	logger      *slog.Logger
 	// OnUpdate, when set, is told about each saved update: who made it, and the
 	// integration it came through ("slack", "gitlab"), if any. It must not block.
@@ -58,6 +59,7 @@ func NewEvent() *Event {
 		UnimplementedEventServiceServer: v1alpha1.UnimplementedEventServiceServer{},
 		store:                           store.NewStoreEvent(config.ConfigDatabase.EventCollection),
 		lockService:                     NewLock(),
+		freezes:                         store.NewFreezeStore(),
 		logger:                          slog.Default(),
 	}
 }
@@ -225,7 +227,13 @@ func (e *Event) CreateEvent(
 	// service is one operation from the caller's point of view.
 	var eventLock *lock.Lock
 	if shouldCreateLock(i.Attributes.Type, i.Attributes.Status) {
-		var err error
+		frozen, err := e.checkFreeze(ctx, i.Attributes, i.GetFreezeJustification())
+		if err != nil {
+			return nil, refused(err, "cannot create event")
+		}
+		if frozen != "" {
+			addChangelogEntry(event, v1alpha1.ChangeType_commented, user, "", "", "", frozen)
+		}
 		// The event has no id yet, the lock gets it below.
 		eventLock, err = e.lockService.lockForEvent(ctx, i.Attributes, lockHolder(ctx, i.Attributes.Owner), "")
 		if comment := observedConflict(ctx, err); comment != "" {
@@ -501,11 +509,15 @@ func (e *Event) UpdateEvent(
 	moved := before.GetService() != event.Attributes.Service || before.GetEnvironment() != event.Attributes.Environment
 	running := shouldCreateLock(event.Attributes.Type, event.Attributes.Status)
 	var eventLock *lock.Lock
-	var conflict string
+	var conflict, frozen string
 	if running && (moved || !shouldCreateLock(before.GetType(), before.GetStatus())) {
+		what := fmt.Sprintf("cannot set the event to %s", event.Attributes.Status)
+		if frozen, err = e.checkFreeze(ctx, event.Attributes, i.GetFreezeJustification()); err != nil {
+			return nil, refused(err, what)
+		}
 		eventLock, err = e.lockService.lockForEvent(ctx, event.Attributes, lockHolder(ctx, i.Attributes.Owner), event.Metadata.Id)
 		if conflict = observedConflict(ctx, err); conflict == "" && err != nil {
-			return nil, refused(err, fmt.Sprintf("cannot set the event to %s", event.Attributes.Status))
+			return nil, refused(err, what)
 		}
 	}
 
@@ -593,6 +605,9 @@ func (e *Event) UpdateEvent(
 		addChangelogEntry(event, v1alpha1.ChangeType_updated, user, "", "", "", "Event updated")
 	}
 
+	if frozen != "" {
+		addChangelogEntry(event, v1alpha1.ChangeType_commented, user, "", "", "", frozen)
+	}
 	if conflict != "" {
 		addChangelogEntry(event, v1alpha1.ChangeType_commented, user, "", "", "", conflict)
 	}

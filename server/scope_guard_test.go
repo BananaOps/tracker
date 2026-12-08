@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,9 +13,11 @@ import (
 	authv1 "github.com/bananaops/tracker/generated/proto/auth/v1alpha1"
 	catalogv1 "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	eventv1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
+	freezev1 "github.com/bananaops/tracker/generated/proto/freeze/v1alpha1"
 	lockv1 "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
 	"github.com/bananaops/tracker/internal/auth"
 	"github.com/bananaops/tracker/internal/auth/authz"
+	store "github.com/bananaops/tracker/internal/stores"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -41,12 +44,13 @@ type scopeProbe struct {
 	empty func(resp any) bool
 }
 
-type scopeSeed struct{ eventID, lockID, catalogName string }
+type scopeSeed struct{ eventID, lockID, catalogName, freezeID string }
 
 const (
 	guardEventSvc   = "/tracker.event.v1alpha1.EventService/"
 	guardLockSvc    = "/tracker.lock.v1alpha1.LockService/"
 	guardCatalogSvc = "/tracker.catalog.v1alpha1.CatalogService/"
+	guardFreezeSvc  = "/tracker.freeze.v1alpha1.FreezeService/"
 	guardAuthSvc    = "/tracker.auth.v1alpha1.AuthService/"
 )
 
@@ -163,6 +167,16 @@ var rpcScopeProbes = map[string]scopeProbe{
 			return len(resp.Projects) == 0 && resp.GetSummary().GetTotalProjects() == 0
 		}),
 
+	// FreezeService
+	guardFreezeSvc + "CreateFreeze": checked(func(scopeSeed) any { return &freezev1.CreateFreezeRequest{Freeze: pastFreeze("svc-a")} }),
+	guardFreezeSvc + "UpdateFreeze": checked(func(s scopeSeed) any {
+		return &freezev1.UpdateFreezeRequest{Id: s.freezeID, Freeze: pastFreeze("svc-a")}
+	}),
+	guardFreezeSvc + "DeleteFreeze": checked(func(s scopeSeed) any { return &freezev1.DeleteFreezeRequest{Id: s.freezeID} }),
+	guardFreezeSvc + "ListFreezes": filtered(
+		func(scopeSeed) any { return &freezev1.ListFreezesRequest{} },
+		func(r any) bool { return len(r.(*freezev1.ListFreezesResponse).Freezes) == 0 }),
+
 	// AuthService
 	guardAuthSvc + "Me":            exempt("returns the caller's own principal"),
 	guardAuthSvc + "GetAuthConfig": exempt("public configuration, no service data"),
@@ -184,6 +198,7 @@ func TestEveryRPCDeclaresAScopeStance(t *testing.T) {
 		eventv1.EventService_ServiceDesc,
 		catalogv1.CatalogService_ServiceDesc,
 		lockv1.LockService_ServiceDesc,
+		freezev1.FreezeService_ServiceDesc,
 		authv1.AuthService_ServiceDesc,
 	} {
 		for _, m := range desc.Methods {
@@ -227,6 +242,9 @@ func scopeFingerprint(t *testing.T, s *scopeServices) string {
 	require.NoError(t, err)
 	catalogs, err := s.catalogs.store.List(ctx, auth.ScopeAll())
 	require.NoError(t, err)
+	freezes, err := s.freezes.store.List(ctx)
+	require.NoError(t, err)
+	fmt.Fprint(&b, freezes)
 	var all []proto.Message
 	for _, e := range events {
 		all = append(all, e)
@@ -250,6 +268,9 @@ func seedGuardData(t *testing.T, s *scopeServices) scopeSeed {
 		lockID:      seedLock(t, s, "svc-a"),
 		catalogName: "svc-a",
 	}
+	f, err := s.freezes.store.Save(context.Background(), store.Freeze{Title: "seed", Services: []string{"svc-a"}})
+	require.NoError(t, err)
+	seed.freezeID = f.ID
 	seedCatalog(t, s, &catalogv1.Catalog{Name: seed.catalogName, Type: catalogv1.Type_project})
 	return seed
 }
@@ -261,6 +282,8 @@ func callRPC(s *scopeServices, full string, p auth.Principal, req any) (any, err
 		impl = s.events
 	case strings.HasPrefix(full, guardLockSvc):
 		impl = s.locks
+	case strings.HasPrefix(full, guardFreezeSvc):
+		impl = s.freezes
 	default:
 		impl = s.catalogs
 	}
@@ -290,6 +313,7 @@ func TestScopedRPCsEnforceAnEmptyScope(t *testing.T) {
 		guardEventSvc + "DeleteEvents":    true,
 		guardCatalogSvc + "DeleteCatalog": true,
 		guardLockSvc + "UnLock":           true,
+		guardFreezeSvc + "DeleteFreeze":   true,
 	}
 
 	for _, full := range names {

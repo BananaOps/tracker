@@ -36,6 +36,12 @@ var MethodPermissions = map[string]auth.Permission{
 	"/tracker.lock.v1alpha1.LockService/UnLock":     auth.PermLockWrite,
 	"/tracker.lock.v1alpha1.LockService/ListLocks":  auth.PermLockRead,
 
+	// FreezeService: whoever may lock a service may freeze it
+	"/tracker.freeze.v1alpha1.FreezeService/CreateFreeze": auth.PermLockWrite,
+	"/tracker.freeze.v1alpha1.FreezeService/UpdateFreeze": auth.PermLockWrite,
+	"/tracker.freeze.v1alpha1.FreezeService/DeleteFreeze": auth.PermLockWrite,
+	"/tracker.freeze.v1alpha1.FreezeService/ListFreezes":  auth.PermEventRead,
+
 	// AuthService (proto added in Task 12)
 	"/tracker.auth.v1alpha1.AuthService/GetAuthConfig": auth.PermPublic,
 	"/tracker.auth.v1alpha1.AuthService/Me":            auth.PermPublic,

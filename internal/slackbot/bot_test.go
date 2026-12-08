@@ -310,6 +310,27 @@ func TestStartingALockedServiceTellsWhichEventHoldsIt(t *testing.T) {
 	require.Empty(t, f.slack.take("reactions.add"))
 }
 
+func TestStrictFreezeAsksForAJustification(t *testing.T) {
+	f := newFixture(t)
+	e := f.create("Hotfix", "C0123456789-1700000000.000300", eventv1.Type_deployment, eventv1.Environment_production)
+	_, err := store.NewFreezeStore().Save(context.Background(), store.Freeze{Title: "Holidays", Strict: true, StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(time.Hour)})
+	require.NoError(t, err)
+
+	f.click("1700000000.000300", map[string]any{"action_id": "action", "block_id": "status:" + e.Metadata.Id, "selected_option": map[string]any{"value": "in_progress"}})
+	require.Equal(t, eventv1.Status_planned, f.get(e.Metadata.Id).Attributes.Status)
+	views := f.slack.take("views.open")
+	require.Len(t, views, 1)
+	require.Contains(t, views[0].Get("json"), "Holidays")
+	require.Empty(t, f.slack.take("chat.postMessage"))
+
+	body := f.submit("event-justify", map[string]any{"event_id": e.Metadata.Id, "channel": "C0123456789", "ts": "1700000000.000300", "step": "in_progress"},
+		map[string]any{"title": map[string]any{"value": "payment outage"}})
+	require.Empty(t, body)
+	got := f.get(e.Metadata.Id)
+	require.Equal(t, eventv1.Status_in_progress, got.Attributes.Status)
+	require.Contains(t, f.slack.take("chat.postMessage")[0].Get("text"), "despite a freeze (payment outage)")
+}
+
 func TestApproveAndPauseOnlyLeaveATrace(t *testing.T) {
 	f := newFixture(t)
 	e := f.create("Upgrade", "", eventv1.Type_deployment, eventv1.Environment_production)

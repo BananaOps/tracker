@@ -9,3 +9,7 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message
   return fallback
 }
+
+// gRPC FAILED_PRECONDITION: a strict freeze refuses the start of an event
+// until a justification is given.
+export const needsJustification = (err: unknown) => axios.isAxiosError<{ code?: number }>(err) && err.response?.data?.code === 9

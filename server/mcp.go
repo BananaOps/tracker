@@ -212,7 +212,7 @@ func newMCPServer(events *Event, catalogs *Catalog, locks *Lock) *mcp.Server {
 		Name: "create_event",
 		Description: "Create a Tracker event (deployment, operation, drift, incident or RPA usage). " +
 			"A deployment or operation created with status start or in_progress also locks its service in its environment, " +
-			"and fails if that service is already locked there. Requires the event:write permission on the service.",
+			"and fails if that service is already locked there, or frozen without a justification. Requires the event:write permission on the service.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: new(false), OpenWorldHint: new(false)},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpCreateEventInput) (*mcp.CallToolResult, any, error) {
 		req, err := in.request(ctx, time.Now())
@@ -245,6 +245,7 @@ type mcpCreateEventInput struct {
 	PullRequestLink string `json:"pull_request_link,omitempty" jsonschema:"URL of the pull request"`
 	Ticket          string `json:"ticket,omitempty" jsonschema:"ticket reference, for example OPS-1234"`
 	RelatedID       string `json:"related_id,omitempty" jsonschema:"id of the event this one follows, for example the start of a deployment"`
+	FreezeReason    string `json:"freeze_justification,omitempty" jsonschema:"why the deployment or operation starts during a strict freeze. Ask the user, never make it up"`
 }
 
 // request builds the CreateEvent request, with the defaults of the tool.
@@ -292,9 +293,10 @@ func (in mcpCreateEventInput) request(ctx context.Context, now time.Time) (*even
 		attrs.EndDate = timestamppb.New(end)
 	}
 	return &eventv1.CreateEventRequest{
-		Title:      in.Title,
-		Attributes: attrs,
-		Links:      &eventv1.EventLinks{PullRequestLink: in.PullRequestLink, Ticket: in.Ticket},
+		Title:               in.Title,
+		Attributes:          attrs,
+		Links:               &eventv1.EventLinks{PullRequestLink: in.PullRequestLink, Ticket: in.Ticket},
+		FreezeJustification: in.FreezeReason,
 	}, nil
 }
 

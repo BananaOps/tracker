@@ -67,13 +67,14 @@ const realEventsApi = {
 
   // The enums may be sent by number (convertEventForAPI) or by name, which
   // grpc-gateway also accepts
-  create: async (event: ApiEventRequest | CreateEventRequest) => {
+  create: async (event: (ApiEventRequest | CreateEventRequest) & { freeze_justification?: string }) => {
     const { data } = await axiosInstance.post<{ event: Event }>('/event', event)
     return convertEventFromAPI(data.event)
   },
 
-  update: async (id: string, event: ApiEventRequest | CreateEventRequest) => {
-    const { data } = await axiosInstance.put<{ event: Event }>('/event', { ...event, id })
+  // The justification is asked when a strict freeze refuses a start
+  update: async (id: string, event: ApiEventRequest | CreateEventRequest, justification?: string) => {
+    const { data } = await axiosInstance.put<{ event: Event }>('/event', { ...event, id, freeze_justification: justification })
     return convertEventFromAPI(data.event)
   },
 
@@ -267,6 +268,37 @@ const realLocksApi = {
   unlock: async (id: string) => {
     const { data } = await axiosInstance.get(`/unlock/${id}`)
     return data
+  },
+}
+
+/** A period during which deployments and operations should not start. */
+export interface Freeze {
+  id: string
+  title: string
+  description?: string
+  strict: boolean
+  /** Empty: all of them. */
+  environments?: string[]
+  services?: string[]
+  startsAt: string
+  endsAt: string
+  createdBy?: string
+}
+
+export const freezesApi = {
+  list: async () => {
+    if (isStaticMode) return []
+    const { data } = await axiosInstance.get<{ freezes?: Freeze[] }>('/freezes')
+    return data.freezes ?? []
+  },
+
+  save: async ({ id, ...freeze }: Omit<Freeze, 'id'> & { id?: string }) => {
+    if (id) await axiosInstance.put(`/freezes/${id}`, freeze)
+    else await axiosInstance.post('/freezes', freeze)
+  },
+
+  remove: async (id: string) => {
+    await axiosInstance.delete(`/freezes/${id}`)
   },
 }
 

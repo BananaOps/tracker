@@ -49,6 +49,7 @@ type scopeServices struct {
 	events     *Event
 	locks      *Lock
 	catalogs   *Catalog
+	freezes    *Freeze
 	eventStore *store.EventStoreClient
 	lockStore  *store.LockStoreClient
 }
@@ -60,9 +61,9 @@ func newScopeServices(t *testing.T, db *mongo.Database) *scopeServices {
 	eventStore := store.NewStoreEventFromCollection(db.Collection("events"))
 	lockStore := store.NewStoreLockFromCollection(db.Collection("locks"))
 	locks := &Lock{store: *lockStore, eventStore: eventStore, logger: logger}
-	events := &Event{store: eventStore, lockService: locks, logger: logger}
+	events := &Event{store: eventStore, lockService: locks, freezes: store.NewFreezeStoreFromCollection(db.Collection("freezes")), logger: logger}
 	catalogs := &Catalog{store: store.NewStoreCatalogFromCollection(db.Collection(config.ConfigDatabase.CatalogCollection)), logger: logger}
-	return &scopeServices{events: events, locks: locks, catalogs: catalogs, eventStore: eventStore, lockStore: lockStore}
+	return &scopeServices{events: events, locks: locks, catalogs: catalogs, freezes: &Freeze{store: events.freezes}, eventStore: eventStore, lockStore: lockStore}
 }
 
 // scopedPrincipal is a user holding every permission, restricted to services.

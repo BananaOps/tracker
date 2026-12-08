@@ -36,7 +36,7 @@ CI (`.github/workflows/go-test.yml`) runs golangci-lint, gosec (`-exclude=G103,G
 **Request flow.** `main.go` → `cmd/serv.go` (cobra `serv` command) wires everything: auth config/stores, the gRPC server, and a grpc-gateway `runtime.ServeMux`. The gateway uses `Register*HandlerServer` (in-process, not a proxy to the gRPC port), so REST requests call the same `server.*` structs directly **without going through gRPC interceptors**. The HTTP handler stack is: `auth.HTTPMiddleware` → SPA file server for `web/dist` (falls back to `index.html`; `/api/`, `/docs`, `/swagger.json`, `/config.js` go to the mux). Ports come from `HTTP_PORT`, `GRPC_PORT` and `METRICS_PORT`.
 
 **Layers.**
-- `proto/<domain>/v1alpha1/*.proto` — source of truth for the API (event, catalog, lock, auth). REST routes come from `google.api.http` options under `/api/v1alpha1/...`.
+- `proto/<domain>/v1alpha1/*.proto` — source of truth for the API (event, catalog, lock, freeze, auth). REST routes come from `google.api.http` options under `/api/v1alpha1/...`.
 - `generated/` — buf output (Go, gRPC, gateway, protoc-gen-validate, merged OpenAPI at `generated/openapiv2/apidocs.swagger.json`). Committed; never hand-edit, regenerate with `task generate`.
 - `server/` — gRPC service implementations (`Event`, `Catalog`, `Lock`, `Auth`) plus plain HTTP handlers registered on the gateway mux via `HandlePath` (cookie login `auth_http.go`, OIDC `auth_oidc.go`, Homer proxy, custom links).
 - `internal/stores/` — MongoDB access. A single package-level `*mongo.Database` is lazily created by the first `NewClient(collection)` call; indexes are set up in `indexes.go` via `EnsureIndexes`.

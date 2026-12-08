@@ -127,6 +127,8 @@ message CreateEventRequest {
   EventAttributes attributes = 2;
   EventLinks links = 3;
   string slack_id = 4;
+  // Why a deployment or an operation starts during a strict freeze
+  string freeze_justification = 5;
 }
 
 message CreateEventResponse {
@@ -218,6 +220,8 @@ message UpdateEventRequest {
   EventLinks links = 3;
   string slack_id = 4;
   string id = 5;
+  // Why a deployment or an operation starts during a strict freeze
+  string freeze_justification = 6;
 }
 
 message UpdateEventResponse {
