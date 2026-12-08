@@ -113,7 +113,7 @@ The bundled MongoDB has one node and no password. In production, use your own se
 | `auth.existingSecret` | Secret whose keys become environment variables: `AUTH_ADMIN_PASSWORD`, `AUTH_SESSION_SECRET`, `AUTH_OIDC_CLIENT_SECRET` | `""` |
 | `auth.publicUrl` | Public URL of the interface, required by OIDC | `""` |
 | `auth.trustProxy` | Read the client address from `X-Forwarded-For` | `false` |
-| `auth.anonymousPermissions` | Permissions without login. `null`: everything except managing access. `[]`: nothing | `null` |
+| `auth.anonymousPermissions` | Permissions without login. `[]`: none, everybody signs in | `[]` |
 | `auth.sessionTTL` | Lifetime of a session | `""` |
 | `auth.oidc.*` | `issuer`, `clientId`, `scopes`, `groupsClaim`, `usernameClaim`, `buttonLabel` | `""` |
 

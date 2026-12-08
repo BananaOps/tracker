@@ -53,7 +53,7 @@ func Anonymous(perms []Permission) Principal {
 //
 // It is deliberately not the anonymous principal. Falling back to anonymous
 // would hand the caller whatever AUTH_ANONYMOUS_PERMISSIONS grants, which
-// under the transitional default is more than most credentials carry: a key
+// can be more than most credentials carry: a key
 // restricted to event:read would silently gain event:write the moment it is
 // revoked. A dead credential must be refused, not upgraded.
 //

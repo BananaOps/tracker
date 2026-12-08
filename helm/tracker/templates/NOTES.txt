@@ -20,9 +20,8 @@
   echo "Visit http://127.0.0.1:8080 to use your application"
   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
 {{- end }}
-{{- if kindIs "invalid" .Values.auth.anonymousPermissions }}
+{{- if not .Values.auth.existingSecret }}
 
-WARNING: anyone who can reach Tracker can create, change and delete events,
-locks and catalog entries. Keep it on a private network, or restrict
-auth.anonymousPermissions (see docs/AUTHENTICATION.md).
+Sign in as "admin" with a temporary password:
+  kubectl --namespace {{ .Release.Namespace }} exec deploy/{{ include "tracker.fullname" . }} -- ./tracker admin-password
 {{- end }}

@@ -2,6 +2,8 @@ import http from 'k6/http';
 import { sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'https://tracker-demo.bananaops.cloud';
+// Key with event, catalog and lock write permissions, unless visitors may write.
+const HEADERS = Object.assign({ 'Content-Type': 'application/json' }, __ENV.API_KEY ? { 'X-Api-Key': __ENV.API_KEY } : {});
 const API_URL = `${BASE_URL}/api/v1alpha1`;
 
 // Configuration des données
@@ -483,7 +485,7 @@ function getDate(daysOffset, hoursOffset = 0) {
 function createEvent(event) {
   const payload = JSON.stringify(event);
   const params = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: HEADERS,
     timeout: '30s',
   };
   
@@ -501,7 +503,7 @@ function createEvent(event) {
 function createCatalog(catalog) {
   const payload = JSON.stringify(catalog);
   const params = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: HEADERS,
     timeout: '30s',
   };
   
@@ -520,7 +522,7 @@ function createCatalog(catalog) {
 function updateVersions(name, versions) {
   const payload = JSON.stringify(versions);
   const params = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: HEADERS,
     timeout: '30s',
   };
   
@@ -538,7 +540,7 @@ function updateVersions(name, versions) {
 function createLock(lock) {
   const payload = JSON.stringify(lock);
   const params = {
-    headers: { 'Content-Type': 'application/json' },
+    headers: HEADERS,
     timeout: '30s',
   };
 

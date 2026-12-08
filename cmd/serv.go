@@ -53,8 +53,8 @@ var serv = &cobra.Command{
 		if err != nil {
 			log.Fatalf("invalid authentication configuration: %v", err)
 		}
-		if authCfg.AnonymousDefaulted {
-			slog.Warn("AUTH_ANONYMOUS_PERMISSIONS is not set: anonymous callers keep every permission except access:manage. This default becomes empty in the next major release.")
+		if !authCfg.DemoMode && len(authCfg.AnonymousPermissions) == 0 {
+			slog.Info("Visitors must sign in. Set AUTH_ANONYMOUS_PERMISSIONS to give them permissions.")
 		}
 		userStore := store.NewAuthUserStore()
 		teamStore := store.NewAuthTeamStore()

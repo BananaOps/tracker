@@ -31,14 +31,11 @@ type Config struct {
 	SessionSecret        []byte
 	SessionTTL           time.Duration
 	AnonymousPermissions []Permission
-	// AnonymousDefaulted is true when the transitional default was applied
-	// because AUTH_ANONYMOUS_PERMISSIONS is not set.
-	AnonymousDefaulted bool
-	AdminPassword      string
-	PublicURL          string
-	CookieSecure       bool
-	TrustProxy         bool
-	DemoMode           bool
+	AdminPassword        string
+	PublicURL            string
+	CookieSecure         bool
+	TrustProxy           bool
+	DemoMode             bool
 	// OIDC is the OpenID Connect login, disabled when Issuer is empty.
 	OIDC OIDCConfig
 }
@@ -90,19 +87,6 @@ func ReadOnlyPermissions() []Permission {
 	return []Permission{PermEventRead, PermCatalogRead, PermLockRead, PermLinksRead}
 }
 
-// TransitionalAnonymousPermissions is the default applied while authentication
-// is being rolled out: everything but access management. It becomes empty in
-// the next major release.
-func TransitionalAnonymousPermissions() []Permission {
-	out := []Permission{}
-	for _, p := range AllPermissions() {
-		if p != PermAccessManage {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // LoadConfig reads and validates the AUTH_* variables.
 func LoadConfig(lookup LookupEnv) (Config, error) {
 	get := func(key string) string {
@@ -139,9 +123,6 @@ func LoadConfig(lookup LookupEnv) (Config, error) {
 		cfg.AnonymousPermissions = perms
 	} else if cfg.DemoMode {
 		cfg.AnonymousPermissions = ReadOnlyPermissions()
-	} else {
-		cfg.AnonymousPermissions = TransitionalAnonymousPermissions()
-		cfg.AnonymousDefaulted = true
 	}
 
 	cfg.AdminPassword = get("AUTH_ADMIN_PASSWORD")

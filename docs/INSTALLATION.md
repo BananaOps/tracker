@@ -37,6 +37,8 @@ docker run -d \
 - 📊 **Metrics**: http://localhost:8081/metrics
 - 🔌 **gRPC**: localhost:8765
 
+**Sign in** as `admin`. Get a temporary password with `docker exec <container> ./tracker admin-password`, or set `AUTH_ADMIN_PASSWORD` before the first start. Pipelines need an API key, see [AUTHENTICATION.md](./AUTHENTICATION.md).
+
 
 
 ## Docker Compose (Recommended for Production)

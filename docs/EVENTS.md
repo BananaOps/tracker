@@ -186,9 +186,7 @@ curl -X DELETE http://localhost:8080/api/v1alpha1/event/507f1f77bcf86cd799439011
 >
 > Check anything that calls it, a cleanup script, a CI job, a crawler, before
 > upgrading: a request that used to be a harmless no-op now destroys data.
-> Deletion requires `event:write`, which the transitional
-> `AUTH_ANONYMOUS_PERMISSIONS` default grants to anonymous callers; set that
-> variable to restrict it. See [Authentication](./AUTHENTICATION.md).
+> Deletion requires `event:write`. See [Authentication](./AUTHENTICATION.md).
 
 ### List Events
 

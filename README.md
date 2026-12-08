@@ -196,6 +196,8 @@ docker run -p 8080:8080 -p 8081:8081 -p 8765:8765 bananaops/tracker:latest
 - 📊 **Metrics**: http://localhost:8081/metrics
 - 🔌 **gRPC**: localhost:8765
 
+**Sign in** as `admin`. Get a temporary password with `docker exec <container> ./tracker admin-password`, or set `AUTH_ADMIN_PASSWORD` before the first start. Pipelines need an API key, see [AUTHENTICATION.md](./docs/AUTHENTICATION.md).
+
 ### Using Docker Compose
 
 ```bash
