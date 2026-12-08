@@ -117,9 +117,8 @@ auth:
   # Read the client address from X-Forwarded-For, behind a proxy you control
   trustProxy: false
   # Permissions of visitors who are not logged in, e.g. [event:read, catalog:read].
-  # null keeps the default of Tracker: everything except managing access.
   # []: nothing, everybody signs in.
-  anonymousPermissions: null
+  anonymousPermissions: []
   # Lifetime of a session, e.g. 12h
   sessionTTL: ""
   oidc:

@@ -32,17 +32,20 @@ authenticated caller lacking it receives `403 Forbidden`
 ## Anonymous access
 
 `AUTH_ANONYMOUS_PERMISSIONS` lists the permissions granted without
-credentials. When it is set, its value is used as is, even when empty. When
-it is unset, the default is the read-only set
-`event:read,catalog:read,lock:read,links:read` if `DEMO_MODE=true`, otherwise
-every permission except `access:manage` (transitional default, so existing
-installations keep working; the server logs a warning at startup, and the
-default becomes empty in the next major release).
-
-Set it to an empty value to require authentication everywhere:
+credentials. When it is unset, visitors get nothing and must sign in, or the
+read-only set `event:read,catalog:read,lock:read,links:read` if
+`DEMO_MODE=true`. When it is set, its value is used as is, even when empty.
 
 ```bash
-AUTH_ANONYMOUS_PERMISSIONS=
+# Visitors can read, and sign in to write
+AUTH_ANONYMOUS_PERMISSIONS=event:read,catalog:read,lock:read,links:read
+```
+
+Before 1.0, visitors could do everything except manage access. To keep that
+while you move your pipelines to API keys:
+
+```bash
+AUTH_ANONYMOUS_PERMISSIONS=event:read,event:write,catalog:read,catalog:write,lock:read,lock:write,links:read,links:write
 ```
 
 ## Web interface
@@ -459,12 +462,10 @@ team, and nobody can disable their own account.
 ## Service scope
 
 > **Warning: the scope only isolates teams once anonymous access is
-> restricted.** The anonymous caller always has scope `all`. While
-> `AUTH_ANONYMOUS_PERMISSIONS` keeps its transitional default (every
-> permission except `access:manage`), a restricted user or API key can read
-> and write outside its scope by simply not sending its credential. Set
-> `AUTH_ANONYMOUS_PERMISSIONS=` (empty) to require authentication
-> everywhere, or list read-only permissions if anonymous reads are wanted
+> restricted.** The anonymous caller always has scope `all`. If
+> `AUTH_ANONYMOUS_PERMISSIONS` grants writes, a restricted user or API key can
+> write outside its scope by simply not sending its credential. Leave it
+> unset, or list read-only permissions if anonymous reads are wanted
 > (anonymous reads then stay unscoped). See
 > [Anonymous access](#anonymous-access).
 
@@ -612,7 +613,7 @@ An API key that is malformed, unknown, revoked or expired is refused with
 `401 Unauthorized` (gRPC `UNAUTHENTICATED`) on every route, public ones
 included. It does **not** fall back to the anonymous principal: that would
 hand a dead credential whatever `AUTH_ANONYMOUS_PERMISSIONS` grants, which
-under the transitional default is wider than most keys carry. Revoking a key
+can be wider than the key itself. Revoking a key
 limited to `event:read` would then silently promote it to `event:write`
 instead of shutting it down.
 

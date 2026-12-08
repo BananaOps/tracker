@@ -41,7 +41,7 @@ Tracker has no setting for TLS, CORS or a general rate limit: put it behind a re
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AUTH_ANONYMOUS_PERMISSIONS` | all except `access:manage` | Comma separated permissions granted to unauthenticated callers. Set it to an empty value to require authentication everywhere. The default becomes empty in the next major release. |
+| `AUTH_ANONYMOUS_PERMISSIONS` | none | Comma separated permissions granted to visitors who are not signed in. By default everybody signs in. |
 | `AUTH_ADMIN_PASSWORD` | - | Password of the initial `admin` account. Only used when no user exists yet. When unset, run `tracker admin-password` to get one. |
 | `AUTH_SESSION_SECRET` | persisted in MongoDB | Base64 secret (32 bytes minimum) signing session cookies. Set it explicitly when running several replicas without a shared database secret. |
 | `AUTH_SESSION_TTL` | `12h` | Session lifetime. |
@@ -60,7 +60,7 @@ Tracker has no setting for TLS, CORS or a general rate limit: put it behind a re
 
 Teams can be restricted to a list of catalog services, see [Service scope](./AUTHENTICATION.md#service-scope). The scope is managed through the teams API, not through environment variables.
 
-When `AUTH_ANONYMOUS_PERMISSIONS` is set, its value is used as is, even when empty. When it is unset, the default is the read-only set `event:read,catalog:read,lock:read,links:read` if `DEMO_MODE=true`, otherwise every permission except `access:manage` (transitional default, with a startup warning).
+When `AUTH_ANONYMOUS_PERMISSIONS` is set, its value is used as is, even when empty. When it is unset, the default is the read-only set `event:read,catalog:read,lock:read,links:read` if `DEMO_MODE=true`, otherwise nothing: visitors must sign in.
 
 See [AUTHENTICATION.md](AUTHENTICATION.md) for permissions, teams and API keys, and [Single Sign-On](AUTHENTICATION.md#single-sign-on-openid-connect) for the OpenID Connect setup, redirect URI and identity provider recipes.
 

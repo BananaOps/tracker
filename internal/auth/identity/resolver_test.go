@@ -146,7 +146,7 @@ func TestResolveAPIKey(t *testing.T) {
 	assert.True(t, r.Resolve(context.Background(), auth.Credentials{APIKey: wrong}).CredentialRejected)
 
 	// A revoked key must not inherit the anonymous permissions, which under
-	// the transitional default are wider than what the key itself carried.
+	// a permissive setting are wider than what the key itself carried.
 	revoked := now
 	keys.byPrefix[gen.Prefix].RevokedAt = &revoked
 	rejected := r.Resolve(context.Background(), auth.Credentials{APIKey: gen.Secret})

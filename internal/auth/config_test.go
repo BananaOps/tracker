@@ -21,9 +21,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, cfg.SessionSecret)
 	assert.Equal(t, 12*time.Hour, cfg.SessionTTL)
-	assert.True(t, cfg.AnonymousDefaulted)
-	assert.ElementsMatch(t, TransitionalAnonymousPermissions(), cfg.AnonymousPermissions)
-	assert.NotContains(t, cfg.AnonymousPermissions, PermAccessManage)
+	assert.Empty(t, cfg.AnonymousPermissions, "visitors sign in unless told otherwise")
 	assert.False(t, cfg.CookieSecure)
 	assert.False(t, cfg.DemoMode)
 }
@@ -32,7 +30,6 @@ func TestLoadConfigDemoMode(t *testing.T) {
 	cfg, err := LoadConfig(envOf(map[string]string{"DEMO_MODE": "true"}))
 	require.NoError(t, err)
 	assert.True(t, cfg.DemoMode)
-	assert.False(t, cfg.AnonymousDefaulted)
 	assert.ElementsMatch(t, ReadOnlyPermissions(), cfg.AnonymousPermissions)
 }
 
@@ -50,7 +47,6 @@ func TestLoadConfigExplicit(t *testing.T) {
 	assert.Equal(t, secret, cfg.SessionSecret)
 	assert.Equal(t, 30*time.Minute, cfg.SessionTTL)
 	assert.Empty(t, cfg.AnonymousPermissions)
-	assert.False(t, cfg.AnonymousDefaulted)
 	assert.Equal(t, "https://tracker.example.com", cfg.PublicURL)
 	assert.True(t, cfg.CookieSecure)
 	assert.True(t, cfg.TrustProxy)
