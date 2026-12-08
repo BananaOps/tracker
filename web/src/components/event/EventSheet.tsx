@@ -6,7 +6,7 @@ import { BadgeCheck, ChevronDown, Lock, Maximize2, ShieldCheck, Unlock } from 'l
 import { catalogApi, eventsApi, locksApi } from '@/lib/api'
 import { convertEventForAPI } from '@/lib/apiConverters'
 import { useCan } from '@/contexts/auth'
-import { apiErrorMessage } from '@/lib/errors'
+import { apiErrorMessage, needsJustification } from '@/lib/errors'
 import { eventStart, eventWindow, formatDuration, isRunning } from '@/lib/events'
 import { getStatusLabel, isEventApproved } from '@/lib/eventUtils'
 import { findServiceLock } from '@/lib/locks'
@@ -84,6 +84,7 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   const [draft, setDraft] = useState<Event | null>(null)
   const [tab, setTab] = useState<'details' | 'history'>('details')
   const [more, setMore] = useState(mode === 'page')
+  const [frozen, setFrozen] = useState<{ next: Event; message: string; reason: string } | null>(null)
   const [prompt, setPrompt] = useState<'approve' | 'lock' | 'unlock' | null>(null)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
 
@@ -132,10 +133,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   const fail = (fallback: string) => (err: unknown) => setToast({ message: apiErrorMessage(err, fallback), tone: 'error' })
 
   const update = useMutation({
-    mutationFn: ({ next, approvedBy }: { next: Event; message: string; approvedBy?: string }) =>
+    mutationFn: ({ next, approvedBy, justification }: { next: Event; message: string; approvedBy?: string; justification?: string }) =>
       approvedBy
         ? eventsApi.approve(id!, approvedBy)
-        : eventsApi.update(id!, convertEventForAPI({ title: next.title, attributes: next.attributes, links: next.links })),
+        : eventsApi.update(id!, convertEventForAPI({ title: next.title, attributes: next.attributes, links: next.links }), justification),
     onSuccess: (saved, { message }) => {
       setEvent(saved)
       setDraft(null)
@@ -147,7 +148,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
       queryClient.invalidateQueries({ queryKey: ['event-locks'] })
       queryClient.invalidateQueries({ queryKey: ['locks'] })
     },
-    onError: fail('The event could not be updated'),
+    onError: (err, refused) => {
+      if (needsJustification(err)) setFrozen({ ...refused, reason: apiErrorMessage(err, '') })
+      else fail('The event could not be updated')(err)
+    },
   })
 
   const patch = (changes: Partial<EventAttributes>, message: string) =>
@@ -408,6 +412,9 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
           onConfirm={confirmName}
           onClose={() => setPrompt(null)}
         />
+      )}
+      {frozen && (
+        <NameDialog title="Freeze in force" description={frozen.reason} action="Start anyway" label="Justification" placeholder="Why it cannot wait" onConfirm={(justification) => { update.mutate({ next: frozen.next, message: frozen.message, justification }); setFrozen(null) }} onClose={() => setFrozen(null)} />
       )}
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
     </div>

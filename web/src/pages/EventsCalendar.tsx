@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { addMonths, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isWeekend, startOfDay, startOfMonth, startOfWeek, subDays } from 'date-fns'
+import { Snowflake } from 'lucide-react'
 import { FilterBar } from '../components/event/FilterBar'
 import { EventTypeIcon } from '../components/event/EventTypeIcon'
 import { ImpactMark, StatusStamp } from '../components/event/Stamps'
@@ -8,9 +9,11 @@ import { PeriodNav } from '../components/ui/period-nav'
 import { EmptyState, PageBody, Panel } from '../components/ui/panel'
 import { useEventSheet } from '../contexts/eventSheet'
 import { useEventFilters } from '../hooks/useEventFilters'
+import { useFreezes } from '../hooks/useFreezes'
 import { useNow } from '../hooks/useNow'
 import { eventsApi } from '../lib/api'
 import { eventStart, eventWindow, findConflicts } from '../lib/events'
+import { overlaps, strictFirst } from '../lib/freezes'
 import { getEnvironmentLabel } from '../lib/eventUtils'
 import { EVENT_TYPES, toTypeKey } from '../lib/status'
 import { cn } from '../lib/utils'
@@ -55,6 +58,9 @@ export default function EventsCalendar() {
     }))
   }, [filtered, grid])
 
+  const { data: freezes = [] } = useFreezes()
+  const freezesOn = (day: Date) => freezes.filter((freeze) => overlaps(freeze, day, endOfDay(day))).sort(strictFirst)
+
   const current = days.find(({ day }) => isSameDay(day, selected))
   const dayEvents = current?.events ?? []
 
@@ -80,12 +86,13 @@ export default function EventsCalendar() {
             {days.map(({ day, events: list, conflicts }) => {
               const isSelected = isSameDay(day, selected)
               const visible = list.length > LINES + 1 ? LINES : list.length
+              const frozen = freezesOn(day)
               return (
                 <button
                   key={day.toISOString()}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`${format(day, 'EEEE d MMMM')}, ${list.length} event${list.length === 1 ? '' : 's'}${conflicts ? `, ${conflicts} overlap${conflicts > 1 ? 's' : ''}` : ''}`}
+                  aria-label={`${format(day, 'EEEE d MMMM')}, ${list.length} event${list.length === 1 ? '' : 's'}${conflicts ? `, ${conflicts} overlap${conflicts > 1 ? 's' : ''}` : ''}${frozen.length ? `, freeze: ${frozen[0].title}` : ''}`}
                   onClick={() => setSelected(day)}
                   className={cn(
                     'flex h-28 min-w-0 cursor-pointer flex-col gap-[3px] border-b border-r border-rule px-1.5 py-1.5 text-left -outline-offset-2 [&:nth-child(7n)]:border-r-0',
@@ -94,6 +101,7 @@ export default function EventsCalendar() {
                 >
                   <span className="flex items-center">
                     <span className={cn('px-1 font-mono text-xs font-bold', isSameDay(day, now) ? 'bg-now text-on-now' : !isSameMonth(day, month) && 'font-normal text-muted')}>{format(day, 'd')}</span>
+                    {frozen.length > 0 && <span title={frozen.map((freeze) => freeze.title).join(', ')} className="ml-1 flex min-w-0 items-center gap-1 text-[10.5px] text-status-run"><Snowflake aria-hidden="true" className="h-3 w-3 shrink-0" /><span className="truncate">{frozen[0].title}</span></span>}
                     {conflicts > 0 && <span aria-hidden="true" title="Overlap" className="ml-auto h-2 w-3 bg-hatch" />}
                   </span>
                   {list.slice(0, visible).map((event, i) => (
@@ -111,6 +119,9 @@ export default function EventsCalendar() {
         </Panel>
 
         <Panel title={format(selected, 'EEEE d MMMM')} aside={<span className="text-data-sm text-muted">{dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}</span>}>
+          {freezesOn(selected).map((freeze) => (
+            <p key={freeze.id} className="flex items-center gap-2 border-b border-rule bg-status-run-wash px-4 py-2 text-small text-status-run"><Snowflake aria-hidden="true" className="h-4 w-4 shrink-0" />{freeze.strict ? 'Strict freeze' : 'Freeze'}: {freeze.title}</p>
+          ))}
           {dayEvents.length === 0 && <EmptyState title="Clear skies">Nothing on this day.</EmptyState>}
           {dayEvents.map((event, i) => {
             const span = eventWindow(event)!

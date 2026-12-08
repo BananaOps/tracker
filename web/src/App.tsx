@@ -25,6 +25,7 @@ const DriftsList = lazy(() => import('./pages/DriftsList'))
 const RpaUsage = lazy(() => import('./pages/RpaUsage'))
 const CreateDrift = lazy(() => import('./pages/CreateDrift'))
 const CreateRpaOperation = lazy(() => import('./pages/CreateRpaOperation'))
+const Freezes = lazy(() => import('./pages/Freezes'))
 const Locks = lazy(() => import('./pages/Locks'))
 const CreateLock = lazy(() => import('./pages/CreateLock'))
 const Insights = lazy(() => import('./pages/Insights'))
@@ -65,6 +66,7 @@ function App() {
           <Route path="drifts/create" element={guard('event:write', <CreateDrift />)} />
           <Route path="rpa" element={guard('event:read', <RpaUsage />)} />
           <Route path="rpa/create" element={guard('event:write', <CreateRpaOperation />)} />
+          <Route path="freezes" element={guard('event:read', <Freezes />)} />
           <Route path="locks" element={guard('lock:read', <Locks />)} />
           <Route path="locks/create" element={guard('lock:write', <CreateLock />)} />
           <Route path="insights" element={guard('event:read', <Insights />)} />

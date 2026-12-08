@@ -1,6 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import NameDialog from '../components/event/NameDialog'
+import { useFreezes } from '../hooks/useFreezes'
+import { covers, overlaps, strictFirst } from '../lib/freezes'
 import { useMyName } from '../contexts/auth'
-import { apiErrorMessage } from '../lib/errors'
+import { apiErrorMessage, needsJustification } from '../lib/errors'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { eventsApi } from '../lib/api'
 import { catalogListQuery } from '../lib/queries'
@@ -81,7 +84,28 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
     },
   })
 
-  const getErrorMessage = () => {
+  // A freeze during the event: planning is free, starting may need a justification.
+  const { data: freezes = [] } = useFreezes()
+  const { type, service, environment, startDate, endDate } = formData.attributes
+  const from = startDate ? new Date(startDate) : new Date()
+  const freeze = type === EventType.DEPLOYMENT || type === EventType.OPERATION
+    ? freezes.filter((f) => covers(f, service, environment) && overlaps(f, from, endDate ? new Date(endDate) : from)).sort(strictFirst)[0]
+    : undefined
+  const frozen = createMutation.isError && needsJustification(createMutation.error)
+  const freezeNotice = (
+    <>
+      {freeze && (
+        <p role="status" className="mb-4 border border-current bg-status-run-wash px-3 py-2 text-small text-status-run">
+          {freeze.strict ? 'Strict freeze' : 'Freeze'} during this event: {freeze.title}, until {new Date(freeze.endsAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.{freeze.strict && ' Starting it will need a justification.'}
+        </p>
+      )}
+      {frozen && createMutation.variables && (
+        <NameDialog title="Freeze in force" description={getErrorMessage()} action="Start anyway" label="Justification" placeholder="Why it cannot wait" onConfirm={(freeze_justification) => createMutation.mutate({ ...createMutation.variables, freeze_justification })} onClose={() => createMutation.reset()} />
+      )}
+    </>
+  )
+
+  function getErrorMessage() {
     if (!createMutation.isError) return ''
     const errorMessage = apiErrorMessage(createMutation.error, 'Unknown error')
     // The message names what holds the lock.
@@ -523,8 +547,9 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
         submitLabel={createMutation.isPending ? 'Creating...' : 'Create Event'}
         submitIcon={<Plus className="w-4 h-4" />}
         submitting={createMutation.isPending}
-        error={createMutation.isError ? getErrorMessage() : undefined}
+        error={createMutation.isError && !frozen ? getErrorMessage() : undefined}
       >
+        {freezeNotice}
         {body}
       </FormPanel>
     )
@@ -543,7 +568,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
           </p>
         </div>
 
-        {createMutation.isError && (
+        {createMutation.isError && !frozen && (
           <div className="flex items-start gap-3 p-4 rounded-xl mb-8" style={{ background: 'var(--status-fail-wash)', border: '1px solid var(--status-fail)' }}>
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--status-fail)' }} />
             <div>
@@ -560,6 +585,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
         {showToast && <Toast message="Event created successfully!" onClose={() => setShowToast(false)} />}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {freezeNotice}
           {body}
 
           {/* Form Actions */}

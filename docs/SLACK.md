@@ -9,6 +9,7 @@ Tracker includes its Slack bot. It replaces the separate `tracker-slack` applica
 - Every event starting today gets a message in the channel of its type, whether it comes from Slack, the web interface or the API. The check runs every minute.
 - The message has buttons to edit, approve, reject or close the event, and a menu to change its status.
 - The message follows the event: its text and reaction change wherever the change is made, and the thread tells who changed the status.
+- During a strict [freeze](./FREEZES.md), starting an event asks for a justification.
 - A digest of the day goes to the deployment channel every morning.
 
 ## Slack app

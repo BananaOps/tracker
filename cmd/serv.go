@@ -19,6 +19,7 @@ import (
 	authv1 "github.com/bananaops/tracker/generated/proto/auth/v1alpha1"
 	catalog "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	event "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
+	freeze "github.com/bananaops/tracker/generated/proto/freeze/v1alpha1"
 	lock "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
 	"github.com/bananaops/tracker/internal/auth"
 	"github.com/bananaops/tracker/internal/auth/identity"
@@ -117,6 +118,10 @@ var serv = &cobra.Command{
 		catalogs := server.NewCatalog()
 		catalog.RegisterCatalogServiceServer(grpcServer, catalogs)
 
+		// register freeze service
+		freezes := server.NewFreeze()
+		freeze.RegisterFreezeServiceServer(grpcServer, freezes)
+
 		// register auth service
 		authService := server.NewAuth(userStore, teamStore, keyStore, authCfg)
 		authv1.RegisterAuthServiceServer(grpcServer, authService)
@@ -146,6 +151,11 @@ var serv = &cobra.Command{
 		}
 
 		err = catalog.RegisterCatalogServiceHandlerServer(ctx, mux, catalogs)
+		if err != nil {
+			panic(err)
+		}
+
+		err = freeze.RegisterFreezeServiceHandlerServer(ctx, mux, freezes)
 		if err != nil {
 			panic(err)
 		}

@@ -16,6 +16,10 @@
       "name": "EventService"
     },
     {
+      "name": "FreezeService",
+      "description": "Periods during which deployments and operations should not start"
+    },
+    {
       "name": "LockService"
     }
   ],
@@ -1404,6 +1408,124 @@
         ]
       }
     },
+    "/api/v1alpha1/freezes": {
+      "get": {
+        "operationId": "FreezeService_ListFreezes",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1alpha1ListFreezesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "FreezeService"
+        ]
+      },
+      "post": {
+        "operationId": "FreezeService_CreateFreeze",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1alpha1CreateFreezeResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "freeze",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1alpha1Freeze"
+            }
+          }
+        ],
+        "tags": [
+          "FreezeService"
+        ]
+      }
+    },
+    "/api/v1alpha1/freezes/{id}": {
+      "delete": {
+        "operationId": "FreezeService_DeleteFreeze",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1alpha1DeleteFreezeResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "FreezeService"
+        ]
+      },
+      "put": {
+        "operationId": "FreezeService_UpdateFreeze",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1alpha1UpdateFreezeResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "freeze",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1alpha1Freeze"
+            }
+          }
+        ],
+        "tags": [
+          "FreezeService"
+        ]
+      }
+    },
     "/api/v1alpha1/lock": {
       "post": {
         "operationId": "LockService_CreateLock",
@@ -2096,6 +2218,10 @@
         },
         "slack_id": {
           "type": "string"
+        },
+        "freeze_justification": {
+          "type": "string",
+          "title": "Why a deployment or an operation starts during a strict freeze"
         }
       }
     },
@@ -2104,6 +2230,14 @@
       "properties": {
         "event": {
           "$ref": "#/definitions/v1alpha1Event"
+        }
+      }
+    },
+    "v1alpha1CreateFreezeResponse": {
+      "type": "object",
+      "properties": {
+        "freeze": {
+          "$ref": "#/definitions/v1alpha1Freeze"
         }
       }
     },
@@ -2369,6 +2503,9 @@
         }
       }
     },
+    "v1alpha1DeleteFreezeResponse": {
+      "type": "object"
+    },
     "v1alpha1DeleteTeamResponse": {
       "type": "object"
     },
@@ -2551,6 +2688,50 @@
         },
         "slack_id": {
           "type": "string"
+        }
+      }
+    },
+    "v1alpha1Freeze": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "strict": {
+          "type": "boolean",
+          "title": "Starting during a strict freeze needs a justification"
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Names of environments, such as production. Empty: every environment"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "Empty: every service"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_by": {
+          "type": "string",
+          "title": "Set by the server"
         }
       }
     },
@@ -2820,6 +3001,19 @@
         "total_count": {
           "type": "integer",
           "format": "int64"
+        }
+      }
+    },
+    "v1alpha1ListFreezesResponse": {
+      "type": "object",
+      "properties": {
+        "freezes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1alpha1Freeze"
+          },
+          "title": "Latest start first"
         }
       }
     },
@@ -3190,6 +3384,10 @@
         },
         "id": {
           "type": "string"
+        },
+        "freeze_justification": {
+          "type": "string",
+          "title": "Why a deployment or an operation starts during a strict freeze"
         }
       }
     },
@@ -3198,6 +3396,14 @@
       "properties": {
         "event": {
           "$ref": "#/definitions/v1alpha1Event"
+        }
+      }
+    },
+    "v1alpha1UpdateFreezeResponse": {
+      "type": "object",
+      "properties": {
+        "freeze": {
+          "$ref": "#/definitions/v1alpha1Freeze"
         }
       }
     },

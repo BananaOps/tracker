@@ -16,6 +16,7 @@ import (
 	eventv1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/slack-go/slack"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -191,6 +192,9 @@ func (b *Bot) submit(ctx context.Context, i slack.InteractionCallback) error {
 		return errors.New("this form is no longer valid, open it again")
 	}
 	form := values(i.View.State.Values)
+	if i.View.CallbackID == callbackJustify {
+		return b.submitJustification(ctx, i, meta, form)
+	}
 	if i.View.CallbackID == callbackEdit {
 		return b.submitEdit(ctx, i, meta, form)
 	}
@@ -326,10 +330,13 @@ func (b *Bot) apply(ctx context.Context, action slack.BlockAction, id string, i 
 	}
 
 	if target := chosen.statusFor(e.GetAttributes().GetType()); target != eventv1.Status_STATUS_UNSPECIFIED {
-		_, err = b.update(ctx, e, i.User.Name, func(req *eventv1.UpdateEventRequest) error {
-			req.Attributes.Status = target
-			return nil
-		})
+		err = b.setStatus(ctx, e, i.User.Name, target, "")
+		// A strict freeze asks why. The trigger is still fresh.
+		if status.Code(err) == codes.FailedPrecondition {
+			meta := formMetadata{EventID: e.GetMetadata().GetId(), Channel: i.Channel.ID, TS: i.Message.Timestamp, Step: chosen.value}
+			_, err = b.api.OpenViewContext(ctx, i.TriggerID, justificationForm(meta, errorText(err, 1000)))
+			return err
+		}
 	} else {
 		err = b.record(ctx, e, i.User.Name, eventv1.ChangeType_commented, chosen.done)
 	}
@@ -337,6 +344,36 @@ func (b *Bot) apply(ctx context.Context, action slack.BlockAction, id string, i 
 		return err
 	}
 	return b.mark(ctx, i, chosen.emoji, chosen.done)
+}
+
+func (b *Bot) setStatus(ctx context.Context, e *eventv1.Event, user string, target eventv1.Status, justification string) error {
+	_, err := b.update(ctx, e, user, func(req *eventv1.UpdateEventRequest) error {
+		req.Attributes.Status = target
+		req.FreezeJustification = justification
+		return nil
+	})
+	return err
+}
+
+// submitJustification applies the status a strict freeze had refused.
+func (b *Bot) submitJustification(ctx context.Context, i slack.InteractionCallback, meta formMetadata, form values) error {
+	chosen, ok := stepOf(meta.Step)
+	if !ok {
+		return fmt.Errorf("unknown status %q", meta.Step)
+	}
+	e, err := b.eventOf(ctx, meta.EventID, meta.Channel, meta.TS)
+	if err != nil {
+		return err
+	}
+	why, _ := form.get(fieldTitle)
+	if err := b.setStatus(ctx, e, i.User.Name, chosen.statusFor(e.GetAttributes().GetType()), why.Value); err != nil {
+		return err
+	}
+	i.Channel.ID, i.Message.Timestamp = meta.Channel, meta.TS
+	b.background("tell about a justified start", func(ctx context.Context) error {
+		return b.mark(ctx, i, chosen.emoji, chosen.done+" despite a freeze ("+escape(truncate(why.Value, 300))+")")
+	})
+	return nil
 }
 
 func (b *Bot) review(ctx context.Context, e *eventv1.Event, i slack.InteractionCallback, change eventv1.ChangeType, emoji, label string) error {

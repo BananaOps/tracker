@@ -42,6 +42,8 @@ With Helm, create a Secret with one of the two tokens as key and set `integratio
 
 **Locks.** A deployment of a locked service is still recorded: refusing it would not stop it, only hide it. It takes no lock, and its history says who held the service. To stop it for real, check the lock in the pipeline, see [LOCKS.md](./LOCKS.md).
 
+**Freezes.** A deployment during a [freeze](./FREEZES.md) is recorded too, with a note in its history.
+
 **Slack.** With the [Slack bot](./SLACK.md), these events are posted like the others, pre-production included. Remove `staging` from `INTEGRATION_ENVIRONMENTS` if that is too much.
 
 ## Troubleshooting

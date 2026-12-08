@@ -6,6 +6,7 @@
 - [Events](./EVENTS.md)
 - [Catalog](./CATALOG.md)
 - [Locks](./LOCKS.md)
+- [Freezes](./FREEZES.md)
 - [Links](./LINKS.md)
 
 ## Install and configure

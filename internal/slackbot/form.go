@@ -17,6 +17,8 @@ import (
 const (
 	callbackCreate = "event-create"
 	callbackEdit   = "event-edit"
+	// callbackJustify starts an event during a strict freeze
+	callbackJustify = "event-justify"
 
 	notifyRelease = "release"
 	notifySupport = "support"
@@ -53,6 +55,8 @@ type formMetadata struct {
 	EventID string       `json:"event_id,omitempty"`
 	Channel string       `json:"channel,omitempty"`
 	TS      string       `json:"ts,omitempty"`
+	// Step is the status a freeze refused, for callbackJustify.
+	Step string `json:"step,omitempty"`
 }
 
 func input(block, label string, optional bool, element slack.BlockElement) *slack.InputBlock {
@@ -211,6 +215,23 @@ func (b *Bot) form(ctx context.Context, callback string, meta formMetadata, e *e
 		Submit:          plain("Submit"),
 		Close:           plain("Cancel"),
 		Blocks:          slack.Blocks{BlockSet: blocks},
+	}
+}
+
+// justificationForm asks why an event starts during a strict freeze.
+func justificationForm(meta formMetadata, refusal string) slack.ModalViewRequest {
+	return slack.ModalViewRequest{
+		Type:            slack.VTModal,
+		CallbackID:      callbackJustify,
+		PrivateMetadata: encodeMetadata(meta),
+		Title:           plain("Freeze in force"),
+		Submit:          plain("Start anyway"),
+		Close:           plain("Cancel"),
+		Blocks: slack.Blocks{BlockSet: []slack.Block{
+			slack.NewSectionBlock(slack.NewTextBlockObject(slack.PlainTextType, refusal, false, false), nil, nil),
+			// The block id is where errors are shown, see handleInteraction.
+			textInput(fieldTitle, "Justification", "", false, true),
+		}},
 	}
 }
 

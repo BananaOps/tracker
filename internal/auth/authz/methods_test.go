@@ -13,6 +13,7 @@ import (
 	_ "github.com/bananaops/tracker/generated/proto/auth/v1alpha1"
 	_ "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	_ "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
+	_ "github.com/bananaops/tracker/generated/proto/freeze/v1alpha1"
 	_ "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
 )
 

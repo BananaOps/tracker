@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package tracker.freeze.v1alpha1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+option go_package = "proto/freeze/v1alpha1";
+
+// Periods during which deployments and operations should not start
+service FreezeService {
+  rpc CreateFreeze(CreateFreezeRequest) returns (CreateFreezeResponse) {
+    option (google.api.http) = {
+      post: "/api/v1alpha1/freezes"
+      body: "freeze"
+    };
+  }
+  rpc UpdateFreeze(UpdateFreezeRequest) returns (UpdateFreezeResponse) {
+    option (google.api.http) = {
+      put: "/api/v1alpha1/freezes/{id}"
+      body: "freeze"
+    };
+  }
+  rpc DeleteFreeze(DeleteFreezeRequest) returns (DeleteFreezeResponse) {
+    option (google.api.http) = {delete: "/api/v1alpha1/freezes/{id}"};
+  }
+  rpc ListFreezes(ListFreezesRequest) returns (ListFreezesResponse) {
+    option (google.api.http) = {get: "/api/v1alpha1/freezes"};
+  }
+}
+
+message Freeze {
+  string id = 1;
+  string title = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  string description = 3;
+  // Starting during a strict freeze needs a justification
+  bool strict = 4;
+  // Names of environments, such as production. Empty: every environment
+  repeated string environments = 5;
+  // Empty: every service
+  repeated string services = 6;
+  google.protobuf.Timestamp starts_at = 7 [(validate.rules).timestamp.required = true];
+  google.protobuf.Timestamp ends_at = 8 [(validate.rules).timestamp.required = true];
+  // Set by the server
+  string created_by = 9;
+}
+
+message CreateFreezeRequest {
+  Freeze freeze = 1 [(validate.rules).message.required = true];
+}
+
+message CreateFreezeResponse {
+  Freeze freeze = 1;
+}
+
+message UpdateFreezeRequest {
+  string id = 1;
+  Freeze freeze = 2 [(validate.rules).message.required = true];
+}
+
+message UpdateFreezeResponse {
+  Freeze freeze = 1;
+}
+
+message DeleteFreezeRequest {
+  string id = 1;
+}
+
+message DeleteFreezeResponse {}
+
+message ListFreezesRequest {}
+
+message ListFreezesResponse {
+  // Latest start first
+  repeated Freeze freezes = 1;
+}

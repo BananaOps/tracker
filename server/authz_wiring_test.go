@@ -7,6 +7,7 @@ import (
 
 	catalogv1 "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	eventv1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
+	freezev1 "github.com/bananaops/tracker/generated/proto/freeze/v1alpha1"
 	lockv1 "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
 	"github.com/bananaops/tracker/internal/auth"
 	"github.com/stretchr/testify/assert"
@@ -27,6 +28,7 @@ func TestExistingServicesAreGuarded(t *testing.T) {
 		{"EventService", &Event{}, eventv1.EventService_ServiceDesc},
 		{"CatalogService", &Catalog{}, catalogv1.CatalogService_ServiceDesc},
 		{"LockService", &Lock{}, lockv1.LockService_ServiceDesc},
+		{"FreezeService", &Freeze{}, freezev1.FreezeService_ServiceDesc},
 	}
 	for _, svc := range services {
 		v := reflect.ValueOf(svc.impl)

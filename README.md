@@ -245,6 +245,7 @@ npm run dev
 - [📖 User Guide](./docs/USER_GUIDE.md) - How to use Tracker
 - [📊 Events Guide](./docs/EVENTS.md) - Working with events
 - [📦 Catalog Guide](./docs/CATALOG.md) - Managing service catalog
+- [❄️ Freezes](./docs/FREEZES.md) - Hold deployments during sensitive periods
 - [🔒 Locks Guide](./docs/LOCKS.md) - Distributed locking
 
 ### API Documentation

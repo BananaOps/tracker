@@ -27,7 +27,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'catalog:read': 'Read the service catalog',
   'catalog:write': 'Create and edit catalog services',
   'lock:read': 'Read locks',
-  'lock:write': 'Create and release locks',
+  'lock:write': 'Create and release locks, manage freezes',
   'links:read': 'Read links',
   'links:write': 'Create and edit links',
   'access:manage': 'Manage users, teams and API keys',
