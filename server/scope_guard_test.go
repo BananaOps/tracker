@@ -329,12 +329,13 @@ var httpRouteSites = map[string]struct {
 	calls  int
 	reason string
 }{
-	"links.go":       {4, "custom links carry no service field"},
-	"homer.go":       {1, "proxy of an external Homer dashboard, no Tracker service data"},
-	"auth_http.go":   {1, "login, logout and password change act on the caller only"},
-	"auth_oidc.go":   {1, "OpenID Connect login flow, no service data"},
-	"mcp.go":         {1, "MCP tools call the scoped event, lock and catalog RPCs in process (mcp_test.go)"},
-	"../cmd/serv.go": {3, "swagger.json, docs and config.js are static, no service data"},
+	"links.go":          {4, "custom links carry no service field"},
+	"homer.go":          {1, "proxy of an external Homer dashboard, no Tracker service data"},
+	"auth_http.go":      {1, "login, logout and password change act on the caller only"},
+	"auth_oidc.go":      {1, "OpenID Connect login flow, no service data"},
+	"gitlab_webhook.go": {1, "GitLab webhook, authenticated by its signature: records events, returns only their id"},
+	"mcp.go":            {1, "MCP tools call the scoped event, lock and catalog RPCs in process (mcp_test.go)"},
+	"../cmd/serv.go":    {3, "swagger.json, docs and config.js are static, no service data"},
 }
 
 func TestCustomHTTPRoutesDeclareAScopeStance(t *testing.T) {

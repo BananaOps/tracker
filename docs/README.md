@@ -14,6 +14,7 @@
 - [Configuration](./CONFIGURATION.md)
 - [Authentication](./AUTHENTICATION.md)
 - [Slack bot](./SLACK.md)
+- [GitLab deployments](./INTEGRATIONS.md)
 - [Helm chart](../helm/tracker/README.md)
 
 ## Integrate and develop

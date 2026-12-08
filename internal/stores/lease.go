@@ -14,7 +14,10 @@ import (
 type LeaseStore struct{ coll *mongo.Collection }
 
 // NewLeaseStore returns the lease store.
-func NewLeaseStore() *LeaseStore { return &LeaseStore{coll: NewClient("leases")} }
+func NewLeaseStore() *LeaseStore { return NewLeaseStoreFromCollection(NewClient("leases")) }
+
+// NewLeaseStoreFromCollection wraps an existing collection (tests).
+func NewLeaseStoreFromCollection(coll *mongo.Collection) *LeaseStore { return &LeaseStore{coll: coll} }
 
 // Acquire takes the lease of key for d. It returns false when another holder
 // has it. A lease left by a crashed replica is free again once expired.

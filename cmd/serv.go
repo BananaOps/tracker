@@ -24,6 +24,7 @@ import (
 	"github.com/bananaops/tracker/internal/auth/identity"
 	"github.com/bananaops/tracker/internal/auth/sso"
 	"github.com/bananaops/tracker/internal/config"
+	"github.com/bananaops/tracker/internal/integrations"
 	"github.com/bananaops/tracker/internal/slackbot"
 	store "github.com/bananaops/tracker/internal/stores"
 	"github.com/bananaops/tracker/server"
@@ -187,6 +188,22 @@ var serv = &cobra.Command{
 				log.Fatalf("cannot register the MCP endpoint: %v", err)
 			}
 			slog.Info("MCP endpoint available at " + server.MCPPath)
+		}
+
+		// GitLab deployment webhook
+		integrationsCfg, err := integrations.LoadConfig(os.LookupEnv)
+		if err != nil {
+			log.Fatalf("invalid integrations configuration: %v", err)
+		}
+		for _, warning := range integrationsCfg.Warnings {
+			slog.Warn(warning)
+		}
+		if integrationsCfg.GitLabEnabled() {
+			webhook := &server.GitLabWebhook{Config: integrationsCfg, Events: events, Catalogs: catalogs, Deployments: store.NewDeploymentStore(), Leases: store.NewLeaseStore()}
+			if err := webhook.Register(mux); err != nil {
+				log.Fatalf("cannot register the GitLab webhook: %v", err)
+			}
+			slog.Info("GitLab webhook available at "+server.GitLabWebhookPath, integrationsCfg.LogAttrs()...)
 		}
 
 		// Slack bot: commands, forms and messages

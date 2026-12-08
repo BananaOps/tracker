@@ -100,3 +100,22 @@ func (e *Lock) undoLock(ctx context.Context, lock *v1alpha1.Lock) {
 		e.logger.Error("failed to release the lock of an event that was not saved", "lock_id", lock.GetId(), "error", err)
 	}
 }
+
+type observedKey struct{}
+
+// withObservedDeployment marks a call that records a deployment happening
+// elsewhere. Refusing it because the service is locked would not stop the
+// deployment, only hide it: the event is saved without a lock, and its history
+// tells what held the service.
+func withObservedDeployment(ctx context.Context) context.Context {
+	return context.WithValue(ctx, observedKey{}, true)
+}
+
+// observedConflict returns the comment to record in place of the refusal err,
+// or "" when the refusal stands.
+func observedConflict(ctx context.Context, err error) string {
+	if ctx.Value(observedKey{}) == nil || status.Code(err) != codes.AlreadyExists {
+		return ""
+	}
+	return "Deployed although " + status.Convert(err).Message()
+}

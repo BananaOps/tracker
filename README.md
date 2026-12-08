@@ -250,6 +250,7 @@ npm run dev
 ### API Documentation
 - [🔌 API Specification](./docs/api-specification.md) - API reference
 - [📚 Swagger UI](http://localhost:8080/docs) - Interactive API docs (when running)
+- [🦊 GitLab deployments](./docs/INTEGRATIONS.md) - Record deployments from a GitLab webhook
 - [💬 Slack bot](./docs/SLACK.md) - Commands, forms, messages and daily digest
 - [🤖 MCP Server](./docs/MCP_SERVER.md) - Model Context Protocol server for AI agents
 

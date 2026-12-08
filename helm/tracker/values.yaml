@@ -130,6 +130,15 @@ auth:
     usernameClaim: ""
     buttonLabel: ""
 
+# GitLab deployment webhook, see docs/INTEGRATIONS.md
+integrations:
+  gitlab:
+    # Existing Secret holding INTEGRATION_GITLAB_SIGNING_TOKEN, or
+    # INTEGRATION_GITLAB_SECRET_TOKEN for an older GitLab
+    existingSecret: ""
+  # GitLab environments to record, e.g. production=production,staging=preproduction
+  environments: ""
+
 # More environment variables, as in a container spec
 extraEnv: []
 extraEnvFrom: []
