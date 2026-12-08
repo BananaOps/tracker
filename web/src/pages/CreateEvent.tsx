@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useMyName } from '../contexts/auth'
 import { apiErrorMessage } from '../lib/errors'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { eventsApi } from '../lib/api'
@@ -23,6 +24,7 @@ interface CreateEventProps {
 }
 
 export default function CreateEvent({ asPanel = false, onClose, onSuccess }: CreateEventProps = {}) {
+  const me = useMyName()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showToast, setShowToast] = useState(false)
@@ -52,7 +54,7 @@ export default function CreateEvent({ asPanel = false, onClose, onSuccess }: Cre
       service: '',
       status: Status.OPEN,
       environment: Environment.PRODUCTION,
-      owner: '',
+      owner: me,
       startDate: defaultStartDate,
       endDate: defaultEndDate,
     },

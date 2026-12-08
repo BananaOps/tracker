@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { eventsApi } from '../lib/api'
 import { catalogListQuery } from '../lib/queries'
 import { useNavigate } from 'react-router-dom'
+import { useMyName } from '../contexts/auth'
 import { EventType, Priority, Status, Environment } from '../types/api'
 import type { CreateEventRequest } from '../types/api'
 import { convertEventForAPI } from '../lib/apiConverters'
@@ -22,6 +23,7 @@ interface CreateRpaOperationProps {
 }
 
 export default function CreateRpaOperation({ asPanel = false, onClose, onSuccess }: CreateRpaOperationProps = {}) {
+  const me = useMyName()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showToast, setShowToast] = useState(false)
@@ -45,7 +47,7 @@ export default function CreateRpaOperation({ asPanel = false, onClose, onSuccess
       service: '',
       status: Status.START,
       environment: Environment.PRODUCTION,
-      owner: '',
+      owner: me,
       startDate: defaultStartDate,
     },
     links: {},

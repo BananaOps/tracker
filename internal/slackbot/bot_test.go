@@ -118,6 +118,7 @@ func newFixture(t *testing.T) *fixture {
 		Channels: map[eventv1.Type]string{eventv1.Type_deployment: "deployments", eventv1.Type_drift: "drifts"},
 	}
 	bot := slackbot.New(cfg, events, catalogs, store.NewLeaseStore(), server.RPCContext, slack.OptionAPIURL(srv.URL+"/"))
+	events.OnUpdate = bot.EventUpdated
 	mux := runtime.NewServeMux()
 	require.NoError(t, bot.Register(mux))
 	return &fixture{t, bot, fake, mux, events}
@@ -346,6 +347,40 @@ func TestEditKeepsWhatTheFormDoesNotShow(t *testing.T) {
 	updates := f.slack.take("chat.update")
 	require.Len(t, updates, 1)
 	require.Equal(t, "1690000000.000200", updates[0].Get("ts"))
+}
+
+func TestMessageFollowsAChangeMadeElsewhere(t *testing.T) {
+	f := newFixture(t)
+	e := f.create("Upgrade", "C0123456789-1700000000.000100", eventv1.Type_deployment, eventv1.Environment_production)
+	save := func(status eventv1.Status, title string) {
+		e.Attributes.Status = status
+		_, err := f.events.UpdateEvent(server.RPCContext(auth.WithActor(admin(), "alex"), eventv1.EventService_UpdateEvent_FullMethodName), &eventv1.UpdateEventRequest{Id: e.Metadata.Id, Title: title, Attributes: e.Attributes})
+		require.NoError(t, err)
+		f.bot.Wait()
+	}
+	save(eventv1.Status_in_progress, "Upgrade")
+	updates := f.slack.take("chat.update")
+	require.Len(t, updates, 1)
+	require.Equal(t, "1700000000.000100", updates[0].Get("ts"))
+	require.Contains(t, updates[0].Get("blocks"), "In progress")
+	posts := f.slack.take("chat.postMessage")
+	require.Len(t, posts, 1)
+	require.Equal(t, "🔄 In progress by alex", posts[0].Get("text"))
+	require.Equal(t, "arrows_counterclockwise", f.slack.take("reactions.add")[0].Get("name"))
+
+	// Another edit refreshes the message and says nothing in the thread.
+	save(eventv1.Status_in_progress, "Upgrade to 2.0")
+	require.Len(t, f.slack.take("chat.update"), 2)
+	require.Len(t, f.slack.take("chat.postMessage"), 1)
+}
+
+func TestStatusChosenInSlackIsToldOnce(t *testing.T) {
+	f := newFixture(t)
+	e := f.create("Upgrade", "C0123456789-1700000000.000200", eventv1.Type_deployment, eventv1.Environment_production)
+	f.click("1700000000.000200", map[string]any{"action_id": "action", "block_id": "status:" + e.Metadata.Id, "selected_option": map[string]any{"value": "done"}})
+	require.Len(t, f.slack.take("chat.postMessage"), 1)
+	require.Len(t, f.slack.take("reactions.add"), 1)
+	require.Len(t, f.slack.take("chat.update"), 1)
 }
 
 func TestConcurrentSyncsPostOnce(t *testing.T) {

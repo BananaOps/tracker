@@ -154,6 +154,7 @@ func (b *Bot) summary(e *eventv1.Event) string {
 		return "No"
 	}
 
+	add(statusEmoji(a.GetStatus())+" *Status:*", statusLabel(a.GetStatus()))
 	add("📦 *Project:*", escape(a.GetService()))
 	if a.GetStartDate() != nil {
 		add("📅 *Start:*", b.date(a.GetStartDate(), "2006-01-02 15:04 MST"))
@@ -219,6 +220,30 @@ func (b *Bot) message(e *eventv1.Event) []slack.MsgOption {
 			slack.NewActionBlock(statusBlock+id, slack.NewOptionsSelectBlockElement(slack.OptTypeStatic, plain("Change status"), actionStatus, options...)),
 		),
 	}
+}
+
+// statusLabel writes a status for people: in_progress becomes In progress.
+func statusLabel(s eventv1.Status) string {
+	if s == eventv1.Status_STATUS_UNSPECIFIED {
+		return ""
+	}
+	label := strings.ReplaceAll(s.String(), "_", " ")
+	return strings.ToUpper(label[:1]) + label[1:]
+}
+
+// statusReaction is the reaction the bot leaves on a message for a status.
+func statusReaction(s eventv1.Status) string {
+	switch s {
+	case eventv1.Status_start, eventv1.Status_in_progress:
+		return "arrows_counterclockwise"
+	case eventv1.Status_success, eventv1.Status_done, eventv1.Status_close:
+		return "white_check_mark"
+	case eventv1.Status_failure, eventv1.Status_error:
+		return "x"
+	case eventv1.Status_planned:
+		return "calendar"
+	}
+	return ""
 }
 
 func statusEmoji(s eventv1.Status) string {

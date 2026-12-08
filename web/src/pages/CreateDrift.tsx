@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { eventsApi } from '../lib/api'
 import { catalogListQuery } from '../lib/queries'
 import { useNavigate } from 'react-router-dom'
+import { useMyName } from '../contexts/auth'
 import { EventType, Priority, Status, Environment } from '../types/api'
 import type { CreateEventRequest } from '../types/api'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -23,6 +24,7 @@ interface CreateDriftProps {
 }
 
 export default function CreateDrift({ asPanel = false, onClose, onSuccess }: CreateDriftProps = {}) {
+  const me = useMyName()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showToast, setShowToast] = useState(false)
@@ -44,7 +46,7 @@ export default function CreateDrift({ asPanel = false, onClose, onSuccess }: Cre
       status: Status.OPEN,
       environment: Environment.PRODUCTION,
       impact: false,
-      owner: '',
+      owner: me,
     },
     links: {},
   })

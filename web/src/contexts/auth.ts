@@ -27,3 +27,9 @@ export function useCan(perm: Permission, service?: string): boolean {
   const { hasPermission, inScope } = useAuth()
   return hasPermission(perm) && (service === undefined || inScope(service))
 }
+
+/** The signed-in user, to fill in who owns or locks something. */
+export function useMyName(): string {
+  const { principal } = useAuth()
+  return principal.kind === 'user' ? principal.username : ''
+}

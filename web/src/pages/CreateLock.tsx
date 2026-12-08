@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent, type ReactNode } from 'react'
+import { useMyName } from '../contexts/auth'
 import { apiErrorMessage } from '../lib/errors'
 import { useNavigate } from 'react-router-dom'
 import { locksApi, catalogApi } from '../lib/api'
@@ -16,6 +17,7 @@ interface CreateLockProps {
 }
 
 export default function CreateLock({ asPanel = false, onClose, onSuccess }: CreateLockProps = {}) {
+  const me = useMyName()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +26,7 @@ export default function CreateLock({ asPanel = false, onClose, onSuccess }: Crea
   
   const [formData, setFormData] = useState({
     service: '',
-    who: '',
+    who: me,
     environment: '',
     resource: '',
     event_id: '',

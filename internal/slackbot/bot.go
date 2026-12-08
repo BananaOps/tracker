@@ -224,6 +224,40 @@ func (b *Bot) post(ctx context.Context, e *eventv1.Event) (bool, error) {
 	return true, nil
 }
 
+// EventUpdated keeps the message of an event in line with it, wherever the
+// change was made. The thread tells about a new status, unless it was chosen
+// in Slack, where the answer to the action already says so.
+func (b *Bot) EventUpdated(before, after *eventv1.Event, user, integration string) {
+	// tracker-slack stored no channel: its messages cannot be changed.
+	channel, ts, ok := strings.Cut(after.GetMetadata().GetSlackId(), "-")
+	if !ok {
+		return
+	}
+	id := after.GetMetadata().GetId()
+	status := after.GetAttributes().GetStatus()
+	tell := integration != principal().Username && before.GetAttributes().GetStatus() != status
+	b.background("refresh a message", func(ctx context.Context) error {
+		// Read again: updates may finish in another order.
+		e, err := b.eventOf(ctx, id, "", "")
+		if err != nil {
+			return err
+		}
+		if _, _, _, err := b.api.UpdateMessageContext(ctx, channel, ts, b.message(e)...); err != nil {
+			return fmt.Errorf("update message: %w", err)
+		}
+		if !tell {
+			return nil
+		}
+		if err := b.thread(ctx, channel, ts, fmt.Sprintf("%s %s by %s", statusEmoji(status), statusLabel(status), mention(user))); err != nil {
+			return err
+		}
+		if emoji := statusReaction(status); emoji != "" {
+			return b.react(ctx, channel, ts, emoji)
+		}
+		return nil
+	})
+}
+
 // today returns the events starting today, in the configured time zone.
 func (b *Bot) today(ctx context.Context) ([]*eventv1.Event, error) {
 	now := b.now().In(b.cfg.Location)

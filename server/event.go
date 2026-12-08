@@ -34,9 +34,10 @@ var (
 
 	eventDuration = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Name:    "tracker_event_duration_seconds",
-			Help:    "Duration of events in seconds",
-			Buckets: prometheus.DefBuckets,
+			Name: "tracker_event_duration_seconds",
+			Help: "Duration of events in seconds",
+			// From 10 seconds to a day: deployments and operations take minutes.
+			Buckets: []float64{10, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400, 28800, 86400},
 		},
 		[]string{"service", "status", "environment"},
 	)
@@ -47,6 +48,9 @@ type Event struct {
 	store       *store.EventStoreClient
 	lockService *Lock
 	logger      *slog.Logger
+	// OnUpdate, when set, is told about each saved update: who made it, and the
+	// integration it came through ("slack", "gitlab"), if any. It must not block.
+	OnUpdate func(before, after *v1alpha1.Event, user, integration string)
 }
 
 func NewEvent() *Event {
@@ -509,7 +513,8 @@ func (e *Event) UpdateEvent(
 	// later update of a finished event keeps it.
 	finished := event.Attributes.Status == v1alpha1.Status_failure || event.Attributes.Status == v1alpha1.Status_success
 	if finished && eventDatabase.Event.Attributes.Status != event.Attributes.Status {
-		duration := time.Since(eventDatabase.Event.Metadata.CreatedAt.AsTime())
+		now := time.Now()
+		duration := now.Sub(startedAt(eventDatabase.Event, now))
 		event.Metadata.Duration = durationpb.New(duration)
 		recordEvent(event.Attributes.Status.String(), event.Attributes.Service, event.Attributes.Environment.String(), duration)
 	}
@@ -626,6 +631,14 @@ func (e *Event) UpdateEvent(
 				"status", event.Attributes.Status.String(),
 			)
 		}
+	}
+
+	if e.OnUpdate != nil {
+		var integration string
+		if p, ok := auth.FromContext(ctx); ok && p.Kind == auth.KindIntegration {
+			integration = p.Username
+		}
+		e.OnUpdate(eventDatabase.Event, eventResult.Event, user, integration)
 	}
 
 	return eventResult, nil
@@ -852,6 +865,23 @@ func (e *Event) AddSlackId(
 	return &v1alpha1.AddSlackIdResponse{
 		Event: updatedEvent,
 	}, nil
+}
+
+// startedAt tells when the work of an event began: when it was last set
+// running, or its start date, or its creation. A deployment planned on Monday
+// and run on Thursday did not last three days.
+func startedAt(event *v1alpha1.Event, now time.Time) time.Time {
+	for i := len(event.GetChangelog()) - 1; i >= 0; i-- {
+		entry := event.GetChangelog()[i]
+		if entry.GetChangeType() == v1alpha1.ChangeType_status_changed &&
+			(entry.GetNewValue() == v1alpha1.Status_start.String() || entry.GetNewValue() == v1alpha1.Status_in_progress.String()) {
+			return entry.GetTimestamp().AsTime()
+		}
+	}
+	if start := event.GetAttributes().GetStartDate(); start != nil && start.AsTime().Before(now) {
+		return start.AsTime()
+	}
+	return event.GetMetadata().GetCreatedAt().AsTime()
 }
 
 func recordEvent(status string, service string, environment string, duration time.Duration) {
