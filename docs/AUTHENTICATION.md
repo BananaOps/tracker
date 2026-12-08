@@ -45,6 +45,12 @@ Set it to an empty value to require authentication everywhere:
 AUTH_ANONYMOUS_PERMISSIONS=
 ```
 
+## Who signs the history of an event
+
+The server writes the author and the date of each changelog entry. The author is the username, or `apikey:<prefix>` for an API key, and the Slack user for an action made in Slack. The `owner` of an event is a separate field that the client chooses.
+
+A visitor who is not logged in is not identified: the entry carries the name they give.
+
 ## Initial administrator
 
 On first start with an empty user collection, Tracker creates the built-in
