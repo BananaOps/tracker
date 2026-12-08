@@ -38,8 +38,6 @@ services:
       DEMO_MODE: ${DEMO_MODE:-true}
       BUY_ME_COFFEE_URL: ${BUY_ME_COFFEE_URL:-https://www.buymeacoffee.com/bananaops}
       
-      # Optional: Slack Integration
-      SLACK_EVENTS_CHANNEL_URL: ${SLACK_EVENTS_CHANNEL_URL:-}
       # Slack bot, see docs/SLACK.md
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
       SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}

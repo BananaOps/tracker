@@ -118,10 +118,10 @@ Créer un fichier `.env.local` pour personnaliser :
 
 ```env
 # API
-VITE_API_URL=http://localhost:8080
+VITE_BACKEND_URL=http://localhost:8080
 
 # Jira (pour les liens de tickets)
-VITE_JIRA_URL=https://your-company.atlassian.net
+VITE_JIRA_DOMAIN=your-company.atlassian.net
 
 # Slack (pour les liens de messages)
 VITE_SLACK_WORKSPACE=your-workspace

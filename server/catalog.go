@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	"github.com/bananaops/tracker/internal/auth/authz"
@@ -27,7 +26,7 @@ func NewCatalog() *Catalog {
 	return &Catalog{
 		UnimplementedCatalogServiceServer: v1alpha1.UnimplementedCatalogServiceServer{},
 		store:                             store.NewStoreCatalog(config.ConfigDatabase.CatalogCollection),
-		logger:                            slog.New(slog.NewJSONHandler(os.Stdout, nil)),
+		logger:                            slog.Default(),
 	}
 }
 

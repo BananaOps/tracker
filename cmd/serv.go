@@ -485,8 +485,12 @@ var serv = &cobra.Command{
 }
 
 func init() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
+	var level slog.Level
+	err := level.UnmarshalText([]byte(config.ConfigGeneral.LogLevel))
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})))
+	if err != nil {
+		slog.Warn("LOG_LEVEL is not debug, info, warn or error: using info", "value", config.ConfigGeneral.LogLevel)
+	}
 	rootCmd.AddCommand(serv)
 
 }

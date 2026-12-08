@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 
 	eventv1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
@@ -30,7 +29,7 @@ func NewLock() *Lock {
 		UnimplementedLockServiceServer: v1alpha1.UnimplementedLockServiceServer{},
 		store:                          *store.NewStoreLock(config.ConfigDatabase.LockCollection),
 		eventStore:                     store.NewStoreEvent(config.ConfigDatabase.EventCollection),
-		logger:                         slog.New(slog.NewJSONHandler(os.Stdout, nil)),
+		logger:                         slog.Default(),
 	}
 }
 
