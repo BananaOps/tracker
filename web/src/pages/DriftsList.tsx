@@ -19,6 +19,12 @@ import { formatDuration } from '../lib/events'
 import { EventType, Priority, Status, type Event } from '../types/api'
 
 const RESOLVED: string[] = [Status.DONE, Status.CLOSE, Status.SUCCESS]
+const UNRESOLVED = Object.values(Status).filter((status) => !RESOLVED.includes(status))
+// The All tab reads the latest ones, not the whole history.
+const LATEST = 500
+
+const newestFirst = (events: Event[] = []) =>
+  [...events].sort((a, b) => (parseTimestamp(b.metadata?.createdAt)?.getTime() ?? 0) - (parseTimestamp(a.metadata?.createdAt)?.getTime() ?? 0))
 
 export default function DriftsList() {
   const queryClient = useQueryClient()
@@ -30,18 +36,20 @@ export default function DriftsList() {
   const [prompt, setPrompt] = useState<{ kind: 'done' | 'ticket'; drift: Event } | null>(null)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['events', 'drifts'],
-    queryFn: () => eventsApi.search({ type: EventType.DRIFT }),
+  const { data: activeData, isLoading, isError } = useQuery({
+    queryKey: ['events', 'drifts', 'active'],
+    queryFn: () => eventsApi.search({ type: EventType.DRIFT, statuses: UNRESOLVED }),
     refetchInterval: 30_000,
   })
+  const { data: latestData } = useQuery({
+    queryKey: ['events', 'drifts', 'latest'],
+    queryFn: () => eventsApi.search({ type: EventType.DRIFT, perPage: LATEST }),
+  })
 
-  const all = useMemo(
-    () => [...(data?.events ?? [])].sort((a, b) => (parseTimestamp(b.metadata?.createdAt)?.getTime() ?? 0) - (parseTimestamp(a.metadata?.createdAt)?.getTime() ?? 0)),
-    [data],
-  )
-  const active = useMemo(() => all.filter((drift) => !RESOLVED.includes(drift.attributes.status)), [all])
-  const drifts = view === 'active' ? active : all
+  const active = useMemo(() => newestFirst(activeData?.events), [activeData])
+  const latest = useMemo(() => newestFirst(latestData?.events), [latestData])
+  const recorded = latestData?.totalCount ?? active.length
+  const drifts = view === 'active' ? active : latest
   const state = useEventFilters(drifts)
   const critical = active.filter((drift) => drift.attributes.status === Status.ERROR || drift.attributes.priority === Priority.P1).length
 
@@ -66,14 +74,15 @@ export default function DriftsList() {
   return (
     <PageBody>
       <MetricGrid>
-        <MetricTile label="Active drifts" value={active.length} sub={`${all.length} recorded`} />
+        <MetricTile label="Active drifts" value={active.length} sub={`${recorded} recorded`} />
         <MetricTile label="Critical" value={critical} tone={critical ? 'critical' : undefined} sub="P1 or in error" />
         <MetricTile label="Services" value={new Set(active.map((drift) => drift.attributes.service)).size} sub="With an active drift" />
-        <MetricTile label="Fixed" value={all.length - active.length} sub="Done or closed" />
+        <MetricTile label="Fixed" value={Math.max(0, recorded - active.length)} sub="Done or closed" />
       </MetricGrid>
 
-      <ViewTabs label="Drifts" value={view} onChange={setView} tabs={[{ value: 'active', label: 'Active', count: active.length }, { value: 'all', label: 'All', count: all.length }]} />
+      <ViewTabs label="Drifts" value={view} onChange={setView} tabs={[{ value: 'active', label: 'Active', count: active.length }, { value: 'all', label: 'All', count: recorded }]} />
       <FilterBar singleType events={drifts} state={state} />
+      {view === 'all' && recorded > latest.length && <p className="text-small text-muted">The {latest.length} latest drifts of {recorded}.</p>}
 
       <Panel>
         {state.filtered.length === 0 ? (

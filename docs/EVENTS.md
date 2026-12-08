@@ -205,6 +205,8 @@ curl "http://localhost:8080/api/v1alpha1/events/list?per_page=10&page=1"
 curl "http://localhost:8080/api/v1alpha1/events/list?per_page=10&page=2"
 ```
 
+Events come newest first. A page holds 1000 events by default and at most. `totalCount` counts them all.
+
 ### Search Events
 
 ```bash
@@ -217,6 +219,8 @@ GET /api/v1alpha1/events/search?priority=1&service=user-service&start_date=2024-
 - `type` (int): Filter by event type (1-5)
 - `environment` (int): Filter by environment (1-8)
 - `status` (int): Filter by status
+- `statuses` (repeated): Events in one of these statuses, e.g. `statuses=open&statuses=warning`
+- `per_page`, `page` (int): Newest first, 10000 events per page by default and at most
 - `start_date` (string): Filter events after this date (ISO 8601)
 - `end_date` (string): Filter events before this date (ISO 8601)
 

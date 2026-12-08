@@ -101,6 +101,7 @@ const (
 	changelogDefaultPerPage = 50
 	changelogMaxPerPage     = 1000
 	listEventsMaxPerPage    = 1000
+	searchEventsMaxPerPage  = 10000
 )
 
 // shouldCreateLock détermine si un lock doit être créé pour cet événement
@@ -315,12 +316,14 @@ func (e *Event) SearchEvents(
 	}
 
 	var eventsResult = &v1alpha1.SearchEventsResponse{}
-	eventsResult.Events, err = e.store.Search(ctx, authz.ScopeFromContext(ctx), filter)
+	perPage, page := pageBounds(i.GetPerPage().GetValue(), i.GetPage().GetValue(), searchEventsMaxPerPage)
+	var total int64
+	eventsResult.Events, total, err = e.store.SearchPage(ctx, authz.ScopeFromContext(ctx), filter, perPage, page)
 	if err != nil {
 		return nil, err
 	}
 	keepApprovalsOnly(eventsResult.Events)
-	eventsResult.TotalCount = uint32(len(eventsResult.Events))
+	eventsResult.TotalCount = uint32(total) // #nosec G115 -- a collection never holds 2^32 events
 
 	return eventsResult, nil
 }
@@ -339,27 +342,25 @@ func (e *Event) ListEvents(
 	var eventsResult = &v1alpha1.ListEventsResponse{}
 	var err error
 
-	// Without per_page the whole collection is returned, as before.
-	if perPage := i.GetPerPage().GetValue(); perPage > 0 {
-		page := max(int64(i.GetPage().GetValue()), 1)
-		var total int64
-		eventsResult.Events, total, err = e.store.ListPage(ctx, authz.ScopeFromContext(ctx), int64(min(perPage, listEventsMaxPerPage)), page)
-		if err != nil {
-			return nil, err
-		}
-		keepApprovalsOnly(eventsResult.Events)
-		eventsResult.TotalCount = uint32(total) // #nosec G115 -- a collection never holds 2^32 events
-		return eventsResult, nil
-	}
-
-	eventsResult.Events, err = e.store.List(ctx, authz.ScopeFromContext(ctx))
+	perPage, page := pageBounds(i.GetPerPage().GetValue(), i.GetPage().GetValue(), listEventsMaxPerPage)
+	var total int64
+	eventsResult.Events, total, err = e.store.ListPage(ctx, authz.ScopeFromContext(ctx), perPage, page)
 	if err != nil {
 		return nil, err
 	}
 	keepApprovalsOnly(eventsResult.Events)
-	eventsResult.TotalCount = uint32(len(eventsResult.Events))
-
+	eventsResult.TotalCount = uint32(total) // #nosec G115 -- a collection never holds 2^32 events
 	return eventsResult, nil
+}
+
+// pageBounds returns the page size and number asked for. The size is limit by
+// default and at most: an unbounded answer would exhaust the memory.
+func pageBounds(perPage uint32, page int32, limit int64) (int64, int64) {
+	size := int64(perPage)
+	if size == 0 || size > limit {
+		size = limit
+	}
+	return size, max(int64(page), 1)
 }
 
 func (e *Event) TodayEvents(

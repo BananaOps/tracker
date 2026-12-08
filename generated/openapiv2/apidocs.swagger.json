@@ -1024,6 +1024,50 @@
             "in": "query",
             "required": false,
             "type": "string"
+          },
+          {
+            "name": "statuses",
+            "description": "Events in one of these statuses",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "STATUS_UNSPECIFIED",
+                "start",
+                "failure",
+                "success",
+                "warning",
+                "error",
+                "snapshot",
+                "user_update",
+                "recommandation",
+                "open",
+                "close",
+                "done",
+                "in_progress",
+                "planned",
+                "waiting_approval"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "per_page",
+            "description": "Events per page, newest first. 10000 by default and at most",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "page",
+            "description": "Page number, from 1",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -3035,7 +3079,8 @@
         },
         "total_count": {
           "type": "integer",
-          "format": "int64"
+          "format": "int64",
+          "title": "Number of events that match, over all pages"
         }
       }
     },

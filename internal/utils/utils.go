@@ -30,6 +30,9 @@ func CreateFilter(e *v1alpha1.SearchEventsRequest) (map[string]interface{}, erro
 	if e.Status != 0 {
 		filter["attributes.status"] = e.Status
 	}
+	if len(e.Statuses) > 0 {
+		filter["attributes.status"] = bson.D{{Key: "$in", Value: e.Statuses}}
+	}
 	if e.Service != "" {
 		filter["attributes.service"] = e.Service
 	}
