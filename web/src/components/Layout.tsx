@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import {
   AlignLeft, BarChart3, BookOpen, Bot, Braces, CalendarDays, ChartGantt, Circle, ExternalLink, GitBranch, LayoutDashboard,
-  Link as LinkIcon, Lock, MessageSquare, Network, Orbit, PanelLeftClose, PanelLeftOpen, Plus, Blend,
+  KeyRound, Link as LinkIcon, Lock, MessageSquare, Network, Orbit, PanelLeftClose, PanelLeftOpen, Plus, Blend, ShieldCheck, Users,
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import OpenSourceBanner from './OpenSourceBanner'
@@ -15,8 +15,10 @@ import ImpactBanner from './ImpactBanner'
 import LinksSearch from './LinksSearch'
 import Logo from './Logo'
 import CreatePanelHost from './CreatePanelHost'
+import { UserMenu } from './auth/UserMenu'
 import { Menu, MenuItem } from './ui/menu'
 import { LiveDot, Loading } from './ui/panel'
+import { useAuth } from '../contexts/auth'
 import { useCreatePanel, type CreatePanelType } from '../contexts/createPanel'
 import { EventSheetProvider } from '../contexts/EventSheetContext'
 import { useNow } from '../hooks/useNow'
@@ -25,6 +27,7 @@ import { getSlackEventsChannelUrl } from '../config'
 import { eventWindow, findConflicts } from '../lib/events'
 import { catalogListQuery } from '../lib/queries'
 import { cn } from '../lib/utils'
+import type { Permission } from '../types/auth'
 
 type Icon = ComponentType<{ className?: string; strokeWidth?: number }>
 
@@ -34,6 +37,7 @@ interface NavItem {
   icon: Icon
   /** Opens outside the application, in a new tab. */
   external?: boolean
+  perm?: Permission
 }
 
 const USER_GUIDE = 'https://github.com/BananaOps/tracker/blob/main/docs/USER_GUIDE.md'
@@ -42,48 +46,56 @@ const navigation: { label: string; items: NavItem[] }[] = [
   {
     label: 'Operations',
     items: [
-      { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-      { name: 'Timeline', href: '/events/timeline', icon: AlignLeft },
-      { name: 'Streamline', href: '/events/streamline', icon: ChartGantt },
-      { name: 'Calendar', href: '/events/calendar', icon: CalendarDays },
-      { name: 'Overlaps', href: '/events/overlaps', icon: Blend },
-      { name: 'Insights', href: '/insights', icon: BarChart3 },
+      { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, perm: 'event:read' },
+      { name: 'Timeline', href: '/events/timeline', icon: AlignLeft, perm: 'event:read' },
+      { name: 'Streamline', href: '/events/streamline', icon: ChartGantt, perm: 'event:read' },
+      { name: 'Calendar', href: '/events/calendar', icon: CalendarDays, perm: 'event:read' },
+      { name: 'Overlaps', href: '/events/overlaps', icon: Blend, perm: 'event:read' },
+      { name: 'Insights', href: '/insights', icon: BarChart3, perm: 'event:read' },
     ],
   },
   {
     label: 'Services',
     items: [
-      { name: 'Catalog', href: '/catalog', icon: Orbit },
-      { name: 'Architecture', href: '/catalog/dependencies', icon: Network },
+      { name: 'Catalog', href: '/catalog', icon: Orbit, perm: 'catalog:read' },
+      { name: 'Architecture', href: '/catalog/dependencies', icon: Network, perm: 'catalog:read' },
     ],
   },
   {
     label: 'Infrastructure',
     items: [
-      { name: 'Drifts', href: '/drifts', icon: GitBranch },
-      { name: 'RPA usage', href: '/rpa', icon: Bot },
-      { name: 'Locks', href: '/locks', icon: Lock },
+      { name: 'Drifts', href: '/drifts', icon: GitBranch, perm: 'event:read' },
+      { name: 'RPA usage', href: '/rpa', icon: Bot, perm: 'event:read' },
+      { name: 'Locks', href: '/locks', icon: Lock, perm: 'lock:read' },
     ],
   },
   {
     label: 'Resources',
     items: [
-      { name: 'Links', href: '/links', icon: LinkIcon },
+      { name: 'Links', href: '/links', icon: LinkIcon, perm: 'links:read' },
       { name: 'Docs', href: USER_GUIDE, icon: BookOpen, external: true },
       // The static demo has no backend to serve Swagger.
       ...(import.meta.env.VITE_STATIC_MODE === 'true' ? [] : [{ name: 'API', href: '/docs', icon: Braces, external: true }]),
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { name: 'Users', href: '/admin/users', icon: Users, perm: 'access:manage' },
+      { name: 'Teams', href: '/admin/teams', icon: ShieldCheck, perm: 'access:manage' },
+      { name: 'API keys', href: '/admin/api-keys', icon: KeyRound, perm: 'access:manage' },
     ],
   },
 ]
 
 const pages = navigation.flatMap((section) => section.items)
 
-const creations: { panel: CreatePanelType; label: string }[] = [
-  { panel: 'event', label: 'Event' },
-  { panel: 'drift', label: 'Drift' },
-  { panel: 'rpa', label: 'RPA operation' },
-  { panel: 'lock', label: 'Lock' },
-  { panel: 'service', label: 'Service' },
+const creations: { panel: CreatePanelType; label: string; perm: Permission }[] = [
+  { panel: 'event', label: 'Event', perm: 'event:write' },
+  { panel: 'drift', label: 'Drift', perm: 'event:write' },
+  { panel: 'rpa', label: 'RPA operation', perm: 'event:write' },
+  { panel: 'lock', label: 'Lock', perm: 'lock:write' },
+  { panel: 'service', label: 'Service', perm: 'catalog:write' },
 ]
 
 function Clock() {
@@ -103,8 +115,12 @@ export default function Layout() {
     return stored ? stored === 'true' : window.innerWidth < 1024
   })
   const { open } = useCreatePanel()
+  const { hasPermission } = useAuth()
+  const allowed = ({ perm }: { perm?: Permission }) => !perm || hasPermission(perm)
+  const sections = navigation.map((section) => ({ ...section, items: section.items.filter(allowed) })).filter((section) => section.items.length > 0)
+  const allowedCreations = creations.filter(allowed)
   const { data: recent } = useRecentEvents()
-  const { data: catalog } = useQuery(catalogListQuery)
+  const { data: catalog } = useQuery({ ...catalogListQuery, enabled: hasPermission('catalog:read') })
   const events = recent?.events ?? []
   const slackUrl = getSlackEventsChannelUrl()
 
@@ -140,7 +156,7 @@ export default function Layout() {
             </Link>
 
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2.5 py-2 no-scrollbar">
-              {navigation.map((section) => (
+              {sections.map((section) => (
                 <div key={section.label} className="flex flex-col gap-0.5">
                   {!collapsed && <p className="px-2.5 pb-1 text-label text-muted">{section.label}</p>}
                   {section.items.map(({ name, href, icon: ItemIcon, external }) => {
@@ -200,11 +216,14 @@ export default function Layout() {
               <div className="ml-auto flex items-center gap-2">
                 <LinksSearch />
                 <ThemeToggle />
-                <Menu className="btn-primary" align="end" label={<><Plus aria-hidden="true" className="h-4 w-4" />New</>}>
-                  {(close) => creations.map(({ panel, label }) => (
-                    <MenuItem key={panel} onClick={() => { close(); open(panel) }}>{label}</MenuItem>
-                  ))}
-                </Menu>
+                {allowedCreations.length > 0 && (
+                  <Menu className="btn-primary" align="end" label={<><Plus aria-hidden="true" className="h-4 w-4" />New</>}>
+                    {(close) => allowedCreations.map(({ panel, label }) => (
+                      <MenuItem key={panel} onClick={() => { close(); open(panel) }}>{label}</MenuItem>
+                    ))}
+                  </Menu>
+                )}
+                <UserMenu />
               </div>
             </header>
 

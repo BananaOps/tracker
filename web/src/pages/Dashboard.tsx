@@ -7,6 +7,7 @@ import { EventTypeIcon } from '../components/event/EventTypeIcon'
 import { EnvStamp, ImpactMark, PriorityStamp, StatusStamp } from '../components/event/Stamps'
 import { Cell, DataTable, Row, RowButton } from '../components/ui/data-table'
 import { EmptyState, LiveDot, Loading, MetricGrid, MetricTile, PageBody, Panel } from '../components/ui/panel'
+import { useCan } from '../contexts/auth'
 import { useEventSheet } from '../contexts/eventSheet'
 import { useNow } from '../hooks/useNow'
 import { useRecentEvents } from '../hooks/useRecentEvents'
@@ -134,7 +135,8 @@ export default function Dashboard() {
   const now = useNow()
   const { openEvent } = useEventSheet()
   const { data, isLoading, isError, dataUpdatedAt } = useRecentEvents(REFRESH)
-  const { data: catalog } = useQuery(catalogListQuery)
+  const canReadCatalog = useCan('catalog:read')
+  const { data: catalog } = useQuery({ ...catalogListQuery, enabled: canReadCatalog })
 
   const view = useMemo(() => {
     const events = [...(data?.events ?? [])].sort(byStart)
@@ -222,7 +224,7 @@ export default function Dashboard() {
       <div className="grid gap-3 md:grid-cols-3">
         <Shortcut to="/events/calendar" icon={<CalendarDays className="h-5 w-5" strokeWidth={1.8} />} label="Calendar" description="Interventions by day" badge={`${today.length} today`} />
         <Shortcut to="/events/streamline" icon={<ChartGantt className="h-5 w-5" strokeWidth={1.8} />} label="Streamline" description="Changes by service over time" />
-        <Shortcut to="/catalog" icon={<Orbit className="h-5 w-5" strokeWidth={1.8} />} label="Service catalog" description="Services, owners and SLA" badge={catalog ? `${catalog.totalCount ?? catalog.catalogs.length} items` : undefined} />
+        {canReadCatalog && <Shortcut to="/catalog" icon={<Orbit className="h-5 w-5" strokeWidth={1.8} />} label="Service catalog" description="Services, owners and SLA" badge={catalog ? `${catalog.totalCount ?? catalog.catalogs.length} items` : undefined} />}
       </div>
     </PageBody>
   )

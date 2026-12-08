@@ -5,6 +5,7 @@ import { format, subDays } from 'date-fns'
 import { BookOpen, ExternalLink, Github, Lock, Pencil, Trash2 } from 'lucide-react'
 import { catalogApi, eventsApi, locksApi } from '@/lib/api'
 import { buildGraph, impactOf, isDeliverable, rankByImpact } from '@/lib/architecture'
+import { useCan } from '@/contexts/auth'
 import { apiErrorMessage } from '@/lib/errors'
 import { eventStart, isInFlight, isRunning } from '@/lib/events'
 import { getEnvironmentLabel } from '@/lib/eventUtils'
@@ -97,6 +98,7 @@ export default function ServiceSheet({ name, initialTab = 'overview', controls, 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const now = useNow()
+  const canEdit = useCan('catalog:write', name)
   const [tab, setTab] = useState<ServiceTab>(initialTab)
   const [deleting, setDeleting] = useState(false)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
@@ -189,8 +191,12 @@ export default function ServiceSheet({ name, initialTab = 'overview', controls, 
             <p className={cn('text-small', service.description ? 'text-ink-2' : 'text-muted')}>{service.description || 'No description.'}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" className="btn-secondary" onClick={() => navigate(`/catalog/edit/${encodeURIComponent(name)}`)}><Pencil aria-hidden="true" className="h-3.5 w-3.5" />Edit</button>
-            <button type="button" aria-label="Delete the service" title="Delete" disabled={remove.isPending} className="btn-ghost w-control-md px-0" onClick={() => setDeleting(true)}><Trash2 aria-hidden="true" className="h-4 w-4" /></button>
+            {canEdit && (
+              <>
+                <button type="button" className="btn-secondary" onClick={() => navigate(`/catalog/edit/${encodeURIComponent(name)}`)}><Pencil aria-hidden="true" className="h-3.5 w-3.5" />Edit</button>
+                <button type="button" aria-label="Delete the service" title="Delete" disabled={remove.isPending} className="btn-ghost w-control-md px-0" onClick={() => setDeleting(true)}><Trash2 aria-hidden="true" className="h-4 w-4" /></button>
+              </>
+            )}
             {controls}
           </div>
         </div>
@@ -306,10 +312,10 @@ export default function ServiceSheet({ name, initialTab = 'overview', controls, 
           </Panel>
         )}
 
-        {tab === 'versions' && <VersionList catalog={service} saving={updateVersions.isPending} onChange={(versions, latest, reference) => updateVersions.mutate({ versions, latest, reference })} />}
+        {tab === 'versions' && <VersionList readOnly={!canEdit} catalog={service} saving={updateVersions.isPending} onChange={(versions, latest, reference) => updateVersions.mutate({ versions, latest, reference })} />}
 
         {tab === 'infrastructure' && (
-          <InfrastructureList resources={resources} saving={update.isPending} onChange={(infrastructureResources, message) => update.mutate({ catalog: { ...service, infrastructureResources }, message })} />
+          <InfrastructureList readOnly={!canEdit} resources={resources} saving={update.isPending} onChange={(infrastructureResources, message) => update.mutate({ catalog: { ...service, infrastructureResources }, message })} />
         )}
       </div>
 

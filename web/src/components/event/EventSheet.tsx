@@ -5,6 +5,7 @@ import { format, isSameDay, isToday } from 'date-fns'
 import { BadgeCheck, ChevronDown, Lock, Maximize2, ShieldCheck, Unlock } from 'lucide-react'
 import { catalogApi, eventsApi, locksApi } from '@/lib/api'
 import { convertEventForAPI } from '@/lib/apiConverters'
+import { useCan } from '@/contexts/auth'
 import { apiErrorMessage } from '@/lib/errors'
 import { eventStart, eventWindow, formatDuration, isRunning } from '@/lib/events'
 import { getStatusLabel, isEventApproved } from '@/lib/eventUtils'
@@ -103,7 +104,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   })
   const changelog = history?.changelog ?? event.changelog ?? []
 
-  const { data: locks, isLoading: locksLoading } = useQuery({ queryKey: ['event-locks'], queryFn: () => locksApi.list(), enabled: !!attrs.service })
+  const canEdit = useCan('event:write', attrs.service)
+  const canLock = useCan('lock:write', attrs.service)
+  const canReadLocks = useCan('lock:read')
+  const { data: locks, isLoading: locksLoading } = useQuery({ queryKey: ['event-locks'], queryFn: () => locksApi.list(), enabled: !!attrs.service && canReadLocks })
   const lock = findServiceLock(locks?.locks, attrs.service, attrs.environment)
 
   const { data: catalog } = useQuery({
@@ -238,17 +242,19 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
         )}
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Menu
-            ariaLabel={`Status: ${getStatusLabel(attrs.status)}. Change it`}
-            className="inline-flex cursor-pointer items-center gap-1 text-ink-2 disabled:opacity-50"
-            label={<StatusStamp status={attrs.status} />}
-          >
-            {(close) => STATUS_CHOICES.map((status) => (
-              <MenuItem key={status} selected={status === attrs.status} onClick={() => { close(); if (status !== attrs.status) patch({ status }, 'Status updated') }}>
-                <StatusStamp status={status} />
-              </MenuItem>
-            ))}
-          </Menu>
+          {canEdit ? (
+            <Menu
+              ariaLabel={`Status: ${getStatusLabel(attrs.status)}. Change it`}
+              className="inline-flex cursor-pointer items-center gap-1 text-ink-2 disabled:opacity-50"
+              label={<StatusStamp status={attrs.status} />}
+            >
+              {(close) => STATUS_CHOICES.map((status) => (
+                <MenuItem key={status} selected={status === attrs.status} onClick={() => { close(); if (status !== attrs.status) patch({ status }, 'Status updated') }}>
+                  <StatusStamp status={status} />
+                </MenuItem>
+              ))}
+            </Menu>
+          ) : <StatusStamp status={attrs.status} />}
           <EnvStamp env={attrs.environment} />
           <PriorityStamp priority={attrs.priority} long />
         </div>
@@ -372,10 +378,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
           </>
         ) : (
           <>
-            {resolvable && <button type="button" className="btn-primary" disabled={busy} onClick={() => patch({ status: RESOLVE[type].status }, 'Status updated')}>{RESOLVE[type].label}</button>}
-            {!approved && <button type="button" className={family === 'plan' ? 'btn-primary' : 'btn-secondary'} disabled={busy} onClick={() => setPrompt('approve')}>Approve</button>}
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setTab('details'); setDraft(event) }}>Edit</button>
-            {attrs.service && attrs.environment && (
+            {canEdit && resolvable && <button type="button" className="btn-primary" disabled={busy} onClick={() => patch({ status: RESOLVE[type].status }, 'Status updated')}>{RESOLVE[type].label}</button>}
+            {canEdit && !approved && <button type="button" className={family === 'plan' ? 'btn-primary' : 'btn-secondary'} disabled={busy} onClick={() => setPrompt('approve')}>Approve</button>}
+            {canEdit && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setTab('details'); setDraft(event) }}>Edit</button>}
+            {canLock && canReadLocks && attrs.service && attrs.environment && (
               <button
                 type="button"
                 className="btn-secondary w-control-md px-0"

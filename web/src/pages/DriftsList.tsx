@@ -10,6 +10,7 @@ import { EmptyState, Loading, MetricGrid, MetricTile, PageBody, Panel, ViewTabs 
 import { getJiraTicketUrl } from '../config'
 import { useEventSheet } from '../contexts/eventSheet'
 import { useEventFilters } from '../hooks/useEventFilters'
+import { useAuth } from '../contexts/auth'
 import { useNow } from '../hooks/useNow'
 import { eventsApi } from '../lib/api'
 import { parseTimestamp } from '../lib/dates'
@@ -23,6 +24,8 @@ export default function DriftsList() {
   const queryClient = useQueryClient()
   const { openEvent } = useEventSheet()
   const now = useNow()
+  const { hasPermission, inScope } = useAuth()
+  const canEdit = (drift: Event) => hasPermission('event:write') && inScope(drift.attributes.service)
   const [view, setView] = useState<'active' | 'all'>('active')
   const [prompt, setPrompt] = useState<{ kind: 'done' | 'ticket'; drift: Event } | null>(null)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
@@ -98,12 +101,12 @@ export default function DriftsList() {
                       <a href={getJiraTicketUrl(links.ticket)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-data text-ink underline-offset-2 hover:underline">
                         {links.ticket.match(/[A-Z]+-\d+/)?.[0] ?? 'Ticket'}<ExternalLink aria-hidden="true" className="h-3 w-3 text-muted" />
                       </a>
-                    ) : (
+                    ) : canEdit(drift) && (
                       <button type="button" onClick={() => setPrompt({ kind: 'ticket', drift })} className="cursor-pointer border border-dashed border-rule-strong px-2 py-0.5 text-xs text-muted hover:text-ink">Link ticket</button>
                     )}
                   </Cell>
                   <Cell className="text-right" onClick={(e) => e.stopPropagation()}>
-                    {!RESOLVED.includes(a.status) && (
+                    {canEdit(drift) && !RESOLVED.includes(a.status) && (
                       <button type="button" disabled={update.isPending} onClick={() => setPrompt({ kind: 'done', drift })} className="btn-secondary h-control-sm text-xs"><Check aria-hidden="true" className="h-3.5 w-3.5" />Fixed</button>
                     )}
                   </Cell>
