@@ -3,6 +3,7 @@ syntax = "proto3";
 package tracker.lock.v1alpha1;
 
 import "google/api/annotations.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 import "validate/validate.proto";
@@ -41,6 +42,8 @@ message Lock {
   string environment = 5; // Environment where the lock applies
   string resource = 6; // Resource type (deployment, operation)
   string event_id = 7; // Associated event ID
+  // When the lock goes away by itself. Absent: it stays until unlocked.
+  google.protobuf.Timestamp expires_at = 8;
 }
 
 message CreateLockRequest {
@@ -49,6 +52,11 @@ message CreateLockRequest {
   string environment = 4;
   string resource = 5;
   string event_id = 6;
+  // How long the lock lasts, from one minute to 30 days. Absent: until unlocked.
+  google.protobuf.Duration ttl = 7 [(validate.rules).duration = {
+    gte: {seconds: 60}
+    lte: {seconds: 2592000}
+  }];
 }
 
 message CreateLockResponse {

@@ -152,7 +152,7 @@ Quick access portal to all your tools and resources, synced from Homer.
 ### 🔒 Distributed Locking
 - **Exclusive Locks**: Prevent concurrent operations
 - **Lock Ownership**: Track who owns which locks
-- **Automatic Cleanup**: Locks expire automatically
+- **Optional Expiry**: A lock can end by itself, so a forgotten one does not block its service
 - **Coordination**: Synchronize deployments and operations
 - **Lock Management UI**: View and release locks directly from the interface
 

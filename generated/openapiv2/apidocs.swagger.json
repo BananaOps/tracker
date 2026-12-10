@@ -1878,7 +1878,7 @@
           "type": "string"
         }
       },
-      "additionalProperties": {}
+      "additionalProperties": true
     },
     "trackerCatalogV1alpha1Type": {
       "type": "string",
@@ -2258,6 +2258,10 @@
         },
         "event_id": {
           "type": "string"
+        },
+        "ttl": {
+          "type": "string",
+          "description": "How long the lock lasts, from one minute to 30 days. Absent: until unlocked."
         }
       }
     },
@@ -3084,6 +3088,11 @@
         "event_id": {
           "type": "string",
           "title": "Associated event ID"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the lock goes away by itself. Absent: it stays until unlocked."
         }
       }
     },

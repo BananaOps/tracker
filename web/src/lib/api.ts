@@ -247,6 +247,9 @@ export interface Lock {
   eventId?: string
   created_at?: string | { seconds: number; nanos?: number }
   createdAt?: string | { seconds: number; nanos?: number }
+  /** Absent: the lock stays until unlocked. */
+  expires_at?: string | { seconds: number; nanos?: number }
+  expiresAt?: string | { seconds: number; nanos?: number }
 }
 
 export interface ListLocksResponse {
@@ -260,7 +263,7 @@ const realLocksApi = {
     return data
   },
 
-  create: async (lock: { service: string; who: string; environment: string; resource?: string; event_id?: string }) => {
+  create: async (lock: { service: string; who: string; environment: string; resource?: string; event_id?: string; /** "3600s": the lock ends by itself. */ ttl?: string }) => {
     const { data } = await axiosInstance.post<{ lock: Lock }>('/lock', lock)
     return data.lock
   },
