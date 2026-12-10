@@ -286,6 +286,15 @@ export interface Freeze {
   startsAt: string
   endsAt: string
   createdBy?: string
+  /** 0 or absent: once. Otherwise every n weeks, 1 to 4. */
+  repeatWeeks?: number
+  /** The last period starts at the latest then. */
+  repeatUntil?: string
+  /** IANA zone the hours are kept in. */
+  timeZone?: string
+  /** Set by the server: the period in force or to come. Absent: over. */
+  nextStartsAt?: string
+  nextEndsAt?: string
 }
 
 export const freezesApi = {

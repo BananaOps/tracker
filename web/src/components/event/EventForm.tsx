@@ -9,7 +9,7 @@ import { getEnvVisual, getPriorityVisual, getStatusVisual, getTypeVisual } from 
 import { apiErrorMessage, needsJustification } from '@/lib/errors'
 import { getEnvironmentLabel, getEventTypeLabel, getStatusLabel } from '@/lib/eventUtils'
 import { formatDuration } from '@/lib/events'
-import { covers, overlaps, strictFirst } from '@/lib/freezes'
+import { covers, overlaps, periodIn, strictFirst } from '@/lib/freezes'
 import { catalogListQuery } from '@/lib/queries'
 import { MAX_OCCURRENCES, occurrences } from '@/lib/recurrence'
 import { Environment, EventType, Priority, Status, type CreateEventRequest, type EventAttributes } from '@/types/api'
@@ -112,7 +112,7 @@ export default function EventForm({ asPanel, onClose, onSuccess, icon, title, su
     <FormShell asPanel={asPanel} icon={icon} title={title} subtitle={subtitle} submitLabel={create.isPending ? 'Creating' : submitLabel} pending={create.isPending} error={problem ?? (failure && progress + failure)} onSubmit={submit} onCancel={() => (asPanel ? onClose?.() : navigate(home))}>
       {freeze && (
         <p role="status" className="border border-current bg-status-run-wash px-3 py-2 text-small text-status-run">
-          {freeze.strict ? 'Strict freeze' : 'Freeze'} during this event: {freeze.title}, until {new Date(freeze.endsAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.{freeze.strict && ' Starting it will need a justification.'}
+          {freeze.strict ? 'Strict freeze' : 'Freeze'} during this event: {freeze.title}, until {periodIn(freeze, start ?? new Date(), end)!.end.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.{freeze.strict && ' Starting it will need a justification.'}
         </p>
       )}
 

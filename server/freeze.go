@@ -26,11 +26,19 @@ type Freeze struct {
 func NewFreeze() *Freeze { return &Freeze{store: store.NewFreezeStore()} }
 
 func freezeToProto(f store.Freeze) *freezev1.Freeze {
-	return &freezev1.Freeze{
+	out := &freezev1.Freeze{
 		Id: f.ID, Title: f.Title, Description: f.Description, Strict: f.Strict,
 		Environments: f.Environments, Services: f.Services,
 		StartsAt: timestamppb.New(f.StartsAt), EndsAt: timestamppb.New(f.EndsAt), CreatedBy: f.CreatedBy,
+		RepeatWeeks: uint32(f.RepeatWeeks), TimeZone: f.TimeZone, // #nosec G115 -- 0 to 4
 	}
+	if f.RepeatUntil != nil {
+		out.RepeatUntil = timestamppb.New(*f.RepeatUntil)
+	}
+	if start, end, ok := f.Next(time.Now()); ok {
+		out.NextStartsAt, out.NextEndsAt = timestamppb.New(start), timestamppb.New(end)
+	}
+	return out
 }
 
 // requireFreezeScope refuses a caller limited to some services a freeze that
@@ -53,6 +61,23 @@ func freezeFromProto(f *freezev1.Freeze) (store.Freeze, error) {
 	}
 	if !out.EndsAt.After(out.StartsAt) {
 		return out, status.Error(codes.InvalidArgument, "the freeze must end after it starts")
+	}
+	if out.RepeatWeeks = int(f.GetRepeatWeeks()); out.RepeatWeeks > 0 {
+		// Each period ends before the next one starts.
+		if out.EndsAt.Sub(out.StartsAt) >= time.Duration(out.RepeatWeeks)*7*24*time.Hour {
+			return out, status.Error(codes.InvalidArgument, "a repeated freeze must end before it comes back")
+		}
+		if f.GetRepeatUntil() != nil {
+			until := f.GetRepeatUntil().AsTime()
+			if until.Before(out.StartsAt) {
+				return out, status.Error(codes.InvalidArgument, "the repetition ends before the freeze starts")
+			}
+			out.RepeatUntil = &until
+		}
+		if _, err := time.LoadLocation(f.GetTimeZone()); err != nil {
+			return out, status.Errorf(codes.InvalidArgument, "unknown time zone %q", f.GetTimeZone())
+		}
+		out.TimeZone = f.GetTimeZone()
 	}
 	if slices.Contains(out.Services, "") {
 		return out, status.Error(codes.InvalidArgument, "a service name is empty")

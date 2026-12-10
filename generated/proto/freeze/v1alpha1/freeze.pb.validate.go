@@ -97,6 +97,106 @@ func (m *Freeze) validate(all bool) error {
 
 	// no validation rules for CreatedBy
 
+	if m.GetRepeatWeeks() > 4 {
+		err := FreezeValidationError{
+			field:  "RepeatWeeks",
+			reason: "value must be less than or equal to 4",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetRepeatUntil()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "RepeatUntil",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "RepeatUntil",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetRepeatUntil()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return FreezeValidationError{
+				field:  "RepeatUntil",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for TimeZone
+
+	if all {
+		switch v := interface{}(m.GetNextStartsAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "NextStartsAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "NextStartsAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetNextStartsAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return FreezeValidationError{
+				field:  "NextStartsAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetNextEndsAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "NextEndsAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, FreezeValidationError{
+					field:  "NextEndsAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetNextEndsAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return FreezeValidationError{
+				field:  "NextEndsAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return FreezeMultiError(errors)
 	}

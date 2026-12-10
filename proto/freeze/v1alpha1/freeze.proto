@@ -47,6 +47,17 @@ message Freeze {
   google.protobuf.Timestamp ends_at = 8 [(validate.rules).timestamp.required = true];
   // Set by the server
   string created_by = 9;
+  // 0: once. Otherwise the period comes back every n weeks, 1 to 4
+  uint32 repeat_weeks = 10 [(validate.rules).uint32.lte = 4];
+  // The last occurrence starts at the latest then. Absent: no end
+  google.protobuf.Timestamp repeat_until = 11;
+  // IANA zone, such as Europe/Paris, that a repeated freeze keeps its hours
+  // in across daylight saving changes. Default UTC
+  string time_zone = 12;
+  // Set by the server: the occurrence in force, or else the next one. Absent
+  // when the freeze is over
+  google.protobuf.Timestamp next_starts_at = 13;
+  google.protobuf.Timestamp next_ends_at = 14;
 }
 
 message CreateFreezeRequest {
