@@ -152,6 +152,11 @@ func ensureLockIndexes(ctx context.Context, db *mongo.Database, logger *slog.Log
 			Keys:    bson.D{{Key: "createdat.seconds", Value: 1}},
 			Options: options.Index().SetName("idx_lock_createdat"),
 		},
+		// For the removal of expired locks
+		{
+			Keys:    bson.D{{Key: "expiresat.seconds", Value: 1}},
+			Options: options.Index().SetName("idx_lock_expiresat").SetSparse(true),
+		},
 		// Index composé sur environment et resource pour les locks par ressource
 		{
 			Keys: bson.D{

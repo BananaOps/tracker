@@ -147,7 +147,7 @@ Runs of your robots: totals, usage by service, the last six months and the list 
 
 ## Locks
 
-Services closed to concurrent changes, with who locked them and since when. **Unlock** asks for your name. Locking a service that is already locked is refused. A deployment or an operation cannot go in progress on a locked service: the message names the event holding the lock.
+Services closed to concurrent changes, with who locked them, since when and when the lock ends. A new lock ends by itself after the chosen time (1 day by default), or stays until unlocked; the lock an event takes ends with the event. **Unlock** asks for your name. Locking a service that is already locked is refused. A deployment or an operation cannot go in progress on a locked service: the message names the event holding the lock.
 
 ## Links
 

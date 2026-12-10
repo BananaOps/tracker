@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	eventv1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
@@ -76,6 +77,9 @@ func (e *Lock) CreateLock(
 		Environment: i.Environment,
 		Resource:    i.Resource,
 		EventId:     i.EventId,
+	}
+	if i.Ttl != nil {
+		lock.ExpiresAt = timestamppb.New(time.Now().Add(i.Ttl.AsDuration()))
 	}
 
 	var lockResult = &v1alpha1.CreateLockResponse{}

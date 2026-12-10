@@ -22,7 +22,7 @@ describe('CreateLock', () => {
     await user.click(screen.getByRole('button', { name: 'Lock the service' }))
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/locks'))
-    expect(create).toHaveBeenCalledWith({ service: 'checkout-api', who: 'alice', environment: 'preproduction', resource: 'migration', event_id: undefined })
+    expect(create).toHaveBeenCalledWith({ service: 'checkout-api', who: 'alice', environment: 'preproduction', resource: 'migration', event_id: undefined, ttl: '86400s' })
   })
 
   it('says why the lock was refused', async () => {
@@ -31,9 +31,10 @@ describe('CreateLock', () => {
     renderWithProviders(<CreateLock />)
     await user.type(screen.getByLabelText(/^Service/), 'checkout-api')
     await user.type(screen.getByLabelText(/^Event ID/), ' ev-1 ')
+    await user.click(screen.getByRole('radio', { name: 'Until unlocked' }))
     await user.click(screen.getByRole('button', { name: 'Lock the service' }))
 
     expect(await screen.findByText('checkout-api is already locked in production')).toBeInTheDocument()
-    expect(create.mock.calls[0][0].event_id).toBe('ev-1')
+    expect(create.mock.calls[0][0]).toMatchObject({ event_id: 'ev-1', ttl: undefined })
   })
 })

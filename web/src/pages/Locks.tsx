@@ -50,18 +50,19 @@ export default function Locks() {
         {locks.length === 0 ? (
           <EmptyState title={isError ? 'Locks could not be loaded' : 'No active lock'}>{isError ? 'Check that the Tracker API is reachable.' : 'Every service is open to changes.'}</EmptyState>
         ) : (
-          <DataTable columns={['Service', 'Environment', 'Resource', 'Locked by', 'Since', 'Duration', '']}>
+          <DataTable columns={['Service', 'Environment', 'Resource', 'Locked by', 'Since', 'Ends', '']}>
             {locks.map((lock) => {
               const since = parseTimestamp(lock.createdAt || lock.created_at)
               const eventId = lock.eventId || lock.event_id
+              const ends = parseTimestamp(lock.expiresAt || lock.expires_at)
               return (
                 <Row key={lock.id}>
                   <Cell><span className="flex items-center gap-2 font-semibold"><LockIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-status-warn" />{lock.service}</span></Cell>
                   <Cell><EnvStamp env={lock.environment} quiet /></Cell>
                   <Cell className="text-ink-2">{lock.resource || '—'}</Cell>
                   <Cell>{lock.who}</Cell>
-                  <Cell className="text-data text-ink-2">{since ? format(since, 'd MMM HH:mm') : '—'}</Cell>
-                  <Cell className="text-data text-ink-2">{since ? formatDuration(now.getTime() - since.getTime()) : '—'}</Cell>
+                  <Cell className="text-data text-ink-2">{since ? `${format(since, 'd MMM HH:mm')} · ${formatDuration(now.getTime() - since.getTime())}` : '—'}</Cell>
+                  <Cell className="text-data text-ink-2">{ends ? `in ${formatDuration(Math.max(0, ends.getTime() - now.getTime()))}` : eventId ? 'With its event' : 'When unlocked'}</Cell>
                   <Cell>
                     <span className="flex justify-end gap-1.5">
                       {eventId && <Link to={`/events/${eventId}`} className="btn-ghost h-control-sm text-xs">View event</Link>}

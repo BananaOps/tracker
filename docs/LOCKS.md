@@ -27,7 +27,11 @@ Distributed locks are synchronization mechanisms that allow multiple processes o
   "id": "507f1f77bcf86cd799439011",
   "service": "production-deployment",
   "who": "ci-pipeline-123",
-  "createdAt": "2024-01-15T10:00:00Z"
+  "environment": "production",
+  "resource": "deployment",
+  "event_id": "",
+  "created_at": "2024-01-15T10:00:00Z",
+  "expires_at": "2024-01-15T11:00:00Z"
 }
 ```
 
@@ -36,7 +40,16 @@ Distributed locks are synchronization mechanisms that allow multiple processes o
 - **id** (string, auto-generated): Unique lock identifier (UUID)
 - **service** (string, required): Name of the locked resource or operation
 - **who** (string, required): Identifier of the lock owner (user, service, pipeline ID)
-- **createdAt** (timestamp, auto-generated): Lock creation time
+- **environment**, **resource** (string): Where the lock applies, and what for
+- **event_id** (string, optional): The event allowed to start under this lock
+- **created_at** (timestamp, auto-generated): Lock creation time
+- **expires_at** (timestamp): When the lock goes away by itself. Absent: until unlocked
+
+## Expiry
+
+A lock created with a `ttl` ends by itself, so a forgotten lock does not block its service for good. The `ttl` is a duration, `"3600s"` for an hour, from one minute to 30 days; outside that range the request is refused with HTTP 400. Once past its end, the lock is gone from the list and no longer blocks anything, and the same lock can be taken again.
+
+Without a `ttl`, a lock stays until it is released. The interface offers 1 hour, 4 hours, 1 day (the default), 1 week or until unlocked. The lock that an event takes when it starts has no end: it is released with the event.
 
 ## Events and Locks
 
@@ -63,7 +76,9 @@ POST /api/v1alpha1/lock
 ```json
 {
   "service": "production-deployment",
-  "who": "ci-pipeline-123"
+  "who": "ci-pipeline-123",
+  "environment": "production",
+  "ttl": "3600s"
 }
 ```
 
@@ -73,7 +88,9 @@ curl -X POST http://localhost:8080/api/v1alpha1/lock \
   -H "Content-Type: application/json" \
   -d '{
     "service": "production-deployment",
-    "who": "ci-pipeline-123"
+    "who": "ci-pipeline-123",
+    "environment": "production",
+    "ttl": "3600s"
   }'
 ```
 
@@ -340,7 +357,7 @@ Use try-finally or trap to ensure locks are released:
 # Acquire lock
 LOCK_ID=$(curl -s -X POST http://localhost:8080/api/v1alpha1/lock \
   -H "Content-Type: application/json" \
-  -d '{"service":"deployment","who":"pipeline"}' | jq -r '.id')
+  -d '{"service":"deployment","who":"pipeline","ttl":"2400s"}' | jq -r '.id')
 
 # Ensure lock is released on exit
 trap "curl http://localhost:8080/api/v1alpha1/unlock/${LOCK_ID}" EXIT
@@ -391,7 +408,7 @@ fi
 
 ### 5. Set Appropriate Timeouts
 
-Consider implementing lock timeouts in your application logic:
+Give the lock a `ttl` a little longer than the job, so that a crashed job does not keep it, and bound the job itself:
 
 ```bash
 #!/bin/bash
@@ -565,7 +582,7 @@ curl "http://localhost:8080/api/v1alpha1/locks/list" | \
 
 ### Cleanup Stale Locks
 
-If a process crashes without releasing a lock, you may need to manually clean it up:
+A lock with a `ttl` cleans itself up. If a process crashes without releasing a lock that has none, release it by hand:
 
 ```bash
 # Get lock ID
@@ -594,7 +611,7 @@ curl "http://localhost:8080/api/v1alpha1/unlock/${LOCK_ID}"
 **Solutions:**
 1. Ensure your script has proper error handling
 2. Use `trap` or `try-finally` to guarantee cleanup
-3. Implement lock timeouts
+3. Give locks a `ttl`
 4. Monitor for stale locks
 
 ### Cannot Release Lock
@@ -608,7 +625,7 @@ curl "http://localhost:8080/api/v1alpha1/unlock/${LOCK_ID}"
 
 ## Limitations
 
-- Locks do not have automatic expiration (TTL) - you must release them
+- A lock without a `ttl` stays until it is released
 - No lock renewal mechanism - long-running operations need careful handling
 - No lock queuing - failed acquisitions must retry
 - No distributed consensus - relies on database atomicity

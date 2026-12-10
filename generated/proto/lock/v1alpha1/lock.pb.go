@@ -11,6 +11,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
@@ -26,14 +27,16 @@ const (
 )
 
 type Lock struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Service       string                 `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
-	Who           string                 `protobuf:"bytes,3,opt,name=who,proto3" json:"who,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Environment   string                 `protobuf:"bytes,5,opt,name=environment,proto3" json:"environment,omitempty"`        // Environment where the lock applies
-	Resource      string                 `protobuf:"bytes,6,opt,name=resource,proto3" json:"resource,omitempty"`              // Resource type (deployment, operation)
-	EventId       string                 `protobuf:"bytes,7,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"` // Associated event ID
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Service     string                 `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
+	Who         string                 `protobuf:"bytes,3,opt,name=who,proto3" json:"who,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Environment string                 `protobuf:"bytes,5,opt,name=environment,proto3" json:"environment,omitempty"`        // Environment where the lock applies
+	Resource    string                 `protobuf:"bytes,6,opt,name=resource,proto3" json:"resource,omitempty"`              // Resource type (deployment, operation)
+	EventId     string                 `protobuf:"bytes,7,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"` // Associated event ID
+	// When the lock goes away by itself. Absent: it stays until unlocked.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -117,13 +120,22 @@ func (x *Lock) GetEventId() string {
 	return ""
 }
 
+func (x *Lock) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
 type CreateLockRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Service       string                 `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
-	Who           string                 `protobuf:"bytes,3,opt,name=who,proto3" json:"who,omitempty"`
-	Environment   string                 `protobuf:"bytes,4,opt,name=environment,proto3" json:"environment,omitempty"`
-	Resource      string                 `protobuf:"bytes,5,opt,name=resource,proto3" json:"resource,omitempty"`
-	EventId       string                 `protobuf:"bytes,6,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Service     string                 `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
+	Who         string                 `protobuf:"bytes,3,opt,name=who,proto3" json:"who,omitempty"`
+	Environment string                 `protobuf:"bytes,4,opt,name=environment,proto3" json:"environment,omitempty"`
+	Resource    string                 `protobuf:"bytes,5,opt,name=resource,proto3" json:"resource,omitempty"`
+	EventId     string                 `protobuf:"bytes,6,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// How long the lock lasts, from one minute to 30 days. Absent: until unlocked.
+	Ttl           *durationpb.Duration `protobuf:"bytes,7,opt,name=ttl,proto3" json:"ttl,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -191,6 +203,13 @@ func (x *CreateLockRequest) GetEventId() string {
 		return x.EventId
 	}
 	return ""
+}
+
+func (x *CreateLockRequest) GetTtl() *durationpb.Duration {
+	if x != nil {
+		return x.Ttl
+	}
+	return nil
 }
 
 type CreateLockResponse struct {
@@ -665,7 +684,7 @@ var File_proto_lock_v1alpha1_lock_proto protoreflect.FileDescriptor
 
 const file_proto_lock_v1alpha1_lock_proto_rawDesc = "" +
 	"\n" +
-	"\x1eproto/lock/v1alpha1/lock.proto\x12\x15tracker.lock.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x17validate/validate.proto\"\xe0\x01\n" +
+	"\x1eproto/lock/v1alpha1/lock.proto\x12\x15tracker.lock.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x17validate/validate.proto\"\x9b\x02\n" +
 	"\x04Lock\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x02id\x12\x18\n" +
 	"\aservice\x18\x02 \x01(\tR\aservice\x12\x10\n" +
@@ -674,13 +693,16 @@ const file_proto_lock_v1alpha1_lock_proto_rawDesc = "" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12 \n" +
 	"\venvironment\x18\x05 \x01(\tR\venvironment\x12\x1a\n" +
 	"\bresource\x18\x06 \x01(\tR\bresource\x12\x19\n" +
-	"\bevent_id\x18\a \x01(\tR\aeventId\"\x98\x01\n" +
+	"\bevent_id\x18\a \x01(\tR\aeventId\x129\n" +
+	"\n" +
+	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xd8\x01\n" +
 	"\x11CreateLockRequest\x12\x18\n" +
 	"\aservice\x18\x02 \x01(\tR\aservice\x12\x10\n" +
 	"\x03who\x18\x03 \x01(\tR\x03who\x12 \n" +
 	"\venvironment\x18\x04 \x01(\tR\venvironment\x12\x1a\n" +
 	"\bresource\x18\x05 \x01(\tR\bresource\x12\x19\n" +
-	"\bevent_id\x18\x06 \x01(\tR\aeventId\"E\n" +
+	"\bevent_id\x18\x06 \x01(\tR\aeventId\x12>\n" +
+	"\x03ttl\x18\a \x01(\v2\x19.google.protobuf.DurationB\x11\xfaB\x0e\xaa\x01\v\"\x05\b\x80\x9a\x9e\x012\x02\b<R\x03ttl\"E\n" +
 	"\x12CreateLockResponse\x12/\n" +
 	"\x04lock\x18\x01 \x01(\v2\x1b.tracker.lock.v1alpha1.LockR\x04lock\" \n" +
 	"\x0eGetLockRequest\x12\x0e\n" +
@@ -745,32 +767,35 @@ var file_proto_lock_v1alpha1_lock_proto_goTypes = []any{
 	(*ListLocksRequest)(nil),       // 9: tracker.lock.v1alpha1.ListLocksRequest
 	(*ListLocksResponse)(nil),      // 10: tracker.lock.v1alpha1.ListLocksResponse
 	(*timestamppb.Timestamp)(nil),  // 11: google.protobuf.Timestamp
-	(*wrapperspb.UInt32Value)(nil), // 12: google.protobuf.UInt32Value
-	(*wrapperspb.Int32Value)(nil),  // 13: google.protobuf.Int32Value
+	(*durationpb.Duration)(nil),    // 12: google.protobuf.Duration
+	(*wrapperspb.UInt32Value)(nil), // 13: google.protobuf.UInt32Value
+	(*wrapperspb.Int32Value)(nil),  // 14: google.protobuf.Int32Value
 }
 var file_proto_lock_v1alpha1_lock_proto_depIdxs = []int32{
 	11, // 0: tracker.lock.v1alpha1.Lock.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 1: tracker.lock.v1alpha1.CreateLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
-	0,  // 2: tracker.lock.v1alpha1.GetLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
-	0,  // 3: tracker.lock.v1alpha1.UpdateLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
-	12, // 4: tracker.lock.v1alpha1.ListLocksRequest.per_page:type_name -> google.protobuf.UInt32Value
-	13, // 5: tracker.lock.v1alpha1.ListLocksRequest.page:type_name -> google.protobuf.Int32Value
-	0,  // 6: tracker.lock.v1alpha1.ListLocksResponse.locks:type_name -> tracker.lock.v1alpha1.Lock
-	1,  // 7: tracker.lock.v1alpha1.LockService.CreateLock:input_type -> tracker.lock.v1alpha1.CreateLockRequest
-	3,  // 8: tracker.lock.v1alpha1.LockService.GetLock:input_type -> tracker.lock.v1alpha1.GetLockRequest
-	5,  // 9: tracker.lock.v1alpha1.LockService.UpdateLock:input_type -> tracker.lock.v1alpha1.UpdateLockRequest
-	7,  // 10: tracker.lock.v1alpha1.LockService.UnLock:input_type -> tracker.lock.v1alpha1.UnLockRequest
-	9,  // 11: tracker.lock.v1alpha1.LockService.ListLocks:input_type -> tracker.lock.v1alpha1.ListLocksRequest
-	2,  // 12: tracker.lock.v1alpha1.LockService.CreateLock:output_type -> tracker.lock.v1alpha1.CreateLockResponse
-	4,  // 13: tracker.lock.v1alpha1.LockService.GetLock:output_type -> tracker.lock.v1alpha1.GetLockResponse
-	6,  // 14: tracker.lock.v1alpha1.LockService.UpdateLock:output_type -> tracker.lock.v1alpha1.UpdateLockResponse
-	8,  // 15: tracker.lock.v1alpha1.LockService.UnLock:output_type -> tracker.lock.v1alpha1.UnLockResponse
-	10, // 16: tracker.lock.v1alpha1.LockService.ListLocks:output_type -> tracker.lock.v1alpha1.ListLocksResponse
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	11, // 1: tracker.lock.v1alpha1.Lock.expires_at:type_name -> google.protobuf.Timestamp
+	12, // 2: tracker.lock.v1alpha1.CreateLockRequest.ttl:type_name -> google.protobuf.Duration
+	0,  // 3: tracker.lock.v1alpha1.CreateLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
+	0,  // 4: tracker.lock.v1alpha1.GetLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
+	0,  // 5: tracker.lock.v1alpha1.UpdateLockResponse.lock:type_name -> tracker.lock.v1alpha1.Lock
+	13, // 6: tracker.lock.v1alpha1.ListLocksRequest.per_page:type_name -> google.protobuf.UInt32Value
+	14, // 7: tracker.lock.v1alpha1.ListLocksRequest.page:type_name -> google.protobuf.Int32Value
+	0,  // 8: tracker.lock.v1alpha1.ListLocksResponse.locks:type_name -> tracker.lock.v1alpha1.Lock
+	1,  // 9: tracker.lock.v1alpha1.LockService.CreateLock:input_type -> tracker.lock.v1alpha1.CreateLockRequest
+	3,  // 10: tracker.lock.v1alpha1.LockService.GetLock:input_type -> tracker.lock.v1alpha1.GetLockRequest
+	5,  // 11: tracker.lock.v1alpha1.LockService.UpdateLock:input_type -> tracker.lock.v1alpha1.UpdateLockRequest
+	7,  // 12: tracker.lock.v1alpha1.LockService.UnLock:input_type -> tracker.lock.v1alpha1.UnLockRequest
+	9,  // 13: tracker.lock.v1alpha1.LockService.ListLocks:input_type -> tracker.lock.v1alpha1.ListLocksRequest
+	2,  // 14: tracker.lock.v1alpha1.LockService.CreateLock:output_type -> tracker.lock.v1alpha1.CreateLockResponse
+	4,  // 15: tracker.lock.v1alpha1.LockService.GetLock:output_type -> tracker.lock.v1alpha1.GetLockResponse
+	6,  // 16: tracker.lock.v1alpha1.LockService.UpdateLock:output_type -> tracker.lock.v1alpha1.UpdateLockResponse
+	8,  // 17: tracker.lock.v1alpha1.LockService.UnLock:output_type -> tracker.lock.v1alpha1.UnLockResponse
+	10, // 18: tracker.lock.v1alpha1.LockService.ListLocks:output_type -> tracker.lock.v1alpha1.ListLocksResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_proto_lock_v1alpha1_lock_proto_init() }
