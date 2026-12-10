@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	v1alpha1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
@@ -586,18 +587,18 @@ func (e *Event) UpdateEvent(
 		)
 	}
 
-	// Check for owner change. It is not an approval: AddChangelogEntry records
-	// those.
-	if eventDatabase.Event.Attributes.Owner != event.Attributes.Owner {
-		addChangelogEntry(
-			event,
-			v1alpha1.ChangeType_updated,
-			user,
-			"owner",
-			eventDatabase.Event.Attributes.Owner,
-			event.Attributes.Owner,
-			"Owner updated",
-		)
+	// The other fields that change what the event is about. An owner change
+	// is not an approval: AddChangelogEntry records those.
+	for _, f := range []struct{ field, old, new, comment string }{
+		{"owner", before.GetOwner(), event.Attributes.Owner, "Owner updated"},
+		{"service", before.GetService(), event.Attributes.Service, "Service changed"},
+		{"environment", before.GetEnvironment().String(), event.Attributes.Environment.String(), "Environment changed"},
+		{"type", before.GetType().String(), event.Attributes.Type.String(), "Type changed"},
+		{"impact", strconv.FormatBool(before.GetImpact()), strconv.FormatBool(event.Attributes.Impact), "Impact updated"},
+	} {
+		if f.old != f.new {
+			addChangelogEntry(event, v1alpha1.ChangeType_updated, user, f.field, f.old, f.new, f.comment)
+		}
 	}
 
 	// Add general update entry if no specific changes were tracked

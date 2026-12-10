@@ -48,7 +48,8 @@ Select an event anywhere to open its sheet. It shows when it happens, its descri
 
 - **Change the status** - Select the status stamp, or use the main button (**Resolve incident**, **Mark as successful**…).
 - **Approve** - Records who approved the event in its history. The owner does not change.
-- **Edit** - Title, priority, status, dates, impact, description and links.
+- **Edit** - Everything: title, type, service, environment, owner, priority, status, dates, impact, people informed, description and links. Each change is kept in its history.
+- **Delete** - The bin, after a confirmation. A lock held by the event goes with it.
 - **Lock** - Locks or unlocks the service in the environment of the event.
 
 ### Filters

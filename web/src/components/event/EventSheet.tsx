@@ -1,22 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, isSameDay, isToday } from 'date-fns'
-import { BadgeCheck, ChevronDown, Lock, Maximize2, ShieldCheck, Unlock } from 'lucide-react'
+import { BadgeCheck, ChevronDown, Lock, Maximize2, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import { catalogApi, eventsApi, locksApi } from '@/lib/api'
 import { convertEventForAPI } from '@/lib/apiConverters'
 import { useCan } from '@/contexts/auth'
 import { apiErrorMessage, needsJustification } from '@/lib/errors'
 import { eventStart, eventWindow, formatDuration, isRunning } from '@/lib/events'
-import { getStatusLabel, isEventApproved } from '@/lib/eventUtils'
+import { getEnvironmentLabel, getEventTypeLabel, getStatusLabel, isEventApproved } from '@/lib/eventUtils'
+import { catalogListQuery } from '@/lib/queries'
 import { findServiceLock } from '@/lib/locks'
 import { toStatusFamily, toTypeKey, type TypeKey } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { useNow } from '@/hooks/useNow'
-import { Priority, Status, type Event, type EventAttributes } from '@/types/api'
+import { Environment, EventType, Priority, Status, type Event, type EventAttributes } from '@/types/api'
+import { ChipInput } from '../admin/ChipInput'
 import EventChangelog from '../EventChangelog'
 import { EventLinkCards } from '../EventLinks'
 import Toast from '../Toast'
+import ConfirmDialog from '../ui/confirm-dialog'
 import { DateTimePicker } from '../ui/date-time-picker'
 import { Menu, MenuItem } from '../ui/menu'
 import { Avatar, ViewTabs } from '../ui/panel'
@@ -79,13 +82,14 @@ function When({ label, date, reference, fallback }: { label: string; date: Date 
 /** Everything about one event, with its actions. Mount it with a key per event. */
 export default function EventSheet({ event: initial, mode, controls, onClose }: EventSheetProps) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const now = useNow()
   const [event, setEvent] = useState(initial)
   const [draft, setDraft] = useState<Event | null>(null)
   const [tab, setTab] = useState<'details' | 'history'>('details')
   const [more, setMore] = useState(mode === 'page')
   const [frozen, setFrozen] = useState<{ next: Event; message: string; reason: string } | null>(null)
-  const [prompt, setPrompt] = useState<'approve' | 'lock' | 'unlock' | null>(null)
+  const [prompt, setPrompt] = useState<'approve' | 'lock' | 'unlock' | 'delete' | null>(null)
   const [toast, setToast] = useState<{ message: string; tone?: 'error' } | null>(null)
 
   useEffect(() => setEvent(initial), [initial])
@@ -110,6 +114,9 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   const canReadLocks = useCan('lock:read')
   const { data: locks, isLoading: locksLoading } = useQuery({ queryKey: ['event-locks'], queryFn: () => locksApi.list(), enabled: !!attrs.service && canReadLocks })
   const lock = findServiceLock(locks?.locks, attrs.service, attrs.environment)
+  // Services to pick from when the event is edited.
+  const canReadCatalog = useCan('catalog:read')
+  const { data: services } = useQuery({ ...catalogListQuery, enabled: editing && canReadCatalog })
 
   const { data: catalog } = useQuery({
     queryKey: ['catalog', attrs.service],
@@ -177,6 +184,19 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
     },
   })
 
+  const remove = useMutation({
+    mutationFn: () => eventsApi.delete(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] })
+      // Its lock went with it.
+      queryClient.invalidateQueries({ queryKey: ['event-locks'] })
+      queryClient.invalidateQueries({ queryKey: ['locks'] })
+      if (onClose) onClose()
+      else navigate('/events/timeline')
+    },
+    onError: fail('The event could not be deleted'),
+  })
+
   const confirmName = (name: string) => {
     if (prompt === 'approve') update.mutate({ next: event, message: 'Event approved', approvedBy: name })
     else toggleLock.mutate(name)
@@ -194,7 +214,7 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
   const duration = running ? `T+${elapsed}` : end && start ? formatDuration(end.getTime() - start.getTime()) : '—'
   const approved = isEventApproved({ changelog }) || isEventApproved(event)
   const resolvable = family === 'run' || family === 'warn'
-  const busy = update.isPending || toggleLock.isPending
+  const busy = update.isPending || toggleLock.isPending || remove.isPending
   const Title = mode === 'page' ? 'h1' : 'h2'
 
   return (
@@ -278,6 +298,25 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
         {tab === 'details' && draft && (
           <>
             <div className="grid grid-cols-2 gap-3">
+              <Field label="Type">
+                <select className="select" value={draft.attributes.type} onChange={(e) => editAttrs({ type: e.target.value as EventType })}>
+                  {Object.values(EventType).map((value) => <option key={value} value={value}>{getEventTypeLabel(value)}</option>)}
+                </select>
+              </Field>
+              <Field label="Environment">
+                <select className="select" value={draft.attributes.environment} onChange={(e) => editAttrs({ environment: e.target.value as Environment })}>
+                  {Object.values(Environment).map((value) => <option key={value} value={value}>{getEnvironmentLabel(value)}</option>)}
+                </select>
+              </Field>
+              <Field label="Service">
+                <input className="input" required list="event-sheet-services" autoComplete="off" value={draft.attributes.service} onChange={(e) => editAttrs({ service: e.target.value })} />
+                <datalist id="event-sheet-services">{services?.catalogs.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+              </Field>
+              <Field label="Owner">
+                <input className="input" value={draft.attributes.owner ?? ''} onChange={(e) => editAttrs({ owner: e.target.value })} />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <Field label="Priority">
                 <select className="select" value={draft.attributes.priority} onChange={(e) => editAttrs({ priority: e.target.value as Priority })}>
                   <option value={Priority.P1}>P1 · Critical</option>
@@ -307,6 +346,10 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
               <input type="checkbox" className="h-4 w-4 accent-action" checked={draft.attributes.impact || false} onChange={(e) => editAttrs({ impact: e.target.checked })} />
               Users are affected by this event
             </label>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="event-sheet-informed" className="text-label text-muted">Informed</label>
+              <ChipInput id="event-sheet-informed" values={draft.attributes.stakeHolders ?? []} onChange={(stakeHolders) => editAttrs({ stakeHolders })} placeholder="Name or team, then Enter" />
+            </div>
             <Field label="Description">
               <textarea rows={5} className="input h-auto py-2" value={draft.attributes.message} onChange={(e) => editAttrs({ message: e.target.value })} />
             </Field>
@@ -377,7 +420,7 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-rule px-5 py-3">
         {draft ? (
           <>
-            <button type="button" className="btn-primary" disabled={busy || !draft.title.trim()} onClick={() => update.mutate({ next: draft, message: 'Event updated' })}>{update.isPending ? 'Saving' : 'Save changes'}</button>
+            <button type="button" className="btn-primary" disabled={busy || !draft.title.trim() || !draft.attributes.service.trim()} onClick={() => update.mutate({ next: draft, message: 'Event updated' })}>{update.isPending ? 'Saving' : 'Save changes'}</button>
             <button type="button" className="btn-secondary" onClick={() => setDraft(null)}>Cancel</button>
           </>
         ) : (
@@ -397,6 +440,11 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
                 {lock ? <Unlock aria-hidden="true" className="h-4 w-4" /> : <Lock aria-hidden="true" className="h-4 w-4" />}
               </button>
             )}
+            {canEdit && id && (
+              <button type="button" className={cn('btn-ghost w-control-md px-0 text-critical', mode === 'page' && 'ml-auto')} disabled={busy} aria-label="Delete the event" title="Delete" onClick={() => setPrompt('delete')}>
+                <Trash2 aria-hidden="true" className="h-4 w-4" />
+              </button>
+            )}
             {mode === 'drawer' && id && (
               <Link to={`/events/${id}`} className="btn-ghost ml-auto w-control-md px-0" aria-label="Open the full page" title="Full page"><Maximize2 aria-hidden="true" className="h-4 w-4" /></Link>
             )}
@@ -404,7 +452,12 @@ export default function EventSheet({ event: initial, mode, controls, onClose }: 
         )}
       </div>
 
-      {prompt && (
+      {prompt === 'delete' && (
+        <ConfirmDialog title="Delete event" action="Delete" onConfirm={() => { setPrompt(null); remove.mutate() }} onClose={() => setPrompt(null)}>
+          {event.title} will be gone from the timeline, the calendar and the insights.{!!id && (lock?.eventId || lock?.event_id) === id && ` ${attrs.service} will be unlocked.`}
+        </ConfirmDialog>
+      )}
+      {prompt && prompt !== 'delete' && (
         <NameDialog
           title={prompt === 'approve' ? 'Approve event' : prompt === 'lock' ? 'Lock service' : 'Unlock service'}
           description={prompt === 'approve' ? event.title : `${attrs.service} · ${attrs.environment}`}

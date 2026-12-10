@@ -9,12 +9,12 @@ export const authMock = () => ({
 })
 
 export const apiMock = () => ({
-  eventsApi: { create: vi.fn() },
-  locksApi: { create: vi.fn() },
+  eventsApi: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), approve: vi.fn(), getChangelog: vi.fn(async () => ({ changelog: [] })) },
+  locksApi: { create: vi.fn(), list: vi.fn(async () => ({ locks: [] })), unlock: vi.fn() },
   freezesApi: { list: vi.fn(async () => []) },
   catalogApi: {
     list: vi.fn(async () => ({ catalogs: [{ name: 'checkout-api', type: 'project', dependenciesOut: ['web-shop'] }, { name: 'ui-kit', type: 'package', latestVersion: '2.0.0', referenceVersion: '1.9.0' }], totalCount: 2 })),
-    get: vi.fn(),
+    get: vi.fn(async () => ({ name: 'checkout-api', dependenciesOut: [] })),
     createOrUpdate: vi.fn(),
   },
 })
