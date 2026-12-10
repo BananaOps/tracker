@@ -173,7 +173,7 @@ Valeurs acceptées :
 
 | Outil | Paramètres | Description |
 |-------|------------|-------------|
-| `list_freezes` | `per_page`, `page` | Gels en cours ou à venir, du plus proche au plus lointain |
+| `list_freezes` | `per_page`, `page` | Gels en cours ou à venir, du plus proche au plus lointain. Pour un gel récurrent, `nextStartsAt` et `nextEndsAt` donnent la période en cours ou la prochaine |
 
 Un gel strict refuse le démarrage d'un déploiement ou d'une opération sans justification sur les services et environnements qu'il couvre ; une liste vide les couvre tous.
 

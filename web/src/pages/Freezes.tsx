@@ -17,7 +17,7 @@ import { useNow } from '../hooks/useNow'
 import { freezesApi, type Freeze } from '../lib/api'
 import { apiErrorMessage } from '../lib/errors'
 import { getEnvironmentLabel } from '../lib/eventUtils'
-import { overlaps } from '../lib/freezes'
+import { periodIn, repetition } from '../lib/freezes'
 import { Environment } from '../types/api'
 
 type Draft = Omit<Freeze, 'id' | 'startsAt' | 'endsAt'> & { id?: string; startsAt?: Date; endsAt?: Date }
@@ -37,8 +37,17 @@ function FreezeDialog({ freeze, pending, error, onSave, onClose }: { freeze: Dra
     const { startsAt, endsAt } = draft
     if (!draft.title.trim()) return setProblem('Title is required')
     if (!startsAt || !endsAt || endsAt <= startsAt) return setProblem('Choose a start, and an end after it')
+    const weeks = draft.repeatWeeks ?? 0
+    if (weeks && endsAt.getTime() - startsAt.getTime() >= weeks * 7 * 86_400_000) return setProblem('A repeated freeze must end before it comes back')
+    // The last day is included, until its end.
+    const until = weeks && draft.repeatUntil ? new Date(`${draft.repeatUntil.slice(0, 10)}T23:59:59`) : undefined
+    if (until && until < startsAt) return setProblem('The repetition ends before the freeze starts')
     setProblem(null)
-    onSave({ ...draft, title: draft.title.trim(), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() })
+    onSave({
+      ...draft, title: draft.title.trim(), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(),
+      repeatWeeks: weeks, repeatUntil: until?.toISOString(), timeZone: weeks ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
+      nextStartsAt: undefined, nextEndsAt: undefined,
+    })
   }
 
   return (
@@ -50,6 +59,14 @@ function FreezeDialog({ freeze, pending, error, onSave, onClose }: { freeze: Dra
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5"><span className="text-label text-muted">Start</span><DateTimePicker label="Start" date={draft.startsAt} setDate={(startsAt) => edit({ startsAt })} /></div>
             <div className="flex flex-col gap-1.5"><span className="text-label text-muted">End</span><DateTimePicker label="End" date={draft.endsAt} setDate={(endsAt) => edit({ endsAt })} /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <FieldRow id="freeze-repeat" label="Repeat">
+              <select id="freeze-repeat" className="select" value={draft.repeatWeeks ?? 0} onChange={(e) => edit({ repeatWeeks: Number(e.target.value) })}>
+                <option value={0}>Once</option><option value={1}>Every week</option><option value={2}>Every 2 weeks</option><option value={4}>Every 4 weeks</option>
+              </select>
+            </FieldRow>
+            {!!draft.repeatWeeks && <FieldRow id="freeze-until" label="Last day (none: no end)"><input id="freeze-until" type="date" className="input" value={draft.repeatUntil?.slice(0, 10) ?? ''} onChange={(e) => edit({ repeatUntil: e.target.value || undefined })} /></FieldRow>}
           </div>
           <div className="flex flex-col items-start gap-1.5">
             <Segmented label="Kind of freeze" options={[{ value: 'strict', label: 'Strict' }, { value: 'soft', label: 'Soft' }]} value={draft.strict ? 'strict' : 'soft'} onChange={(kind) => edit({ strict: kind === 'strict' })} />
@@ -111,15 +128,19 @@ export default function Freezes() {
         ) : (
           <DataTable columns={['Freeze', 'State', 'Kind', 'Start', 'End', 'Environments', 'Services', 'By', '']}>
             {freezes.map((freeze) => {
-              const active = overlaps(freeze, now)
-              const past = new Date(freeze.endsAt) <= now
+              // A repeated freeze shows its period in force, or the next one.
+              const current = periodIn(freeze, now)
+              const next = current ?? (freeze.nextStartsAt && freeze.nextEndsAt ? { start: new Date(freeze.nextStartsAt), end: new Date(freeze.nextEndsAt) } : undefined)
+              const shown = next ?? { start: new Date(freeze.startsAt), end: new Date(freeze.endsAt) }
+              const active = !!current
+              const past = !next && (freeze.repeatWeeks ? !!freeze.repeatUntil && new Date(freeze.repeatUntil) <= now : shown.end <= now)
               return (
                 <Row key={freeze.id} className={past ? 'text-muted' : undefined}>
                   <Cell className="max-w-[260px] whitespace-normal"><span className="font-semibold">{freeze.title}</span>{freeze.description && <span className="block text-xs text-muted">{freeze.description}</span>}</Cell>
                   <Cell>{active ? <Stamp className="bg-status-run-wash text-status-run">In force</Stamp> : past ? 'Over' : <Stamp className="bg-status-plan-wash text-status-plan">Upcoming</Stamp>}</Cell>
-                  <Cell>{freeze.strict ? 'Strict' : 'Soft'}</Cell>
-                  <Cell className="text-data">{format(new Date(freeze.startsAt), 'd MMM yyyy HH:mm')}</Cell>
-                  <Cell className="text-data">{format(new Date(freeze.endsAt), 'd MMM yyyy HH:mm')}</Cell>
+                  <Cell className="whitespace-normal">{freeze.strict ? 'Strict' : 'Soft'}{repetition(freeze) && <span className="block text-xs text-muted">{repetition(freeze)}{freeze.repeatUntil && `, until ${format(new Date(freeze.repeatUntil), 'd MMM yyyy')}`}</span>}</Cell>
+                  <Cell className="text-data">{format(shown.start, 'd MMM yyyy HH:mm')}</Cell>
+                  <Cell className="text-data">{format(shown.end, 'd MMM yyyy HH:mm')}</Cell>
                   <Cell className="whitespace-normal">{freeze.environments?.map((env) => getEnvironmentLabel(env)).join(', ') || 'All'}</Cell>
                   <Cell className="whitespace-normal">{freeze.services?.join(', ') || 'All'}</Cell>
                   <Cell>{freeze.createdBy || '—'}</Cell>

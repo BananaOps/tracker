@@ -38,7 +38,18 @@ type Freeze struct {
 	StartsAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	EndsAt   *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// Set by the server
-	CreatedBy     string `protobuf:"bytes,9,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedBy string `protobuf:"bytes,9,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// 0: once. Otherwise the period comes back every n weeks, 1 to 4
+	RepeatWeeks uint32 `protobuf:"varint,10,opt,name=repeat_weeks,json=repeatWeeks,proto3" json:"repeat_weeks,omitempty"`
+	// The last occurrence starts at the latest then. Absent: no end
+	RepeatUntil *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=repeat_until,json=repeatUntil,proto3" json:"repeat_until,omitempty"`
+	// IANA zone, such as Europe/Paris, that a repeated freeze keeps its hours
+	// in across daylight saving changes. Default UTC
+	TimeZone string `protobuf:"bytes,12,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	// Set by the server: the occurrence in force, or else the next one. Absent
+	// when the freeze is over
+	NextStartsAt  *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=next_starts_at,json=nextStartsAt,proto3" json:"next_starts_at,omitempty"`
+	NextEndsAt    *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=next_ends_at,json=nextEndsAt,proto3" json:"next_ends_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -134,6 +145,41 @@ func (x *Freeze) GetCreatedBy() string {
 		return x.CreatedBy
 	}
 	return ""
+}
+
+func (x *Freeze) GetRepeatWeeks() uint32 {
+	if x != nil {
+		return x.RepeatWeeks
+	}
+	return 0
+}
+
+func (x *Freeze) GetRepeatUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RepeatUntil
+	}
+	return nil
+}
+
+func (x *Freeze) GetTimeZone() string {
+	if x != nil {
+		return x.TimeZone
+	}
+	return ""
+}
+
+func (x *Freeze) GetNextStartsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextStartsAt
+	}
+	return nil
+}
+
+func (x *Freeze) GetNextEndsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextEndsAt
+	}
+	return nil
 }
 
 type CreateFreezeRequest struct {
@@ -485,7 +531,7 @@ var File_proto_freeze_v1alpha1_freeze_proto protoreflect.FileDescriptor
 
 const file_proto_freeze_v1alpha1_freeze_proto_rawDesc = "" +
 	"\n" +
-	"\"proto/freeze/v1alpha1/freeze.proto\x12\x17tracker.freeze.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"\xd4\x02\n" +
+	"\"proto/freeze/v1alpha1/freeze.proto\x12\x17tracker.freeze.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"\xdc\x04\n" +
 	"\x06Freeze\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\x05title\x18\x02 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18xR\x05title\x12 \n" +
@@ -496,7 +542,14 @@ const file_proto_freeze_v1alpha1_freeze_proto_rawDesc = "" +
 	"\tstarts_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\b\xfaB\x05\xb2\x01\x02\b\x01R\bstartsAt\x12=\n" +
 	"\aends_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\b\xfaB\x05\xb2\x01\x02\b\x01R\x06endsAt\x12\x1d\n" +
 	"\n" +
-	"created_by\x18\t \x01(\tR\tcreatedBy\"X\n" +
+	"created_by\x18\t \x01(\tR\tcreatedBy\x12*\n" +
+	"\frepeat_weeks\x18\n" +
+	" \x01(\rB\a\xfaB\x04*\x02\x18\x04R\vrepeatWeeks\x12=\n" +
+	"\frepeat_until\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vrepeatUntil\x12\x1b\n" +
+	"\ttime_zone\x18\f \x01(\tR\btimeZone\x12@\n" +
+	"\x0enext_starts_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\fnextStartsAt\x12<\n" +
+	"\fnext_ends_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"nextEndsAt\"X\n" +
 	"\x13CreateFreezeRequest\x12A\n" +
 	"\x06freeze\x18\x01 \x01(\v2\x1f.tracker.freeze.v1alpha1.FreezeB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x06freeze\"O\n" +
 	"\x14CreateFreezeResponse\x127\n" +
@@ -546,24 +599,27 @@ var file_proto_freeze_v1alpha1_freeze_proto_goTypes = []any{
 var file_proto_freeze_v1alpha1_freeze_proto_depIdxs = []int32{
 	9,  // 0: tracker.freeze.v1alpha1.Freeze.starts_at:type_name -> google.protobuf.Timestamp
 	9,  // 1: tracker.freeze.v1alpha1.Freeze.ends_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: tracker.freeze.v1alpha1.CreateFreezeRequest.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
-	0,  // 3: tracker.freeze.v1alpha1.CreateFreezeResponse.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
-	0,  // 4: tracker.freeze.v1alpha1.UpdateFreezeRequest.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
-	0,  // 5: tracker.freeze.v1alpha1.UpdateFreezeResponse.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
-	0,  // 6: tracker.freeze.v1alpha1.ListFreezesResponse.freezes:type_name -> tracker.freeze.v1alpha1.Freeze
-	1,  // 7: tracker.freeze.v1alpha1.FreezeService.CreateFreeze:input_type -> tracker.freeze.v1alpha1.CreateFreezeRequest
-	3,  // 8: tracker.freeze.v1alpha1.FreezeService.UpdateFreeze:input_type -> tracker.freeze.v1alpha1.UpdateFreezeRequest
-	5,  // 9: tracker.freeze.v1alpha1.FreezeService.DeleteFreeze:input_type -> tracker.freeze.v1alpha1.DeleteFreezeRequest
-	7,  // 10: tracker.freeze.v1alpha1.FreezeService.ListFreezes:input_type -> tracker.freeze.v1alpha1.ListFreezesRequest
-	2,  // 11: tracker.freeze.v1alpha1.FreezeService.CreateFreeze:output_type -> tracker.freeze.v1alpha1.CreateFreezeResponse
-	4,  // 12: tracker.freeze.v1alpha1.FreezeService.UpdateFreeze:output_type -> tracker.freeze.v1alpha1.UpdateFreezeResponse
-	6,  // 13: tracker.freeze.v1alpha1.FreezeService.DeleteFreeze:output_type -> tracker.freeze.v1alpha1.DeleteFreezeResponse
-	8,  // 14: tracker.freeze.v1alpha1.FreezeService.ListFreezes:output_type -> tracker.freeze.v1alpha1.ListFreezesResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	9,  // 2: tracker.freeze.v1alpha1.Freeze.repeat_until:type_name -> google.protobuf.Timestamp
+	9,  // 3: tracker.freeze.v1alpha1.Freeze.next_starts_at:type_name -> google.protobuf.Timestamp
+	9,  // 4: tracker.freeze.v1alpha1.Freeze.next_ends_at:type_name -> google.protobuf.Timestamp
+	0,  // 5: tracker.freeze.v1alpha1.CreateFreezeRequest.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
+	0,  // 6: tracker.freeze.v1alpha1.CreateFreezeResponse.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
+	0,  // 7: tracker.freeze.v1alpha1.UpdateFreezeRequest.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
+	0,  // 8: tracker.freeze.v1alpha1.UpdateFreezeResponse.freeze:type_name -> tracker.freeze.v1alpha1.Freeze
+	0,  // 9: tracker.freeze.v1alpha1.ListFreezesResponse.freezes:type_name -> tracker.freeze.v1alpha1.Freeze
+	1,  // 10: tracker.freeze.v1alpha1.FreezeService.CreateFreeze:input_type -> tracker.freeze.v1alpha1.CreateFreezeRequest
+	3,  // 11: tracker.freeze.v1alpha1.FreezeService.UpdateFreeze:input_type -> tracker.freeze.v1alpha1.UpdateFreezeRequest
+	5,  // 12: tracker.freeze.v1alpha1.FreezeService.DeleteFreeze:input_type -> tracker.freeze.v1alpha1.DeleteFreezeRequest
+	7,  // 13: tracker.freeze.v1alpha1.FreezeService.ListFreezes:input_type -> tracker.freeze.v1alpha1.ListFreezesRequest
+	2,  // 14: tracker.freeze.v1alpha1.FreezeService.CreateFreeze:output_type -> tracker.freeze.v1alpha1.CreateFreezeResponse
+	4,  // 15: tracker.freeze.v1alpha1.FreezeService.UpdateFreeze:output_type -> tracker.freeze.v1alpha1.UpdateFreezeResponse
+	6,  // 16: tracker.freeze.v1alpha1.FreezeService.DeleteFreeze:output_type -> tracker.freeze.v1alpha1.DeleteFreezeResponse
+	8,  // 17: tracker.freeze.v1alpha1.FreezeService.ListFreezes:output_type -> tracker.freeze.v1alpha1.ListFreezesResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_proto_freeze_v1alpha1_freeze_proto_init() }

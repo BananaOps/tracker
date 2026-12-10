@@ -379,7 +379,10 @@ func TestMCPListsTheFreezesToCome(t *testing.T) {
 		_, err := h.s.freezes.store.Save(ctx, store.Freeze{Title: title, StartsAt: at, EndsAt: at.Add(2 * time.Hour), Strict: true})
 		require.NoError(t, err)
 	}
+	// Every week since a month ago, back in 12 hours: after "Now", before "Next".
+	_, err := h.s.freezes.store.Save(ctx, store.Freeze{Title: "Weekly", StartsAt: now.Add(-27*24*time.Hour - 12*time.Hour), EndsAt: now.Add(-27*24*time.Hour - 11*time.Hour), RepeatWeeks: 1})
+	require.NoError(t, err)
 	out, res := callTool(t, mcpSession(t, endpoint, apiKeyHeader(h.keyA)), "list_freezes", nil)
 	require.Empty(t, toolError(res))
-	assert.Equal(t, []string{"Now", "Next"}, listedServices(t, out, "freezes", fieldString("title")))
+	assert.Equal(t, []string{"Now", "Weekly", "Next"}, listedServices(t, out, "freezes", fieldString("title")))
 }
