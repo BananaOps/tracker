@@ -195,7 +195,7 @@ var serv = &cobra.Command{
 
 		// Model Context Protocol endpoint for AI agents
 		if config.ConfigGeneral.MCPEnabled {
-			if err := server.RegisterMCPHandler(mux, events, catalogs, locks); err != nil {
+			if err := server.RegisterMCPHandler(mux, events, catalogs, locks, freezes); err != nil {
 				log.Fatalf("cannot register the MCP endpoint: %v", err)
 			}
 			slog.Info("MCP endpoint available at " + server.MCPPath)

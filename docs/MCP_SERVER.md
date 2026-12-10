@@ -4,7 +4,7 @@
 
 Tracker expose un serveur [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) directement dans son serveur HTTP, sur `/mcp`. Les assistants IA (Claude Code, Claude Desktop, Cursor, Kiro, etc.) peuvent ainsi interroger les events, le catalogue et les locks en langage naturel, **sans rien installer** : il suffit de pointer le client sur l'URL de Tracker.
 
-Les outils lisent les events, le catalogue et les locks, et `create_event` permet d'enregistrer un event. Tous respectent l'authentification de Tracker : permissions, scope par service des équipes et accès anonyme s'appliquent exactement comme sur l'API REST.
+Les outils lisent les events, le catalogue, les locks et les gels ; ils créent et font avancer les events, et posent ou lèvent les locks. Un agent peut ainsi suivre un déploiement de bout en bout. Tous respectent l'authentification de Tracker : permissions, scope par service des équipes et accès anonyme s'appliquent exactement comme sur l'API REST.
 
 ## 🎯 Cas d'Usage
 
@@ -17,6 +17,9 @@ Les outils lisent les events, le catalogue et les locks, et `create_event` perme
 - "Y a-t-il des locks actifs en production ?"
 - "Liste les drifts ouverts sur le service payment-api"
 - "Quels déploiements ont échoué cette semaine ?"
+- "Verrouille payment-api en production pour 2 heures"
+- "Le déploiement est terminé, passe l'event en succès"
+- "Y a-t-il un gel cette semaine ?"
 
 ### Pour les Managers
 - "Résume l'activité de déploiement de ce mois"
@@ -133,7 +136,8 @@ Toutes les réponses sont du JSON au format de l'API REST (champs en camelCase, 
 | `today_events` | `per_page`, `page` | Events qui commencent aujourd'hui |
 | `search_events` | `source`, `type`, `priority`, `status`, `service`, `environment`, `start_date`, `end_date`, `per_page`, `page` | Recherche multi-critères, au moins un filtre requis |
 | `get_event` | `event_id` (requis) | Un event par son id ou par l'id de son message Slack |
-| `create_event` | `title`, `type`, `service`, `environment`, `status` (requis) ; `priority`, `message`, `source`, `owner`, `start_date`, `end_date`, `impact`, `pull_request_link`, `ticket`, `related_id` | Crée un event (voir ci-dessous) |
+| `create_event` | `title`, `type`, `service`, `environment`, `status` (requis) ; `priority`, `message`, `source`, `owner`, `start_date`, `end_date`, `impact`, `pull_request_link`, `ticket`, `related_id`, `freeze_justification` | Crée un event (voir ci-dessous) |
+| `update_event` | `event_id` (requis) ; `status`, `priority`, `title`, `message`, `end_date`, `impact`, `pull_request_link`, `ticket`, `freeze_justification` | Modifie un event : seuls les champs donnés changent |
 
 Valeurs acceptées :
 
@@ -144,6 +148,8 @@ Valeurs acceptées :
 - `start_date` / `end_date` : filtrent sur la date de début de l'event, au format `YYYY-MM-DD` ou RFC 3339 (`2026-01-15T10:30:00Z`)
 
 `create_event` demande la permission `event:write` sur le service. Valeurs par défaut : `priority` `P3`, `source` `mcp`, `owner` l'appelant, `start_date` maintenant. Comme sur l'API, un `deployment` ou une `operation` créé avec le statut `start` ou `in_progress` pose un lock sur le service dans son environnement, et la création échoue si ce service y est déjà verrouillé. `related_id` relie l'event à un précédent, par exemple la fin d'un déploiement à son début.
+
+`update_event` demande la même permission. `end_date` accepte aussi `now`. Passer un déploiement à `start` ou `in_progress` pose le lock, le passer à `success`, `failure`, `done`, `close` ou `error` le libère. Pendant un gel strict, démarrer demande `freeze_justification` : l'agent doit la demander à l'utilisateur, jamais l'inventer.
 
 ### 📚 Catalog
 
@@ -158,6 +164,18 @@ Valeurs acceptées :
 |-------|------------|-------------|
 | `list_locks` | `per_page`, `page` | Locks actifs |
 | `get_lock` | `lock_id` (requis) | Un lock par son id |
+| `lock_service` | `service`, `environment` (requis) ; `resource`, `who`, `ttl`, `event_id` | Verrouille un service dans un environnement |
+| `unlock_service` | `lock_id` (requis) | Lève un lock |
+
+`lock_service` et `unlock_service` demandent la permission `lock:write` sur le service. `who` vaut l'appelant par défaut. `ttl` est une durée (`30m`, `4h`, `24h`, de `1m` à `720h`) au bout de laquelle le lock disparaît ; sans elle, il reste jusqu'à `unlock_service`.
+
+### ❄️ Gels
+
+| Outil | Paramètres | Description |
+|-------|------------|-------------|
+| `list_freezes` | `per_page`, `page` | Gels en cours ou à venir, du plus proche au plus lointain |
+
+Un gel strict refuse le démarrage d'un déploiement ou d'une opération sans justification sur les services et environnements qu'il couvre ; une liste vide les couvre tous.
 
 ## 🐛 Troubleshooting
 
@@ -175,7 +193,7 @@ curl -s https://tracker.example.com/mcp \
 |----------|----------------|
 | `404` sur `/mcp` | `MCP_ENABLED=false`, ou une version de Tracker antérieure à l'endpoint MCP |
 | `401 invalid or expired credentials` | Clé API inconnue, révoquée ou mal copiée |
-| Erreur d'outil `permission denied` | La clé (ou l'anonyme) n'a pas la permission `*:read` correspondante |
+| Erreur d'outil `permission denied` | La clé (ou l'anonyme) n'a pas la permission correspondante (`*:read`, `event:write`, `lock:write`) |
 | Erreur d'outil `outside your scope` | L'objet appartient à un service hors du scope de l'équipe de la clé |
 | Erreur d'outil `password change required` | Session d'un utilisateur qui doit changer son mot de passe : utilisez une clé API |
 | Listes vides | Scope d'équipe sans le service recherché, ou filtre trop restrictif |
@@ -196,4 +214,4 @@ Pour ajouter un outil :
 
 1. Déclarez-le avec `mcp.AddTool` dans `newMCPServer`, avec une structure d'entrée dont les tags `jsonschema` décrivent les paramètres.
 2. Appelez le service avec `rpcContext(ctx, <Service>_<Rpc>_FullMethodName)` : la RPC applique elle-même permissions et scope.
-3. Marquez-le `ReadOnlyHint` s'il ne modifie rien (sinon `DestructiveHint: false` s'il ne fait qu'ajouter, comme `create_event`), et couvrez dans `mcp_test.go` le cas d'une clé d'équipe hors scope.
+3. Marquez-le `ReadOnlyHint` s'il ne modifie rien, sinon `DestructiveHint: false` s'il ajoute ou modifie sans rien perdre (`create_event`, `update_event`, `lock_service`) ou `true` s'il retire quelque chose (`unlock_service`), et couvrez dans `mcp_test.go` le cas d'une clé d'équipe hors scope.
