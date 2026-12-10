@@ -104,6 +104,11 @@ Activity over 7 to 90 days or custom dates, compared with the period before, for
 - **Deployment success** - Successful deployments among those that finished
 - **Incident resolution** - Median time between the start and the end of closed incidents. It needs an end date.
 - **Production changes** - Deployments and operations in production and MCO
+- **DORA** - Three of the four DORA keys, on production and MCO, each with its level (Elite, High, Medium, Low) as banded by the DORA reports:
+  - *Deployment frequency* - Production deployments per day, week or month
+  - *Change failure rate* - Finished deployments that failed, or after which an incident hit their service within 24 hours
+  - *Time to restore* - Median time to resolve a production incident
+  - The lead time for changes is not shown: Tracker does not know when the code was committed.
 - **Evolution** and **Most active services** - Select a column or a service to list its events
 
 ## Catalog
