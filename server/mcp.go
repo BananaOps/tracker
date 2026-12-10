@@ -288,15 +288,16 @@ func newMCPServer(events *Event, catalogs *Catalog, locks *Lock, freezes *Freeze
 		if err != nil {
 			return nil, nil, err
 		}
-		now := time.Now()
+		// The server gives the period in force or to come, absent once over;
+		// a repeated freeze is sorted by that period.
 		current := make([]*freezev1.Freeze, 0, len(r.Freezes))
 		for _, f := range r.Freezes {
-			if f.GetEndsAt().AsTime().After(now) {
+			if f.GetNextEndsAt() != nil {
 				current = append(current, f)
 			}
 		}
 		sort.SliceStable(current, func(i, j int) bool {
-			return current[i].GetStartsAt().AsTime().Before(current[j].GetStartsAt().AsTime())
+			return current[i].GetNextStartsAt().AsTime().Before(current[j].GetNextStartsAt().AsTime())
 		})
 		page, _ := paginate(current, in)
 		return protoResult(&freezev1.ListFreezesResponse{Freezes: page})
