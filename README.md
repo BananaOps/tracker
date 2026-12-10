@@ -6,10 +6,13 @@
 
 <p align="center">
   <a href="https://github.com/BananaOps/tracker/releases"><img src="https://img.shields.io/github/v/release/BananaOps/tracker?include_prereleases&label=release" alt="Latest release"></a>
-  <a href="https://github.com/BananaOps/tracker/blob/main/LICENSE"><img src="https://img.shields.io/github/license/BananaOps/tracker" alt="License"></a>
-  <a href="https://goreportcard.com/report/github.com/BananaOps/tracker"><img src="https://goreportcard.com/badge/github.com/BananaOps/tracker" alt="Go Report Card"></a>
-  <a href="https://pkg.go.dev/github.com/BananaOps/tracker"><img src="https://pkg.go.dev/badge/github.com/BananaOps/tracker.svg" alt="Go Reference"></a>
+  <a href="https://github.com/BananaOps/tracker/actions/workflows/release.yml"><img src="https://github.com/BananaOps/tracker/actions/workflows/release.yml/badge.svg" alt="Release build"></a>
   <a href="https://hub.docker.com/r/bananaops/tracker"><img src="https://img.shields.io/docker/pulls/bananaops/tracker" alt="Docker pulls"></a>
+  <a href="https://hub.docker.com/r/bananaops/tracker/tags"><img src="https://img.shields.io/docker/image-size/bananaops/tracker/latest?label=image" alt="Image size"></a>
+  <a href="./go.mod"><img src="https://img.shields.io/github/go-mod/go-version/BananaOps/tracker" alt="Go version"></a>
+  <a href="https://github.com/BananaOps/tracker/commits/main"><img src="https://img.shields.io/github/last-commit/BananaOps/tracker" alt="Last commit"></a>
+  <a href="https://www.conventionalcommits.org"><img src="https://img.shields.io/badge/commits-conventional-FE5196?logo=conventionalcommits&logoColor=white" alt="Conventional Commits"></a>
+  <a href="https://github.com/BananaOps/tracker/blob/main/LICENSE"><img src="https://img.shields.io/github/license/BananaOps/tracker" alt="License"></a>
 </p>
 
 <p align="center">
