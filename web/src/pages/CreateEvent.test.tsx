@@ -33,13 +33,14 @@ describe('CreateEvent', () => {
     await user.click(screen.getByRole('radio', { name: /Incident/ }))
     await user.click(screen.getByRole('radio', { name: /P1/ }))
     await user.click(screen.getByLabelText('Users are affected'))
+    await user.type(screen.getByLabelText('Informed'), 'team-sre{Enter}')
     await user.click(screen.getByRole('button', { name: 'Create event' }))
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/events/timeline'))
     expect(create).toHaveBeenCalledTimes(1)
     const sent = create.mock.calls[0][0] as { title: string; attributes: Record<string, unknown> }
     expect(sent.title).toBe('checkout-api v2')
-    expect(sent.attributes).toMatchObject({ service: 'checkout-api', message: 'New payment flow', owner: 'alice', priority: 1, impact: true, source: 'tracker' })
+    expect(sent.attributes).toMatchObject({ service: 'checkout-api', message: 'New payment flow', owner: 'alice', priority: 1, impact: true, source: 'tracker', stakeHolders: ['team-sre'] })
     expect(typeof sent.attributes.type).toBe('number')
   })
 

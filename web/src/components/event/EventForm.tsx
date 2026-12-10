@@ -14,7 +14,8 @@ import { catalogListQuery } from '@/lib/queries'
 import { MAX_OCCURRENCES, occurrences } from '@/lib/recurrence'
 import { Environment, EventType, Priority, Status, type CreateEventRequest, type EventAttributes } from '@/types/api'
 import { CheckRow } from '../admin/adminUi'
-import { ChipField, FieldGrid, FormSection, FormShell, SelectField, TextArea, TextField, type FormPlace } from '../form/Form'
+import { ChipInput } from '../admin/ChipInput'
+import { ChipField, Field, FieldGrid, FormSection, FormShell, SelectField, TextArea, TextField, type FormPlace } from '../form/Form'
 import { DateTimePicker } from '../ui/date-time-picker'
 import NameDialog from './NameDialog'
 
@@ -126,6 +127,7 @@ export default function EventForm({ asPanel, onClose, onSuccess, icon, title, su
         <ChipField label="Status" options={statuses.map((value) => ({ value, label: getStatusLabel(value), visual: getStatusVisual(value) }))} value={a.status} onChange={(status) => { setStatusChosen(true); edit({ status }) }} />
         <ChipField label="Priority" options={Object.values(Priority).map((value) => ({ value, label: PRIORITIES[value], visual: getPriorityVisual(value) }))} value={a.priority} onChange={(priority) => edit({ priority })} />
         <CheckRow id="event-impact" label="Users are affected" checked={!!a.impact} onChange={(impact) => edit({ impact })} />
+        <Field label="Informed" hint="People or teams to keep posted.">{(id) => <ChipInput id={id} values={a.stakeHolders ?? []} onChange={(stakeHolders) => edit({ stakeHolders })} placeholder="Name or team, then Enter" />}</Field>
         <TextArea label="Description" required rows={4} value={a.message} onChange={(message) => edit({ message })} />
       </FormSection>
 

@@ -136,7 +136,7 @@ Quick access portal to all your tools and resources, synced from Homer.
 ### 🎯 Event Management
 - **Multiple Event Types**: Deployments, Operations, Drifts, Incidents, RPA Usage
 - **Rich Metadata**: Priority, Status, Environment, Owner, Impact tracking
-- **Linking**: Connect events to PRs, tickets, and related events
+- **Linking**: Connect events to PRs and tickets
 - **Search & Filter**: Powerful search across all event attributes
 - **Timeline View**: Visualize events chronologically
 - **Calendar View**: See events in a calendar format
@@ -489,8 +489,8 @@ Looking for a place to start? Check out issues labeled [`good first issue`](http
 - ✅ **Docker**: Production ready
 - ✅ **Kubernetes**: Production ready
 - ✅ **Slack bot**: Built in, see [docs/SLACK.md](./docs/SLACK.md)
-- 🚧 **Github Action**: In development
-- 🚧 **Webhooks**: Planned
+- ✅ **GitLab deployments**: Recorded from a webhook, see [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md)
+- 🚧 **Flux, GitHub Actions**: Planned
 
 ---
 
