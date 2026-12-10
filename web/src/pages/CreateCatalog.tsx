@@ -1,640 +1,115 @@
-import { useState, useEffect, useMemo, type FormEvent, type ReactNode } from 'react'
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Package } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { CheckRow } from '../components/admin/adminUi'
+import { ChipInput } from '../components/admin/ChipInput'
+import { ChannelRows, DashboardRows, DeliverableRows, VulnerabilityRows } from '../components/catalog/ServiceLists'
+import { getCatalogTypeLabel, getLanguageLabel } from '../components/catalog/visuals'
+import { ChipField, Field, FieldGrid, FormSection, FormShell, SelectField, TextArea, TextField, type FormPlace } from '../components/form/Form'
+import { EmptyState, Loading } from '../components/ui/panel'
 import { catalogApi } from '../lib/api'
+import { apiErrorMessage } from '../lib/errors'
 import { catalogListQuery } from '../lib/queries'
-import { CatalogType, Language, SLALevel, Platform, type Catalog, type SLA, type UsedDeliverable, type CommunicationChannel, type DashboardLink, type VulnerabilitySummary } from '../types/api'
-import { Package, X, GitBranch, Shield, Plus } from 'lucide-react'
-import DependencySelector from '../components/DependencySelector'
-import UsedDeliverablesManager from '../components/UsedDeliverablesManager'
-import CommunicationChannelsManager from '../components/CommunicationChannelsManager'
-import DashboardLinksManager from '../components/DashboardLinksManager'
-import VulnerabilityManager from '../components/VulnerabilityManager'
-import FormPanel from '../components/FormPanel'
-import ChipSelect, { type ChipOption } from '../components/ChipSelect'
+import { CatalogType, Language, Platform, SLALevel, type Catalog, type SLA } from '../types/api'
 
-interface CreateCatalogProps {
-  asPanel?: boolean
-  onClose?: () => void
-  onSuccess?: () => void
+const TYPES = [CatalogType.PROJECT, CatalogType.MODULE, CatalogType.LIBRARY, CatalogType.PACKAGE, CatalogType.CHART, CatalogType.CONTAINER, CatalogType.WORKFLOW]
+const neutral = { bg: 'var(--status-run-wash)', text: 'var(--status-run)', border: 'var(--rule-strong)' }
+const SLA_LEVELS: Partial<Record<SLALevel, string>> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' }
+const PLATFORMS: Partial<Record<Platform, string>> = {
+  kubernetes: 'Kubernetes / EKS / AKS / GKE / Kapsule', ec2: 'EC2 / VM / Compute Engine / Instance', ecs: 'ECS / Container Instances', fargate: 'Fargate', cloud_run: 'Cloud Run', app_service: 'App Service',
+  lambda: 'Lambda / Functions / Cloud Functions', step_functions: 'Step Functions / Logic Apps / Workflows', event_bridge: 'EventBridge / Event Grid / Eventarc',
+  rds: 'RDS / SQL Database / Cloud SQL', dynamodb: 'DynamoDB / Cosmos DB / Firestore', s3: 'S3 / Blob Storage / Cloud Storage', cloudfront: 'CloudFront / CDN', api_gateway: 'API Gateway / API Management', cloudwatch: 'CloudWatch / Monitor',
+  on_premise: 'On-premise', hybrid: 'Hybrid cloud', multi_cloud: 'Multi-cloud',
 }
+const blank: Catalog = { name: '', type: CatalogType.PROJECT, languages: Language.GOLANG, owner: '', version: '', platform: Platform.KUBERNETES }
 
-export default function CreateCatalog({ asPanel = false, onClose, onSuccess }: CreateCatalogProps = {}) {
+const numberOf = (value: string) => (value === '' ? undefined : Number(value))
+
+function ServiceForm({ entry, asPanel, onClose, onSuccess }: FormPlace & { entry?: Catalog }) {
   const navigate = useNavigate()
-  const { name } = useParams()
   const queryClient = useQueryClient()
-  const isEditing = Boolean(name)
+  const { data } = useQuery(catalogListQuery)
+  const catalogs = data?.catalogs ?? []
+  const [draft, setDraft] = useState<Catalog>(entry ?? blank)
+  const edit = (changes: Partial<Catalog>) => setDraft((d) => ({ ...d, ...changes }))
+  const editSla = (changes: Partial<SLA>) => edit({ sla: { ...draft.sla!, ...changes } })
+  const others = catalogs.map((c) => c.name).filter((name) => name !== draft.name).sort()
+  const name = draft.name.trim()
 
-  const { data: existingCatalog, isLoading: isLoadingCatalog } = useQuery({
-    queryKey: ['catalog', name],
-    queryFn: () => catalogApi.get(name!),
-    enabled: isEditing,
-  })
-
-  const [formData, setFormData] = useState<Partial<Catalog>>({
-    name: '',
-    type: CatalogType.MODULE,
-    languages: Language.JAVASCRIPT,
-    owner: '',
-    version: '',
-    link: '',
-    description: '',
-    repository: '',
-    dependenciesIn: [],
-    dependenciesOut: [],
-    sla: undefined,
-    platform: Platform.KUBERNETES,
-    usedDeliverables: [],
-    communicationChannels: [],
-    dashboardLinks: [],
-    vulnerabilitySummary: undefined,
-  })
-
-  const [newDepIn, setNewDepIn] = useState('')
-  const [newDepOut, setNewDepOut] = useState('')
-  const [slaEnabled, setSlaEnabled] = useState(false)
-
-  // Fetch all catalogs for dependency selection
-  const { data: allCatalogs } = useQuery({
-    ...catalogListQuery,
-  })
-
-  // Get list of available service names (excluding current service)
-  const availableServices = useMemo(() => {
-    if (!allCatalogs) return []
-    return allCatalogs.catalogs
-      .map((c: Catalog) => c.name)
-      .filter((n: string) => n !== formData.name)
-      .sort()
-  }, [allCatalogs, formData.name])
-
-  useEffect(() => {
-    if (existingCatalog) {
-      setFormData(existingCatalog)
-      setSlaEnabled(Boolean(existingCatalog.sla))
-    }
-  }, [existingCatalog])
-
-  const createUpdateMutation = useMutation({
-    mutationFn: (data: Catalog) => catalogApi.createOrUpdate(data),
+  const save = useMutation({
+    mutationFn: () => catalogApi.createOrUpdate({ ...draft, name }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['catalog'] })
-      if (asPanel) {
-        onSuccess?.()
-      } else {
-        navigate('/catalog')
-      }
+      void queryClient.invalidateQueries({ queryKey: ['catalog'] })
+      if (asPanel) onSuccess?.()
+      else navigate(`/catalog/${encodeURIComponent(name)}`)
     },
   })
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!formData.name || !formData.owner) return
-    
-    
-    createUpdateMutation.mutate(formData as Catalog)
-  }
-
-  const handleChange = <K extends keyof Catalog>(field: K, value: Catalog[K]) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
-  }
-
-  const handleUpdateUsedDeliverables = (usedDeliverables: UsedDeliverable[]) => {
-    setFormData(prev => ({ ...prev, usedDeliverables }))
-  }
-
-  const handleUpdateCommunicationChannels = (communicationChannels: CommunicationChannel[]) => {
-    setFormData(prev => ({ ...prev, communicationChannels }))
-  }
-
-  const handleUpdateDashboardLinks = (dashboardLinks: DashboardLink[]) => {
-    setFormData(prev => ({ ...prev, dashboardLinks }))
-  }
-
-  const handleUpdateVulnerabilitySummary = (vulnerabilitySummary?: VulnerabilitySummary) => {
-    setFormData(prev => ({ ...prev, vulnerabilitySummary }))
-  }
-
-  const handleSLAChange = <K extends keyof SLA>(field: K, value: SLA[K]) => {
-    setFormData(prev => ({
-      ...prev,
-      sla: {
-        ...prev.sla,
-        level: prev.sla?.level || SLALevel.MEDIUM,
-        [field]: value
-      } as SLA
-    }))
-  }
-
-  const addDependencyIn = () => {
-    if (newDepIn.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        dependenciesIn: [...(prev.dependenciesIn || []), newDepIn.trim()]
-      }))
-      setNewDepIn('')
-    }
-  }
-
-  const removeDependencyIn = (dep: string) => {
-    setFormData(prev => ({
-      ...prev,
-      dependenciesIn: (prev.dependenciesIn || []).filter(d => d !== dep)
-    }))
-  }
-
-  const addDependencyOut = () => {
-    if (newDepOut.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        dependenciesOut: [...(prev.dependenciesOut || []), newDepOut.trim()]
-      }))
-      setNewDepOut('')
-    }
-  }
-
-  const removeDependencyOut = (dep: string) => {
-    setFormData(prev => ({
-      ...prev,
-      dependenciesOut: (prev.dependenciesOut || []).filter(d => d !== dep)
-    }))
-  }
-
-  const toggleSLA = () => {
-    if (slaEnabled) {
-      setFormData(prev => ({ ...prev, sla: undefined }))
-      setSlaEnabled(false)
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        sla: {
-          level: SLALevel.MEDIUM,
-          uptimePercentage: 99.5,
-          responseTimeMs: 500,
-          description: ''
-        }
-      }))
-      setSlaEnabled(true)
-    }
-  }
-
-
-  const inputCls = 'input h-auto min-h-control-md py-2'
-  const labelCls = 'mb-1.5 block text-label'
-
-  const SectionHeader = ({ icon, title, color }: { icon: ReactNode; title: string; color?: string }) => (
-    <div className="flex items-center gap-2.5 mb-4">
-      <span style={{ color: color || 'var(--ink)' }}>{icon}</span>
-      <h3 className="text-display-sm">{title}</h3>
-    </div>
-  )
-
-  if (isEditing && isLoadingCatalog) {
-    return (
-      <div className="min-h-full flex items-center justify-center" style={{ background: 'transparent' }}>
-        <p style={{ color: 'var(--ink-2)' }}>Loading...</p>
-      </div>
-    )
-  }
-
-  const gridWrap = asPanel ? 'space-y-4' : 'grid grid-cols-1 md:grid-cols-12 gap-4'
-  const leftCol = asPanel ? 'space-y-4' : 'md:col-span-8 space-y-4'
-  const rightCol = asPanel ? 'space-y-4' : 'md:col-span-4 space-y-4'
-
-  const catalogTypeOptions: ChipOption<CatalogType>[] = [
-    { value: CatalogType.MODULE, label: 'Module' },
-    { value: CatalogType.LIBRARY, label: 'Library' },
-    { value: CatalogType.WORKFLOW, label: 'Workflow' },
-    { value: CatalogType.PROJECT, label: 'Project' },
-    { value: CatalogType.CHART, label: 'Chart' },
-    { value: CatalogType.PACKAGE, label: 'Package' },
-    { value: CatalogType.CONTAINER, label: 'Container' },
-  ].map((o) => ({ ...o, visual: { bg: 'var(--status-run-wash)', text: 'var(--status-run)', border: 'var(--rule-strong)' } }))
-
-  const body = (
-    <div className={asPanel ? 'space-y-4' : 'space-y-4'}>
-      {/* Bento Grid */}
-      <div className={gridWrap}>
-
-        {/* ── Left Column ── */}
-        <div className={leftCol}>
-
-              {/* Section: Service Information */}
-              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-                <SectionHeader icon={<Package className="w-5 h-5" />} title="Service Information" />
-                <div className="space-y-6">
-                  <div>
-                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
-                      Service Name <span style={{ color: 'var(--status-fail)' }}>*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      disabled={isEditing}
-                      value={formData.name}
-                      onChange={(e) => handleChange('name', e.target.value)}
-                      placeholder="e.g., auth-service, payment-api"
-                      className={inputCls}
-                      style={{ opacity: isEditing ? 0.6 : 1 }}
-                    />
-                    {isEditing && (
-                      <p className="text-xs mt-1" style={{ color: 'var(--ink-2)' }}>Service name cannot be changed</p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
-                        Type <span style={{ color: 'var(--status-fail)' }}>*</span>
-                      </label>
-                      <ChipSelect ariaLabel="Type" options={catalogTypeOptions}
-                        value={formData.type as CatalogType}
-                        onChange={(type) => handleChange('type', type)} />
-                    </div>
-
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
-                        Primary Language <span style={{ color: 'var(--status-fail)' }}>*</span>
-                      </label>
-                      <select
-                        required
-                        value={formData.languages}
-                        onChange={(e) => handleChange('languages', e.target.value as Language)}
-                        className={inputCls + ' appearance-none'}
-                      >
-                        <option value={Language.GOLANG}>Go</option>
-                        <option value={Language.KOTLIN}>Kotlin</option>
-                        <option value={Language.JAVA}>Java</option>
-                        <option value={Language.TERRAFORM}>Terraform</option>
-                        <option value={Language.HELM}>Helm</option>
-                        <option value={Language.JAVASCRIPT}>JavaScript</option>
-                        <option value={Language.TYPESCRIPT}>TypeScript</option>
-                        <option value={Language.YAML}>YAML</option>
-                        <option value={Language.DOCKER}>Docker</option>
-                        <option value={Language.PYTHON}>Python</option>
-                        <option value={Language.PHP}>PHP</option>
-                        <option value={Language.RUST}>Rust</option>
-                        <option value={Language.GROOVY}>Groovy</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
-                        Owner <span style={{ color: 'var(--status-fail)' }}>*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.owner}
-                        onChange={(e) => handleChange('owner', e.target.value)}
-                        placeholder="e.g., team-backend, john.doe"
-                        className={inputCls}
-                      />
-                    </div>
-
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Version <span style={{ color: 'var(--status-fail)' }}>*</span></label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.version}
-                        onChange={(e) => handleChange('version', e.target.value)}
-                        placeholder="e.g., v1.2.3, 2.0.0"
-                        className={inputCls}
-                      />
-                    </div>
-                  </div>
-
-                  {formData.type === CatalogType.PROJECT && (
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>
-                        Deployment Platform <span style={{ color: 'var(--status-fail)' }}>*</span>
-                      </label>
-                      <select
-                        required
-                        value={formData.platform}
-                        onChange={(e) => handleChange('platform', e.target.value as Platform)}
-                        className={inputCls + ' appearance-none'}
-                      >
-                        <optgroup label="Compute Platforms">
-                          <option value={Platform.EC2}>EC2 / VM / Compute Engine / Instance</option>
-                          <option value={Platform.LAMBDA}>Lambda / Functions / Cloud Functions</option>
-                          <option value={Platform.KUBERNETES}>Kubernetes / EKS / AKS / GKE / Kapsule</option>
-                          <option value={Platform.ECS}>ECS / Container Instances / Cloud Run</option>
-                        </optgroup>
-                        <optgroup label="Container Platforms">
-                          <option value={Platform.FARGATE}>Fargate / Container Instances</option>
-                          <option value={Platform.CLOUD_RUN}>Cloud Run</option>
-                          <option value={Platform.APP_SERVICE}>App Service</option>
-                        </optgroup>
-                        <optgroup label="Serverless Platforms">
-                          <option value={Platform.STEP_FUNCTIONS}>Step Functions / Logic Apps / Workflows</option>
-                          <option value={Platform.EVENT_BRIDGE}>EventBridge / Event Grid / Eventarc</option>
-                        </optgroup>
-                        <optgroup label="Database Platforms">
-                          <option value={Platform.RDS}>RDS / SQL Database / Cloud SQL</option>
-                          <option value={Platform.DYNAMODB}>DynamoDB / Cosmos DB / Firestore</option>
-                        </optgroup>
-                        <optgroup label="Storage & CDN">
-                          <option value={Platform.S3}>S3 / Blob Storage / Cloud Storage</option>
-                          <option value={Platform.CLOUDFRONT}>CloudFront / CDN / Cloud CDN</option>
-                        </optgroup>
-                        <optgroup label="API & Monitoring">
-                          <option value={Platform.API_GATEWAY}>API Gateway / API Management</option>
-                          <option value={Platform.CLOUDWATCH}>CloudWatch / Monitor / Cloud Monitoring</option>
-                        </optgroup>
-                        <optgroup label="Other">
-                          <option value={Platform.ON_PREMISE}>On-Premise</option>
-                          <option value={Platform.HYBRID}>Hybrid Cloud</option>
-                          <option value={Platform.MULTI_CLOUD}>Multi-Cloud</option>
-                        </optgroup>
-                      </select>
-                      <p className="text-xs mt-1" style={{ color: 'var(--ink-2)' }}>
-                        Select the primary deployment platform (AWS/Azure/GCP/Scaleway equivalents)
-                      </p>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Description</label>
-                    <textarea
-                      rows={3}
-                      value={formData.description}
-                      onChange={(e) => handleChange('description', e.target.value)}
-                      placeholder="Service description, role, and features..."
-                      className={inputCls + ' resize-none'}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Repository</label>
-                      <input
-                        type="url"
-                        value={formData.repository}
-                        onChange={(e) => handleChange('repository', e.target.value)}
-                        placeholder="https://github.com/org/repo"
-                        className={inputCls}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Documentation</label>
-                      <input
-                        type="url"
-                        value={formData.link}
-                        onChange={(e) => handleChange('link', e.target.value)}
-                        placeholder="https://docs.example.com/service"
-                        className={inputCls}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Section: Dependencies */}
-              <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-                <SectionHeader icon={<GitBranch className="w-5 h-5" />} title="Dependencies" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <DependencySelector
-                      label="Upstream Dependencies"
-                      availableServices={availableServices}
-                      value={newDepIn}
-                      onChange={setNewDepIn}
-                      onAdd={addDependencyIn}
-                      placeholder="Select or type service name..."
-                    />
-                    <p className="text-xs mt-1 mb-3" style={{ color: 'var(--ink-2)' }}>Services that this service depends on</p>
-                    <div className="space-y-1">
-                      {(formData.dependenciesIn || []).map(dep => (
-                        <div key={dep} className="flex items-center justify-between px-3 py-2 rounded-lg text-sm"
-                          style={{ background: 'var(--selected)' }}>
-                          <span>{dep}</span>
-                          <button type="button" onClick={() => removeDependencyIn(dep)} className="opacity-60 hover:opacity-100">
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                      {(formData.dependenciesIn || []).length === 0 && (
-                        <p className="text-xs italic py-2" style={{ color: 'var(--ink-2)' }}>No upstream dependencies added yet</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <DependencySelector
-                      label="Downstream Dependencies"
-                      availableServices={availableServices}
-                      value={newDepOut}
-                      onChange={setNewDepOut}
-                      onAdd={addDependencyOut}
-                      placeholder="Select or type service name..."
-                    />
-                    <p className="text-xs mt-1 mb-3" style={{ color: 'var(--ink-2)' }}>Services that depend on this service</p>
-                    <div className="space-y-1">
-                      {(formData.dependenciesOut || []).map(dep => (
-                        <div key={dep} className="flex items-center justify-between px-3 py-2 rounded-lg text-sm"
-                          style={{ background: 'var(--status-ok-wash)' }}>
-                          <span>{dep}</span>
-                          <button type="button" onClick={() => removeDependencyOut(dep)} className="opacity-60 hover:opacity-100">
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                      {(formData.dependenciesOut || []).length === 0 && (
-                        <p className="text-xs italic py-2" style={{ color: 'var(--ink-2)' }}>No downstream dependencies added yet</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            {/* ── Right Column ── */}
-            <div className={rightCol}>
-
-              {/* SLA Widget */}
-              <section className="p-5 rounded-xl overflow-hidden relative" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-                <SectionHeader icon={<Shield className="w-5 h-5" />} title="SLA" color={'var(--ink-2)'} />
-                <div className="flex flex-col items-center text-center py-2">
-                  <Shield className="w-10 h-10 mb-4" style={{ color: slaEnabled ? 'var(--ink-2)' : 'var(--status-ok)' }} />
-                  <h4 className="font-bold mb-4">Service Level Agreement</h4>
-                  <label className="inline-flex items-center cursor-pointer">
-                    <input type="checkbox" checked={slaEnabled} onChange={toggleSLA} className="sr-only peer" />
-                    <div className="relative w-14 h-7 rounded-full peer transition-colors"
-                      style={{ background: slaEnabled ? 'var(--ink-2)' : 'var(--selected)' }}>
-                      <div className="absolute top-0.5 left-[4px] bg-surface rounded-full h-6 w-6 transition-transform"
-                        style={{ transform: slaEnabled ? 'translateX(100%)' : 'translateX(0)' }} />
-                    </div>
-                    <span className="ms-3 text-sm font-medium" style={{ color: 'var(--ink-2)' }}>Enable</span>
-                  </label>
-                  {slaEnabled && (
-                    <div className="w-full space-y-4 mt-6 text-left">
-                      <div>
-                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>SLA Level <span style={{ color: 'var(--status-fail)' }}>*</span></label>
-                        <select
-                          value={formData.sla?.level || SLALevel.MEDIUM}
-                          onChange={(e) => handleSLAChange('level', e.target.value as SLALevel)}
-                          className={inputCls + ' appearance-none'}
-                        >
-                          <option value={SLALevel.CRITICAL}>Critical (99.99%)</option>
-                          <option value={SLALevel.HIGH}>High (99.9%)</option>
-                          <option value={SLALevel.MEDIUM}>Medium (99.5%)</option>
-                          <option value={SLALevel.LOW}>Low (99%)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Uptime Target (%)</label>
-                        <input
-                          type="number"
-                          step="0.01" min="0" max="100"
-                          value={formData.sla?.uptimePercentage || ''}
-                          onChange={(e) => handleSLAChange('uptimePercentage', parseFloat(e.target.value))}
-                          placeholder="99.5"
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Response Time (ms)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={formData.sla?.responseTimeMs || ''}
-                          onChange={(e) => handleSLAChange('responseTimeMs', parseInt(e.target.value))}
-                          placeholder="500"
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls} style={{ color: 'var(--ink-2)' }}>Description</label>
-                        <textarea
-                          rows={2}
-                          value={formData.sla?.description || ''}
-                          onChange={(e) => handleSLAChange('description', e.target.value)}
-                          placeholder="Additional SLA details..."
-                          className={inputCls + ' resize-none'}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </section>
-            </div>
-          </div>
-
-          {/* ── Full-width sections ── */}
-
-          {/* Used Deliverables (Projects only) */}
-          {formData.type === CatalogType.PROJECT && (
-            <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-              <SectionHeader icon={<Package className="w-5 h-5" />} title="Used Deliverables" />
-              <p className="text-sm mb-6" style={{ color: 'var(--ink-2)' }}>
-                Track which packages, charts, containers, modules, and libraries are used in this project
-              </p>
-              <UsedDeliverablesManager
-                usedDeliverables={formData.usedDeliverables || []}
-                onUpdate={handleUpdateUsedDeliverables}
-                availableDeliverables={allCatalogs?.catalogs
-                  .filter((c: Catalog) => [CatalogType.PACKAGE, CatalogType.CHART, CatalogType.CONTAINER, CatalogType.MODULE, CatalogType.LIBRARY].includes(c.type))
-                  .map((c: Catalog) => ({
-                    name: c.name,
-                    type: c.type,
-                    availableVersions: c.availableVersions || [],
-                    latestVersion: c.latestVersion,
-                    referenceVersion: c.referenceVersion
-                  })) || []
-                }
-              />
-            </section>
-          )}
-
-          {/* Communication Channels */}
-          <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-            <CommunicationChannelsManager
-              channels={formData.communicationChannels || []}
-              onChange={handleUpdateCommunicationChannels}
-            />
-          </section>
-
-          {/* Dashboard Links */}
-          <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-            <DashboardLinksManager
-              dashboards={formData.dashboardLinks || []}
-              onChange={handleUpdateDashboardLinks}
-            />
-          </section>
-
-          {/* Vulnerability Summary */}
-          <section className="p-5 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--rule)' }}>
-            <VulnerabilityManager
-              vulnerabilitySummary={formData.vulnerabilitySummary}
-              onChange={handleUpdateVulnerabilitySummary}
-            />
-          </section>
-    </div>
-  )
-
-  if (asPanel) {
-    return (
-      <FormPanel
-        size="lg"
-        icon={<Package className="w-5 h-5" />}
-        title="New Service"
-        subtitle="Register a service in the catalog"
-        onClose={() => onClose?.()}
-        onSubmit={handleSubmit}
-        submitLabel={createUpdateMutation.isPending ? 'Creating...' : 'Create Service'}
-        submitIcon={<Plus className="w-4 h-4" />}
-        submitting={createUpdateMutation.isPending}
-        submitDisabled={!formData.name || !formData.owner}
-      >
-        {body}
-      </FormPanel>
-    )
-  }
+  // Saving under the name of another service would replace it.
+  const taken = !entry && catalogs.some((c) => c.name === name)
+  const error = taken ? `${name} is already in the catalog` : save.isError ? apiErrorMessage(save.error, 'The service could not be saved') : null
 
   return (
-    <div className="" style={{ background: 'transparent', color: 'var(--ink)' }}>
-      <div className="max-w-5xl p-4 lg:px-space-7">
+    <FormShell asPanel={asPanel} icon={<Package className="h-5 w-5" />} title={entry ? `Edit ${entry.name}` : 'New service'} subtitle={entry ? 'The name of a service cannot change' : 'Add a service or a deliverable to the catalog'} submitLabel={save.isPending ? 'Saving' : entry ? 'Save' : 'Create service'} pending={save.isPending} error={error} onSubmit={() => { if (!taken) save.mutate() }} onCancel={() => (asPanel ? onClose?.() : navigate(entry ? `/catalog/${encodeURIComponent(entry.name)}` : '/catalog'))}>
+      <FormSection title="Service">
+        <FieldGrid>
+          <TextField label="Name" required disabled={!!entry} autoFocus={!entry} placeholder="payment-api" value={draft.name} onChange={(value) => edit({ name: value })} />
+          <TextField label="Owner" required placeholder="team-backend" value={draft.owner} onChange={(owner) => edit({ owner })} />
+        </FieldGrid>
+        <ChipField label="Type" options={TYPES.map((value) => ({ value, label: getCatalogTypeLabel(value), visual: neutral }))} value={draft.type} onChange={(type) => edit({ type })} />
+        <FieldGrid>
+          <SelectField label="Language" value={draft.languages} onChange={(languages) => edit({ languages: languages as Language })}>{Object.values(Language).map((value) => <option key={value} value={value}>{getLanguageLabel(value)}</option>)}</SelectField>
+          <TextField label="Version" required placeholder="1.2.3" value={draft.version} onChange={(version) => edit({ version })} />
+        </FieldGrid>
+        {draft.type === CatalogType.PROJECT && (
+          <SelectField label="Platform" value={draft.platform ?? Platform.UNSPECIFIED} onChange={(platform) => edit({ platform: platform as Platform })}>
+            <option value={Platform.UNSPECIFIED}>Not set</option>
+            {Object.entries(PLATFORMS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </SelectField>
+        )}
+        <TextArea label="Description" value={draft.description} onChange={(description) => edit({ description })} />
+        <FieldGrid>
+          <TextField label="Repository" type="url" placeholder="https://github.com/org/repo" value={draft.repository} onChange={(repository) => edit({ repository })} />
+          <TextField label="Documentation" type="url" placeholder="https://docs.example.com" value={draft.link} onChange={(link) => edit({ link })} />
+        </FieldGrid>
+      </FormSection>
 
-        {/* Header */}
-        <div className="mb-5">
-          <h1 className="text-display-lg mb-1">
-            {isEditing ? `Edit Service — ${name}` : 'New Service'}
-          </h1>
-          <p className="max-w-2xl leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-            {isEditing
-              ? 'Update service metadata, dependencies and SLA configuration.'
-              : 'Register a new service in the catalog. Define its dependencies, SLA and operational details.'}
-          </p>
-        </div>
+      <FormSection title="Dependencies">
+        <FieldGrid>
+          <Field label="Needs" hint="What this service depends on.">{(id) => <ChipInput id={id} suggestions={others} values={draft.dependenciesIn ?? []} onChange={(dependenciesIn) => edit({ dependenciesIn })} placeholder="Service name, then Enter" />}</Field>
+          <Field label="Needed by" hint="What depends on this service.">{(id) => <ChipInput id={id} suggestions={others} values={draft.dependenciesOut ?? []} onChange={(dependenciesOut) => edit({ dependenciesOut })} placeholder="Service name, then Enter" />}</Field>
+        </FieldGrid>
+      </FormSection>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {body}
+      <FormSection title="SLA">
+        <CheckRow id="service-sla" label="This service has an SLA" checked={!!draft.sla} onChange={(on) => edit({ sla: on ? { level: SLALevel.MEDIUM, uptimePercentage: 99.5, responseTimeMs: 500 } : undefined })} />
+        {draft.sla && (
+          <>
+            <div className="grid gap-4 md:grid-cols-3">
+              <SelectField label="Level" value={draft.sla.level} onChange={(level) => editSla({ level: level as SLALevel })}>{Object.entries(SLA_LEVELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectField>
+              <TextField label="Uptime (%)" type="number" step="0.001" min={0} max={100} value={draft.sla.uptimePercentage} onChange={(value) => editSla({ uptimePercentage: numberOf(value) })} />
+              <TextField label="Response time (ms)" type="number" min={0} value={draft.sla.responseTimeMs} onChange={(value) => editSla({ responseTimeMs: numberOf(value) })} />
+            </div>
+            <TextField label="Details" value={draft.sla.description} onChange={(description) => editSla({ description })} />
+          </>
+        )}
+      </FormSection>
 
-          {/* Form Actions */}
-          <div className="flex items-center justify-between pt-4" style={{ borderTop: `1px solid var(--rule)` }}>
-            <button
-              type="button"
-              onClick={() => navigate('/catalog')}
-              className="btn-secondary"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createUpdateMutation.isPending || !formData.name || !formData.owner}
-              className="btn-primary"
-            >
-              <Plus className="w-4 h-4" />
-              {createUpdateMutation.isPending
-                ? (isEditing ? 'Updating...' : 'Creating...')
-                : (isEditing ? 'Update Service' : 'Create Service')}
-            </button>
-          </div>
-        </form>
-      </div>
-
-    </div>
+      {draft.type === CatalogType.PROJECT && <DeliverableRows rows={draft.usedDeliverables ?? []} catalogs={catalogs} onChange={(usedDeliverables) => edit({ usedDeliverables })} />}
+      <ChannelRows rows={draft.communicationChannels ?? []} onChange={(communicationChannels) => edit({ communicationChannels })} />
+      <DashboardRows rows={draft.dashboardLinks ?? []} onChange={(dashboardLinks) => edit({ dashboardLinks })} />
+      <VulnerabilityRows summary={draft.vulnerabilitySummary} onChange={(vulnerabilitySummary) => edit({ vulnerabilitySummary })} />
+    </FormShell>
   )
+}
+
+/** /catalog/create, /catalog/edit/:name, and the drawer. */
+export default function CreateCatalog(place: FormPlace) {
+  const { name } = useParams()
+  const editing = !!name && !place.asPanel
+  const { data: entry, isPending, isError } = useQuery({ queryKey: ['catalog', 'entry', name], queryFn: () => catalogApi.get(name!), enabled: editing, staleTime: 0, gcTime: 0 })
+  if (!editing) return <ServiceForm {...place} />
+  if (isPending) return <Loading label="Loading service" />
+  if (isError) return <EmptyState title={`${name} could not be loaded`} />
+  return <ServiceForm key={entry.name} {...place} entry={entry} />
 }
