@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { CreateEventRequest, Event, ListEventsResponse, Catalog, ChangelogEntry, EventType, Priority, Status, Environment } from '../types/api'
+import { StatusToNumber, type CreateEventRequest, type Event, type ListEventsResponse, type Catalog, type ChangelogEntry, type EventType, type Priority, type Status, type Environment } from '../types/api'
 import { staticEventsApi, staticCatalogApi, staticLocksApi } from './staticApi'
 import { handleAuthError } from './authEvents'
 import { catalogFromAPI, convertEventFromAPI, type ApiEventRequest } from './apiConverters'
@@ -56,7 +56,9 @@ const realEventsApi = {
     perPage?: number
     page?: number
   }) => {
-    const { data } = await axiosInstance.get<ListEventsResponse>('/events/search', { params, paramsSerializer: { indexes: null } })
+    // Statuses go by number: the API spells one of them recommandation.
+    const query = { ...params, status: typeof params.status === 'string' ? StatusToNumber[params.status] : params.status, statuses: params.statuses?.map((status) => StatusToNumber[status]) }
+    const { data } = await axiosInstance.get<ListEventsResponse>('/events/search', { params: query, paramsSerializer: { indexes: null } })
     return eventsFromAPI(data)
   },
 
