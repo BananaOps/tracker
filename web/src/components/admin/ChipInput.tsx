@@ -7,10 +7,12 @@ interface ChipInputProps {
   onChange: (values: string[]) => void
   placeholder?: string
   disabled?: boolean
+  /** Values to pick from; anything else can be typed. */
+  suggestions?: string[]
 }
 
 /** Free-text list editor: Enter or comma adds a value, chips remove one. */
-export function ChipInput({ id, values, onChange, placeholder = 'Type and press Enter', disabled = false }: ChipInputProps) {
+export function ChipInput({ id, values, onChange, placeholder = 'Type and press Enter', disabled = false, suggestions }: ChipInputProps) {
   const [draft, setDraft] = useState('')
 
   const commit = () => {
@@ -46,6 +48,8 @@ export function ChipInput({ id, values, onChange, placeholder = 'Type and press 
       <input
         id={id}
         className="input"
+        list={suggestions && `${id}-list`}
+        autoComplete="off"
         value={draft}
         disabled={disabled}
         placeholder={placeholder}
@@ -53,6 +57,7 @@ export function ChipInput({ id, values, onChange, placeholder = 'Type and press 
         onKeyDown={onKeyDown}
         onBlur={commit}
       />
+      {suggestions && <datalist id={`${id}-list`}>{suggestions.filter((s) => !values.includes(s)).map((s) => <option key={s} value={s} />)}</datalist>}
     </div>
   )
 }
