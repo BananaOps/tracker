@@ -28,4 +28,10 @@ describe('eventsApi', () => {
     const event = await eventsApi.get('e1')
     expect(event.attributes.priority).toBe(Priority.P1)
   })
+
+  it('searches statuses by number, which the API reads whatever their spelling', async () => {
+    const get = vi.spyOn(axiosInstance, 'get').mockResolvedValue({ data: { events: [], totalCount: 0 } })
+    await eventsApi.search({ statuses: [Status.RECOMMENDATION, Status.OPEN], status: Status.DONE })
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ statuses: [8, 9], status: 11 })
+  })
 })

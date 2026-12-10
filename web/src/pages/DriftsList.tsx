@@ -77,7 +77,7 @@ export default function DriftsList() {
         <MetricTile label="Active drifts" value={active.length} sub={`${recorded} recorded`} />
         <MetricTile label="Critical" value={critical} tone={critical ? 'critical' : undefined} sub="P1 or in error" />
         <MetricTile label="Services" value={new Set(active.map((drift) => drift.attributes.service)).size} sub="With an active drift" />
-        <MetricTile label="Fixed" value={Math.max(0, recorded - active.length)} sub="Done or closed" />
+        <MetricTile label="Fixed" value={isError ? '—' : Math.max(0, recorded - active.length)} sub="Done or closed" />
       </MetricGrid>
 
       <ViewTabs label="Drifts" value={view} onChange={setView} tabs={[{ value: 'active', label: 'Active', count: active.length }, { value: 'all', label: 'All', count: recorded }]} />
