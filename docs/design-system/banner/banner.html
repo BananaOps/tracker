@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!--
+  README banner. Render both themes at 2x after `npm install` in web/:
+  chrome --headless --hide-scrollbars --window-size=1280,400 --force-device-scale-factor=2 \
+    --screenshot=docs/assets/banner-dark.png "file://$PWD/docs/design-system/banner/banner.html?theme=dark"
+  (same with theme=light and banner-light.png)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Archivo; src: url(../../../web/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Hanken Grotesk"; src: url(../../../web/node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Space Mono"; src: url(../../../web/node_modules/@fontsource/space-mono/files/space-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Space Mono"; src: url(../../../web/node_modules/@fontsource/space-mono/files/space-mono-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+
+/* Couleurs reprises de docs/design-system/tokens.json */
+:root { --paper:#0A1F3A; --grid:rgba(159,208,255,.075); --grid-major:rgba(159,208,255,.14); --surface:#0D2645; --rule:#1E3D66; --rule-strong:#34598A;
+  --ink:#EAF2FF; --ink-2:#B0C6E4; --muted:#8FA8CB; --now:#FF7A3D; --now-text:#FF8C57; --on-now:#0A1F3A;
+  --deployment:#9FD0FF; --operation:#C9AEFF; --drift:#62E2CC; --incident:#FF8585; --rpa:#F3C553; --impact:#FFB3A8; --impact-line:rgba(255,120,120,.55); }
+.light { --paper:#EFEADD; --grid:rgba(27,26,46,.055); --grid-major:rgba(27,26,46,.11); --surface:#FBF9F3; --rule:#DCD4C2; --rule-strong:#BDB39C;
+  --ink:#1B1A2E; --ink-2:#45435A; --muted:#5F5C6B; --now:#E0520C; --now-text:#AE3C05; --on-now:#0F0E1A;
+  --deployment:#2449D8; --operation:#6C33C2; --drift:#086A62; --incident:#B81A34; --rpa:#7A5400; --impact:#A3182F; --impact-line:#E3A096; }
+
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:1280px; height:400px; overflow:hidden; }
+body { background:var(--paper); color:var(--ink); font-family:"Hanken Grotesk",sans-serif; position:relative;
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px; background-position:-1px -1px; }
+.frame { position:absolute; inset:16px; border:1px solid var(--rule-strong); }
+.mono { font-family:"Space Mono",monospace; text-transform:uppercase; letter-spacing:.08em; }
+
+.brand { position:absolute; left:64px; top:60px; width:540px; }
+.logo { display:flex; align-items:center; gap:22px; }
+.logo svg { width:72px; height:72px; }
+.word { font-family:Archivo; font-weight:800; font-stretch:82%; font-size:92px; line-height:.9; letter-spacing:.01em; text-transform:uppercase; }
+.kicker { font-size:13px; color:var(--now-text); margin-top:30px; font-weight:700; }
+.lead { font-size:23px; line-height:1.3; font-weight:500; color:var(--ink); margin-top:10px; max-width:540px; text-wrap:balance; }
+.pillars { display:flex; gap:0; margin-top:24px; font-size:12px; color:var(--muted); }
+.pillars span { padding:0 14px; border-left:1px solid var(--rule-strong); }
+.pillars span:first-child { padding-left:0; border-left:0; }
+
+.chart { position:absolute; left:648px; top:56px; width:568px; height:252px; background:var(--surface); border:1px solid var(--rule); }
+.chart .head { height:32px; border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:14px; padding:0 14px; font-size:11px; color:var(--muted); }
+.chart .head b { font-family:Archivo; font-stretch:82%; font-weight:700; font-size:15px; letter-spacing:.02em; color:var(--ink); }
+.hours { position:absolute; top:32px; left:120px; right:0; height:24px; display:flex; font-size:10px; color:var(--muted); border-bottom:1px solid var(--rule); }
+.hours span { flex:1; padding:6px 0 0 5px; border-left:1px solid var(--rule); }
+.lane { position:absolute; left:0; right:0; height:38px; border-bottom:1px solid var(--rule); }
+.lane .name { position:absolute; left:14px; top:12px; font-size:11px; color:var(--ink-2); letter-spacing:.02em; text-transform:none; }
+.bar { position:absolute; top:10px; height:18px; border-left:3px solid; font-family:"Space Mono"; font-size:10px; line-height:18px; padding-left:6px; white-space:nowrap; overflow:hidden; text-transform:uppercase; letter-spacing:.06em; color:var(--ink); }
+.bar::before { content:""; position:absolute; inset:0; background:currentColor; opacity:.16; z-index:-1; }
+.bar { isolation:isolate; }
+.dep { border-color:var(--deployment); } .dep::before { background:var(--deployment); }
+.op { border-color:var(--operation); } .op::before { background:var(--operation); }
+.drift { border-color:var(--drift); } .drift::before { background:var(--drift); }
+.inc { border-color:var(--incident); } .inc::before { background:var(--incident); }
+.rpa { border-color:var(--rpa); } .rpa::before { background:var(--rpa); }
+.lock { position:absolute; top:10px; height:18px; border:1px dashed var(--rule-strong); font-family:"Space Mono"; font-size:10px; line-height:16px; padding-left:6px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.overlap { position:absolute; top:4px; bottom:4px; border:1px solid var(--impact-line);
+  background:repeating-linear-gradient(135deg, var(--impact-line) 0 1px, transparent 1px 7px); }
+.now { position:absolute; top:32px; bottom:0; width:2px; background:var(--now); }
+.now i { position:absolute; top:-24px; left:-26px; width:54px; height:18px; background:var(--now); color:var(--on-now); font:700 10px/18px "Space Mono"; text-align:center; font-style:normal; letter-spacing:.04em; }
+
+.cartouche { position:absolute; right:16px; bottom:16px; display:flex; font-size:10px; color:var(--muted); border-top:1px solid var(--rule-strong); border-left:1px solid var(--rule-strong); }
+.cartouche span { padding:7px 14px; border-left:1px solid var(--rule-strong); }
+.cartouche span:first-child { border-left:0; }
+.cartouche b { color:var(--ink); font-weight:700; }
+.coords { position:absolute; left:28px; bottom:24px; font-size:10px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="frame"></div>
+
+<div class="brand">
+  <div class="logo">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 12.5A12 12 0 1 1 19.5 4.5" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="24.5" cy="7.5" r="4" fill="var(--now)"/><circle cx="16" cy="16" r="3.2" fill="var(--ink)"/></svg>
+    <div class="word">Tracker</div>
+  </div>
+  <div class="kicker mono">Open-source change tracking</div>
+  <p class="lead">Every deployment, incident and drift on one timeline, so teams see what changed and who it touches.</p>
+  <div class="pillars mono"><span>Events</span><span>Catalog</span><span>Locks</span><span>Freezes</span><span>DORA</span></div>
+</div>
+
+<div class="chart">
+  <div class="head"><b>STREAMLINE</b><span class="mono">Production · Today</span></div>
+  <div class="hours mono"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span></div>
+  <div class="lane" style="top:56px"><span class="name mono">payment-api</span>
+    <div class="bar dep" style="left:128px;width:208px">Deploy v2.4.0</div>
+    <div class="overlap" style="left:278px;width:58px"></div>
+  </div>
+  <div class="lane" style="top:94px"><span class="name mono">checkout</span>
+    <div class="bar inc" style="left:278px;width:120px">Incident P1</div>
+  </div>
+  <div class="lane" style="top:132px"><span class="name mono">infra-core</span>
+    <div class="bar drift" style="left:150px;width:96px">TF Drift</div>
+    <div class="lock" style="left:414px;width:136px">Locked · 4h</div>
+  </div>
+  <div class="lane" style="top:170px"><span class="name mono">search</span>
+    <div class="bar op" style="left:200px;width:128px">Reindex</div>
+  </div>
+  <div class="lane" style="top:208px;border-bottom:0"><span class="name mono">billing-bot</span>
+    <div class="bar rpa" style="left:132px;width:64px">RPA</div>
+    <div class="bar rpa" style="left:430px;width:64px">RPA</div>
+  </div>
+  <div class="now" style="left:396px"><i>15:20</i></div>
+</div>
+
+<div class="cartouche mono"><span>DWG <b>TRK-001</b></span><span>Go · React · gRPC · MongoDB</span><span>Apache-2.0</span></div>
+
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'light') document.documentElement.classList.add('light');
+</script>
+</body>
+</html>
