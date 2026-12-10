@@ -9,6 +9,7 @@ import { EmptyState, Loading, MetricGrid, MetricTile, PageBody, Panel, Segmented
 import { eventsApi } from '../lib/api'
 import { countByType, eventStart, formatDuration } from '../lib/events'
 import { getEnvironmentLabel } from '../lib/eventUtils'
+import { doraMetrics, failureLevel, formatFrequency, frequencyLevel, restoreLevel, type DoraLevel } from '../lib/dora'
 import { periodMetrics, serviceActivity } from '../lib/insights'
 import { catalogListQuery } from '../lib/queries'
 import { EVENT_TYPES, TYPE_KEYS } from '../lib/status'
@@ -24,6 +25,8 @@ const deltaText = (current: number | null, previous: number | null, unit: 'perce
   if (Math.abs(delta) < 0.05) return 'Same as before'
   return `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(unit === 'points' ? 1 : 0)} ${unit === 'points' ? 'pt' : '%'}`
 }
+
+const withLevel = (level: DoraLevel | null, delta: string) => (level ? `${level} · ${delta}` : delta)
 
 const trend = (current: number | null, previous: number | null, better: 'up' | 'down') => {
   if (current === null || previous === null || current === previous) return undefined
@@ -77,6 +80,8 @@ export default function Insights() {
       current,
       now: periodMetrics(current),
       before: periodMetrics(previous),
+      dora: doraMetrics(current, length),
+      doraBefore: doraMetrics(previous, length),
       counts,
       services: serviceActivity(current),
       weekly: size === 7,
@@ -92,7 +97,7 @@ export default function Insights() {
 
   if (isLoading) return <Loading label="Loading insights" />
 
-  const { now, before, services } = view
+  const { now, before, services, dora, doraBefore } = view
   const top = services.slice(0, TOP_SERVICES)
   const total = view.current.length
   const bucket = selection?.kind === 'period' ? view.buckets.find((b) => b.key === selection.key) : undefined
@@ -133,6 +138,15 @@ export default function Insights() {
         <MetricTile label="Incident resolution" value={now.resolution === null ? '—' : formatDuration(now.resolution)} sub={now.resolution === null ? 'No closed incident with an end date' : `median · ${deltaText(now.resolution, before.resolution, 'percent')}`} subTone={trend(now.resolution, before.resolution, 'down')} />
         <MetricTile label="Production changes" value={now.productionChanges} sub={deltaText(now.productionChanges, before.productionChanges, 'percent')} />
       </MetricGrid>
+
+      <Panel padded title="DORA · production" aside={<span className="text-caption text-muted">Levels follow the bands of the DORA reports</span>}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <MetricTile label="Deployment frequency" value={dora.deployments ? formatFrequency(dora.frequency) : '—'} sub={withLevel(frequencyLevel(dora.frequency), deltaText(dora.frequency, doraBefore.frequency, 'percent'))} subTone={trend(dora.frequency, doraBefore.frequency, 'up')} />
+          <MetricTile label="Change failure rate" value={dora.changeFailureRate === null ? '—' : `${dora.changeFailureRate.toFixed(1)} %`} sub={dora.changeFailureRate === null ? 'No finished deployment' : withLevel(failureLevel(dora.changeFailureRate), deltaText(dora.changeFailureRate, doraBefore.changeFailureRate, 'points'))} subTone={trend(dora.changeFailureRate, doraBefore.changeFailureRate, 'down')} />
+          <MetricTile label="Time to restore" value={dora.timeToRestore === null ? '—' : formatDuration(dora.timeToRestore)} sub={dora.timeToRestore === null ? 'No resolved incident with an end date' : withLevel(restoreLevel(dora.timeToRestore), `median · ${deltaText(dora.timeToRestore, doraBefore.timeToRestore, 'percent')}`)} subTone={trend(dora.timeToRestore, doraBefore.timeToRestore, 'down')} />
+        </div>
+        <p className="mt-3 text-caption text-muted">A change fails when its deployment fails, or when an incident hits its service within 24 hours. The lead time for changes is not shown: Tracker does not know when the code was committed.</p>
+      </Panel>
 
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel padded title="Evolution" aside={<><span className="text-data-sm text-muted">per {view.weekly ? 'week' : 'day'}</span><TypeLegend /></>}>
