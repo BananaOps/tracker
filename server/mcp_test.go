@@ -7,8 +7,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bananaops/tracker/internal/auth"
+	store "github.com/bananaops/tracker/internal/stores"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
@@ -34,7 +36,7 @@ func newMCPE2E(t *testing.T) (*scopeE2E, string) {
 	h := newScopeE2E(t, nil)
 	h.setup(t)
 	mux := runtime.NewServeMux()
-	require.NoError(t, RegisterMCPHandler(mux, h.s.events, h.s.catalogs, h.s.locks))
+	require.NoError(t, RegisterMCPHandler(mux, h.s.events, h.s.catalogs, h.s.locks, h.s.freezes))
 	srv := httptest.NewServer(auth.HTTPMiddleware(h.f.resolver, h.f.cfg)(mux))
 	t.Cleanup(srv.Close)
 	return h, srv.URL + MCPPath
@@ -98,7 +100,7 @@ func fieldString(name string) func(map[string]any) string {
 	return func(m map[string]any) string { s, _ := m[name].(string); return s }
 }
 
-func TestMCPListsReadOnlyTools(t *testing.T) {
+func TestMCPListsItsTools(t *testing.T) {
 	h, endpoint := newMCPE2E(t)
 	res, err := mcpSession(t, endpoint, apiKeyHeader(h.keyGlobal)).ListTools(context.Background(), nil)
 	require.NoError(t, err)
@@ -107,12 +109,13 @@ func TestMCPListsReadOnlyTools(t *testing.T) {
 	for _, tool := range res.Tools {
 		names = append(names, tool.Name)
 		require.NotNil(t, tool.Annotations, tool.Name)
-		assert.Equal(t, tool.Name != "create_event", tool.Annotations.ReadOnlyHint, tool.Name)
+		writes := map[string]bool{"create_event": true, "update_event": true, "lock_service": true, "unlock_service": true}
+		assert.Equal(t, !writes[tool.Name], tool.Annotations.ReadOnlyHint, tool.Name)
 	}
 	assert.ElementsMatch(t, []string{
 		"list_events", "today_events", "search_events", "get_event",
 		"list_catalog", "get_catalog_service", "list_locks", "get_lock",
-		"create_event",
+		"create_event", "update_event", "lock_service", "unlock_service", "list_freezes",
 	}, names)
 }
 
@@ -305,4 +308,78 @@ func TestMCPCreateEvent(t *testing.T) {
 		_, msg = create(s, base(extra))
 		assert.NotEmpty(t, msg, name)
 	}
+}
+
+func TestMCPUpdateEventClosesADeployment(t *testing.T) {
+	h, endpoint := newMCPE2E(t)
+	s := mcpSession(t, endpoint, apiKeyHeader(h.keyA))
+
+	out, res := callTool(t, s, "create_event", map[string]any{"title": "Deploy 1.3", "type": "deployment", "service": "service-a", "environment": "UAT", "status": "start", "ticket": "OPS-7"})
+	require.Empty(t, toolError(res))
+	id := out["event"].(map[string]any)["metadata"].(map[string]any)["id"].(string)
+	locks, _ := callTool(t, s, "list_locks", nil)
+	require.Len(t, listedServices(t, locks, "locks", fieldString("service")), 2, "the deployment locks service-a in UAT")
+
+	out, res = callTool(t, s, "update_event", map[string]any{"event_id": id, "status": "success", "end_date": "now", "impact": false})
+	require.Empty(t, toolError(res))
+	ev := out["event"].(map[string]any)
+	attrs := ev["attributes"].(map[string]any)
+	assert.Equal(t, "success", attrs["status"])
+	assert.NotEmpty(t, attrs["endDate"])
+	assert.Equal(t, "Deploy 1.3", ev["title"], "what is not given is kept")
+	assert.Equal(t, "OPS-7", ev["links"].(map[string]any)["ticket"])
+	assert.Equal(t, "UAT", attrs["environment"])
+	locks, _ = callTool(t, s, "list_locks", nil)
+	assert.Len(t, listedServices(t, locks, "locks", fieldString("service")), 1, "finishing it releases the lock")
+
+	for name, args := range map[string]map[string]any{
+		"outside the scope": {"event_id": h.evB, "status": "done"},
+		"unknown status":    {"event_id": id, "status": "finished"},
+		"end before start":  {"event_id": id, "end_date": "2000-01-01"},
+		"unknown event":     {"event_id": "00000000-0000-0000-0000-000000000000"},
+	} {
+		_, res := callTool(t, s, "update_event", args)
+		assert.NotEmpty(t, toolError(res), name)
+	}
+}
+
+func TestMCPLocksAndUnlocksAService(t *testing.T) {
+	h, endpoint := newMCPE2E(t)
+	s := mcpSession(t, endpoint, apiKeyHeader(h.keyA))
+
+	out, res := callTool(t, s, "lock_service", map[string]any{"service": "service-a", "environment": "UAT", "resource": "maintenance", "ttl": "2h"})
+	require.Empty(t, toolError(res))
+	lock := out["lock"].(map[string]any)
+	assert.True(t, strings.HasPrefix(lock["who"].(string), "apikey:"), "the lock is held by the caller")
+	assert.NotEmpty(t, lock["expiresAt"])
+
+	_, res = callTool(t, s, "lock_service", map[string]any{"service": "service-a", "environment": "UAT", "resource": "maintenance"})
+	assert.Contains(t, toolError(res), "already locked")
+	for name, args := range map[string]map[string]any{
+		"outside the scope": {"service": "service-b", "environment": "UAT"},
+		"bad ttl":           {"service": "service-a", "environment": "dev", "ttl": "two hours"},
+		"ttl too long":      {"service": "service-a", "environment": "dev", "ttl": "800h"},
+		"no environment":    {"service": "service-a"},
+	} {
+		_, res := callTool(t, s, "lock_service", args)
+		assert.NotEmpty(t, toolError(res), name)
+	}
+
+	_, res = callTool(t, s, "unlock_service", map[string]any{"lock_id": lock["id"]})
+	require.Empty(t, toolError(res))
+	_, res = callTool(t, s, "unlock_service", map[string]any{"lock_id": h.lockB})
+	assert.Contains(t, toolError(res), `service "service-b" is outside your scope`)
+}
+
+func TestMCPListsTheFreezesToCome(t *testing.T) {
+	h, endpoint := newMCPE2E(t)
+	ctx := context.Background()
+	now := time.Now()
+	for title, at := range map[string]time.Time{"Past": now.Add(-48 * time.Hour), "Now": now.Add(-time.Hour), "Next": now.Add(24 * time.Hour)} {
+		_, err := h.s.freezes.store.Save(ctx, store.Freeze{Title: title, StartsAt: at, EndsAt: at.Add(2 * time.Hour), Strict: true})
+		require.NoError(t, err)
+	}
+	out, res := callTool(t, mcpSession(t, endpoint, apiKeyHeader(h.keyA)), "list_freezes", nil)
+	require.Empty(t, toolError(res))
+	assert.Equal(t, []string{"Now", "Next"}, listedServices(t, out, "freezes", fieldString("title")))
 }

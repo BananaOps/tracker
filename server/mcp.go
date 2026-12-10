@@ -13,6 +13,7 @@ import (
 
 	catalogv1 "github.com/bananaops/tracker/generated/proto/catalog/v1alpha1"
 	eventv1 "github.com/bananaops/tracker/generated/proto/event/v1alpha1"
+	freezev1 "github.com/bananaops/tracker/generated/proto/freeze/v1alpha1"
 	lockv1 "github.com/bananaops/tracker/generated/proto/lock/v1alpha1"
 	"github.com/bananaops/tracker/internal/auth"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -21,6 +22,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
@@ -33,7 +35,7 @@ const (
 	mcpMaxPerPage     = 100
 )
 
-// RegisterMCPHandler serves read-only Tracker tools to AI agents over the
+// RegisterMCPHandler serves the Tracker tools to AI agents over the
 // Model Context Protocol (Streamable HTTP) at MCPPath.
 //
 // The handler is stateless: every MCP request is handled within its own HTTP
@@ -41,8 +43,8 @@ const (
 // auth.HTTPMiddleware. Tools call the services in process under the name of
 // the matching RPC, so permissions, the per-service team scope and the forced
 // password change apply exactly as on the REST API.
-func RegisterMCPHandler(mux *runtime.ServeMux, events *Event, catalogs *Catalog, locks *Lock) error {
-	srv := newMCPServer(events, catalogs, locks)
+func RegisterMCPHandler(mux *runtime.ServeMux, events *Event, catalogs *Catalog, locks *Lock, freezes *Freeze) error {
+	srv := newMCPServer(events, catalogs, locks, freezes)
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, &mcp.StreamableHTTPOptions{
 		Stateless:    true,
 		JSONResponse: true,
@@ -65,7 +67,7 @@ func RegisterMCPHandler(mux *runtime.ServeMux, events *Event, catalogs *Catalog,
 	return nil
 }
 
-func newMCPServer(events *Event, catalogs *Catalog, locks *Lock) *mcp.Server {
+func newMCPServer(events *Event, catalogs *Catalog, locks *Lock, freezes *Freeze) *mcp.Server {
 	version := "dev"
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		version = info.Main.Version
@@ -226,7 +228,161 @@ func newMCPServer(events *Event, catalogs *Catalog, locks *Lock) *mcp.Server {
 		return protoResult(r)
 	})
 
+	mcp.AddTool(srv, &mcp.Tool{
+		Name: "update_event",
+		Description: "Change a Tracker event: its status (for example success to close a deployment), priority, end, description, impact or links. " +
+			"Only the fields given change. Starting a deployment or operation locks its service, finishing it releases the lock. Requires the event:write permission on the service.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: new(false), IdempotentHint: true, OpenWorldHint: new(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpUpdateEventInput) (*mcp.CallToolResult, any, error) {
+		got, err := events.GetEvent(rpcContext(ctx, eventv1.EventService_GetEvent_FullMethodName), &eventv1.GetEventRequest{Id: in.EventID})
+		if err != nil {
+			return nil, nil, err
+		}
+		req, err := in.request(got.GetEvent(), time.Now())
+		if err != nil {
+			return nil, nil, err
+		}
+		r, err := events.UpdateEvent(rpcContext(ctx, eventv1.EventService_UpdateEvent_FullMethodName), req)
+		if err != nil {
+			return nil, nil, err
+		}
+		return protoResult(r)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name: "lock_service",
+		Description: "Lock a service in an environment, so that no deployment or operation starts there. " +
+			"Fails if it is already locked. Give a ttl so that a forgotten lock ends by itself. Requires the lock:write permission on the service.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: new(false), OpenWorldHint: new(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpLockInput) (*mcp.CallToolResult, any, error) {
+		req, err := in.request(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		r, err := locks.CreateLock(rpcContext(ctx, lockv1.LockService_CreateLock_FullMethodName), req)
+		if err != nil {
+			return nil, nil, err
+		}
+		return protoResult(r)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "unlock_service",
+		Description: "Release a Tracker lock by its id (see list_locks). Requires the lock:write permission on the service.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: new(true), IdempotentHint: true, OpenWorldHint: new(false)},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpLockIDInput) (*mcp.CallToolResult, any, error) {
+		r, err := locks.UnLock(rpcContext(ctx, lockv1.LockService_UnLock_FullMethodName), &lockv1.UnLockRequest{Id: in.LockID})
+		if err != nil {
+			return nil, nil, err
+		}
+		return protoResult(r)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name: "list_freezes",
+		Description: "List the change freezes in force or to come, soonest first. A strict freeze refuses to start a deployment or operation " +
+			"on the services and environments it covers without a justification; an empty list of services or environments covers them all.",
+		Annotations: readOnly,
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpPage) (*mcp.CallToolResult, any, error) {
+		r, err := freezes.ListFreezes(rpcContext(ctx, freezev1.FreezeService_ListFreezes_FullMethodName), &freezev1.ListFreezesRequest{})
+		if err != nil {
+			return nil, nil, err
+		}
+		now := time.Now()
+		current := make([]*freezev1.Freeze, 0, len(r.Freezes))
+		for _, f := range r.Freezes {
+			if f.GetEndsAt().AsTime().After(now) {
+				current = append(current, f)
+			}
+		}
+		sort.SliceStable(current, func(i, j int) bool {
+			return current[i].GetStartsAt().AsTime().Before(current[j].GetStartsAt().AsTime())
+		})
+		page, _ := paginate(current, in)
+		return protoResult(&freezev1.ListFreezesResponse{Freezes: page})
+	})
+
 	return srv
+}
+
+type mcpUpdateEventInput struct {
+	EventID         string `json:"event_id" jsonschema:"event id, or the Slack message id of the event"`
+	Status          string `json:"status,omitempty" jsonschema:"new status, for example in_progress, success, failure, done, close"`
+	Priority        string `json:"priority,omitempty" jsonschema:"new priority: P1 to P5"`
+	Title           string `json:"title,omitempty" jsonschema:"new title"`
+	Message         string `json:"message,omitempty" jsonschema:"new description"`
+	EndDate         string `json:"end_date,omitempty" jsonschema:"new end, YYYY-MM-DD or RFC 3339, or now"`
+	Impact          *bool  `json:"impact,omitempty" jsonschema:"whether the event impacts users"`
+	PullRequestLink string `json:"pull_request_link,omitempty" jsonschema:"URL of the pull request"`
+	Ticket          string `json:"ticket,omitempty" jsonschema:"ticket reference, for example OPS-1234"`
+	FreezeReason    string `json:"freeze_justification,omitempty" jsonschema:"why the deployment or operation starts during a strict freeze. Ask the user, never make it up"`
+}
+
+// request applies the changes asked for to the stored event.
+func (in mcpUpdateEventInput) request(e *eventv1.Event, now time.Time) (*eventv1.UpdateEventRequest, error) {
+	attrs := proto.Clone(e.GetAttributes()).(*eventv1.EventAttributes)
+	links := proto.Clone(e.GetLinks()).(*eventv1.EventLinks)
+	if links == nil {
+		links = &eventv1.EventLinks{}
+	}
+	if err := parseEnum(in.Status, eventv1.Status_value, "status", func(v int32) { attrs.Status = eventv1.Status(v) }); err != nil {
+		return nil, err
+	}
+	if err := parseEnum(in.Priority, eventv1.Priority_value, "priority", func(v int32) { attrs.Priority = eventv1.Priority(v) }); err != nil {
+		return nil, err
+	}
+	if in.EndDate != "" {
+		end := now
+		if in.EndDate != "now" {
+			var err error
+			if end, err = parseToolDate(in.EndDate, "end_date", now); err != nil {
+				return nil, err
+			}
+		}
+		if attrs.GetStartDate() != nil && end.Before(attrs.GetStartDate().AsTime()) {
+			return nil, errors.New("end_date is before the start of the event")
+		}
+		attrs.EndDate = timestamppb.New(end)
+	}
+	if in.Impact != nil {
+		attrs.Impact = *in.Impact
+	}
+	attrs.Message = cmp.Or(in.Message, attrs.Message)
+	links.Ticket = cmp.Or(in.Ticket, links.Ticket)
+	links.PullRequestLink = cmp.Or(in.PullRequestLink, links.PullRequestLink)
+	return &eventv1.UpdateEventRequest{
+		Id:                  e.GetMetadata().GetId(),
+		Title:               cmp.Or(strings.TrimSpace(in.Title), e.GetTitle()),
+		Attributes:          attrs,
+		Links:               links,
+		FreezeJustification: in.FreezeReason,
+	}, nil
+}
+
+type mcpLockInput struct {
+	Service     string `json:"service" jsonschema:"service name, as in the catalog"`
+	Environment string `json:"environment" jsonschema:"environment, for example production"`
+	Resource    string `json:"resource,omitempty" jsonschema:"what the lock is for: deployment, operation, maintenance or migration"`
+	Who         string `json:"who,omitempty" jsonschema:"who holds the lock, default the caller"`
+	TTL         string `json:"ttl,omitempty" jsonschema:"how long the lock lasts, for example 30m, 4h or 24h, from 1m to 720h. Without it, the lock stays until unlocked"`
+	EventID     string `json:"event_id,omitempty" jsonschema:"id of the event allowed to start under this lock"`
+}
+
+func (in mcpLockInput) request(ctx context.Context) (*lockv1.CreateLockRequest, error) {
+	for field, value := range map[string]string{"service": in.Service, "environment": in.Environment} {
+		if strings.TrimSpace(value) == "" {
+			return nil, fmt.Errorf("%s is required", field)
+		}
+	}
+	req := &lockv1.CreateLockRequest{Service: in.Service, Environment: in.Environment, Resource: in.Resource, Who: cmp.Or(in.Who, callerName(ctx)), EventId: in.EventID}
+	if in.TTL != "" {
+		ttl, err := time.ParseDuration(in.TTL)
+		if err != nil {
+			return nil, fmt.Errorf("ttl %q is not a duration such as 30m or 4h", in.TTL)
+		}
+		req.Ttl = durationpb.New(ttl)
+	}
+	return req, nil
 }
 
 type mcpCreateEventInput struct {
