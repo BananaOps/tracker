@@ -14,7 +14,11 @@ Tracker includes its Slack bot. It replaces the separate `tracker-slack` applica
 
 ## Slack app
 
-Create an app on <https://api.slack.com/apps>, with the bot scopes `chat:write`, `commands`, `reactions:read` and `reactions:write`. Invite the bot to each channel.
+The quickest way is the manifest [`slack-app-manifest.yaml`](./slack-app-manifest.yaml). On <https://api.slack.com/apps>, choose **Create New App**, then **From an app manifest**. Pick the workspace, paste the file and replace `tracker.example.com` with your host. Then install the app and copy its bot token and signing secret (see [Configuration](#configuration)).
+
+To set the app up by hand, give it the bot scopes `chat:write`, `commands`, `reactions:read` and `reactions:write`, the six slash commands, and the URLs below.
+
+Either way, invite the bot to each channel.
 
 | Setting | URL |
 |---------|-----|
