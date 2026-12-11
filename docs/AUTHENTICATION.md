@@ -155,7 +155,7 @@ neither header, which is every non browser client, are unaffected.
 ## Single Sign-On (OpenID Connect)
 
 Tracker can sign users in through any OpenID Connect identity provider (IdP):
-Keycloak, Microsoft Entra ID, Google, GitLab, Dex and others. It uses the
+Keycloak, Microsoft Entra ID, Google, GitLab, Slack, Dex and others. It uses the
 Authorization Code flow with PKCE (`S256`), a random `state` and a `nonce`.
 The `id_token` is verified for signature, issuer, audience, expiry and nonce.
 Only the `id_token` is read: Tracker never calls the userinfo endpoint, so
@@ -400,6 +400,75 @@ AUTH_OIDC_CLIENT_ID=<application ID>
 AUTH_OIDC_CLIENT_SECRET=<secret>
 AUTH_OIDC_GROUPS_CLAIM=groups_direct
 ```
+
+#### Slack
+
+Slack is an OpenID Connect provider ("Sign in with Slack"). Its `id_token`
+carries no groups, but it carries the workspace ID in the claim
+`https://slack.com/team_id`, a single string such as `T0123ABCD`. Tracker
+accepts a single string as the groups claim, so the workspace ID can map a
+team that every member of the workspace joins at login.
+
+1. On <https://api.slack.com/apps>, create an app for the sign-in. Use a
+   different app from the [Slack bot](./SLACK.md): Slack refuses to mix the
+   sign-in scopes and other scopes in one OAuth flow.
+2. In OAuth & Permissions, add the redirect URI under Redirect URLs, and the
+   User Token Scopes `openid`, `email` and `profile`. Copy the Client ID and
+   the Client Secret from Basic Information, App Credentials.
+3. Find the workspace ID: it is in the address of Slack in a browser
+   (`/client/T0123ABCD/`), or in the `team_id` returned by `auth.test` with
+   any token of the workspace.
+4. Configure Tracker:
+
+```bash
+AUTH_OIDC_ISSUER=https://slack.com
+AUTH_OIDC_CLIENT_ID=<client ID>
+AUTH_OIDC_CLIENT_SECRET=<client secret>
+AUTH_OIDC_GROUPS_CLAIM=https://slack.com/team_id
+AUTH_OIDC_BUTTON_LABEL=Sign in with Slack
+AUTH_PUBLIC_URL=https://tracker.example.com
+```
+
+   With the Helm chart, put the secret in the Secret named by
+   `auth.existingSecret` and set the rest under `auth`:
+
+```yaml
+auth:
+  existingSecret: tracker-auth   # holds AUTH_OIDC_CLIENT_SECRET
+  publicUrl: https://tracker.example.com
+  oidc:
+    issuer: https://slack.com
+    clientId: "<client ID>"
+    groupsClaim: https://slack.com/team_id
+    buttonLabel: Sign in with Slack
+```
+
+5. Sign in with the local `admin` account. In Admin, Teams, create a team,
+   for example `Everyone`, with the permissions every member should have
+   (`event:read`, `event:write`, `catalog:read`, `lock:read` and `links:read`
+   let them read everything and record events), all services, and the
+   workspace ID as its only OIDC group.
+6. Sign in with Slack in a private window. The new user appears in Admin,
+   Users, as a member of `Everyone`.
+
+Notes:
+
+- The issuer is exactly `https://slack.com`, without a trailing slash.
+- Slack sends no `preferred_username`: the username is the email address.
+  The display name comes from `name`.
+- Everybody who signs in to the workspace carries the same workspace ID,
+  guests included if they can sign in: they join the team too.
+- Slack cannot give finer rights. Put the people who need more
+  (`catalog:write`, `lock:write`, administration) in teams without OIDC
+  groups, by hand: the synchronization never touches those teams. Add your
+  own account to `Administrators` after your first login, and keep the local
+  `admin` account as the way back in.
+- With several workspaces (Enterprise Grid), list each workspace ID in the
+  OIDC groups of the team.
+- Until anonymous access is restricted, visitors who do not sign in keep
+  almost every right: set `AUTH_ANONYMOUS_PERMISSIONS` (Helm:
+  `auth.anonymousPermissions`) to `[]`, or to the read permissions. See
+  [Anonymous access](#anonymous-access).
 
 #### Dex
 

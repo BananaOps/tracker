@@ -64,6 +64,9 @@ A type without a channel is not posted. With Helm, use `env.slack.bot` and keep 
 
 ## Access
 
+To let people sign in to Tracker with their Slack account, see the Slack recipe in [Authentication](./AUTHENTICATION.md#slack). It uses a separate Slack app.
+
+
 Slack requests are authenticated by their signature. The bot then acts with its own rights: it reads and writes the events of every service. Anyone who can use the commands in the workspace can therefore write events, whatever `AUTH_ANONYMOUS_PERMISSIONS` and the Tracker teams say. The changelog of the event names the Slack user.
 
 ## Moving from tracker-slack
