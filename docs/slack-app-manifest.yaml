@@ -1,0 +1,52 @@
+# Slack app manifest for the Tracker bot (see SLACK.md).
+# On https://api.slack.com/apps: Create New App > From an app manifest,
+# pick the workspace, paste this file and replace tracker.example.com
+# with the host that exposes /slack/ to the internet.
+display_information:
+  name: Tracker
+  description: Deployments, incidents and drifts from Tracker, in Slack.
+  background_color: "#0a1f3a"
+features:
+  bot_user:
+    display_name: Tracker
+    always_online: true
+  slash_commands:
+    - command: /deployment
+      url: https://tracker.example.com/slack/command
+      description: Record a deployment
+      should_escape: false
+    - command: /operation
+      url: https://tracker.example.com/slack/command
+      description: Record an operation
+      should_escape: false
+    - command: /drift
+      url: https://tracker.example.com/slack/command
+      description: Record a drift
+      should_escape: false
+    - command: /incident
+      url: https://tracker.example.com/slack/command
+      description: Record an incident
+      should_escape: false
+    - command: /rpa_usage
+      url: https://tracker.example.com/slack/command
+      description: Record an RPA run
+      should_escape: false
+    - command: /today
+      url: https://tracker.example.com/slack/command
+      description: List the events of the day
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+      - commands
+      - reactions:read
+      - reactions:write
+settings:
+  interactivity:
+    is_enabled: true
+    request_url: https://tracker.example.com/slack/interactive_api_endpoint
+    message_menu_options_url: https://tracker.example.com/slack/option-load-endpoint
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
