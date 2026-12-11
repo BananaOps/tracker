@@ -1,5 +1,71 @@
 # Changelog
 
+## [0.23.0](https://github.com/BananaOps/tracker/compare/v0.22.0...v0.23.0) (2026-12-10)
+
+
+### ✨ Features
+
+* **events:** edit everything about an event, or delete it, from its sheet ([#303](https://github.com/BananaOps/tracker/issues/303)) ([7b03547](https://github.com/BananaOps/tracker/commit/7b03547572bebd6e11503c47dce6bdcf98b094de))
+* **events:** sign the history of an event with the authenticated caller ([#291](https://github.com/BananaOps/tracker/issues/291)) ([f3cf154](https://github.com/BananaOps/tracker/commit/f3cf154c8c38331a0c8898106c2fbfeb94d6ae79))
+* **freezes:** a freeze can come back every week ([#307](https://github.com/BananaOps/tracker/issues/307)) ([eb93561](https://github.com/BananaOps/tracker/commit/eb93561d7d9e3d86aa68438efbb8f1845f3da609))
+* **freezes:** hold deployments during sensitive periods ([#300](https://github.com/BananaOps/tracker/issues/300)) ([bc15245](https://github.com/BananaOps/tracker/commit/bc152452bbe2ab67cb96b5db1745903893040c87))
+* **helm:** configure authentication and the database, replace the Bitnami MongoDB ([#289](https://github.com/BananaOps/tracker/issues/289)) ([e20fd9f](https://github.com/BananaOps/tracker/commit/e20fd9fc9bd903ad60d011e0d05d84d667772bb6))
+* **helm:** configure the Slack bot and its dedicated ingress ([#279](https://github.com/BananaOps/tracker/issues/279)) ([8ea5b77](https://github.com/BananaOps/tracker/commit/8ea5b774bb549643b8f1b59e2d7f997e598c32bf))
+* **insights:** DORA metrics for production ([#306](https://github.com/BananaOps/tracker/issues/306)) ([8e4b6cb](https://github.com/BananaOps/tracker/commit/8e4b6cb7372e57c05d32af531dc51db83b7a5a69))
+* **integrations:** record deployments from GitLab webhooks ([#295](https://github.com/BananaOps/tracker/issues/295)) ([266ef84](https://github.com/BananaOps/tracker/commit/266ef8497c5d622d3a7ca2294045aa302164220d))
+* **locks:** a lock can end by itself ([#302](https://github.com/BananaOps/tracker/issues/302)) ([88d0367](https://github.com/BananaOps/tracker/commit/88d036779014a58148dd7e7c1c1ae3f481f3024d))
+* **mcp:** agents can close events, lock services and see freezes ([#304](https://github.com/BananaOps/tracker/issues/304)) ([878cefa](https://github.com/BananaOps/tracker/commit/878cefaa59c0e4a06bfd33b9a65ec6284e3d8f2b))
+* **server:** add health probes and bound the shutdown ([#288](https://github.com/BananaOps/tracker/issues/288)) ([be73cad](https://github.com/BananaOps/tracker/commit/be73cad1df59dd35b498b862e12ddab906b76486))
+* **slack:** keep messages in line with their event ([#299](https://github.com/BananaOps/tracker/issues/299)) ([382ab67](https://github.com/BananaOps/tracker/commit/382ab679610a73f6d2edd878beead0198f377e9a))
+* **slack:** run the Slack bot inside Tracker ([#277](https://github.com/BananaOps/tracker/issues/277)) ([48d0990](https://github.com/BananaOps/tracker/commit/48d09903773c57ae2a6f1b95e63d3437f194a7ce))
+* **web:** add sign-in, account menu and access administration ([#292](https://github.com/BananaOps/tracker/issues/292)) ([a24610a](https://github.com/BananaOps/tracker/commit/a24610ab9526cae4e690d2257f8e9138544a25b9))
+* **web:** rebuild the service page of the catalog ([43f5c03](https://github.com/BananaOps/tracker/commit/43f5c03d78c4edb313d33295e5046a208ae3c2a6))
+* **web:** redesign the interface with the Plan de mission identity ([43f5c03](https://github.com/BananaOps/tracker/commit/43f5c03d78c4edb313d33295e5046a208ae3c2a6))
+* **web:** remove the Compliance page ([#278](https://github.com/BananaOps/tracker/issues/278)) ([790afff](https://github.com/BananaOps/tracker/commit/790affff597098d85575512f2ccf556ab73ac58e))
+* **web:** remove the Docs page ([#280](https://github.com/BananaOps/tracker/issues/280)) ([32c2cbd](https://github.com/BananaOps/tracker/commit/32c2cbd3599259ab5a551e98bec8a26da7d900b8))
+* **web:** show the impact of a service on the Architecture page ([43f5c03](https://github.com/BananaOps/tracker/commit/43f5c03d78c4edb313d33295e5046a208ae3c2a6))
+
+
+### 🐛 Bug Fixes
+
+* **api:** return the right error codes and apply the validation rules ([#290](https://github.com/BananaOps/tracker/issues/290)) ([0f7fef4](https://github.com/BananaOps/tracker/commit/0f7fef4bd88c8c6fe6d3b28555745972491efa0c))
+* **auth:** keep the admin password out of the logs and add security headers ([#297](https://github.com/BananaOps/tracker/issues/297)) ([66f4e28](https://github.com/BananaOps/tracker/commit/66f4e280e8f861537d98af9edcbeac4a28d7bc04))
+* **config:** apply LOG_LEVEL and document only the settings that exist ([#298](https://github.com/BananaOps/tracker/issues/298)) ([581953d](https://github.com/BananaOps/tracker/commit/581953d9383a80eb8c3fb57cbd90c4d4d817eb5d))
+* **config:** reach gRPC from outside the container and connect to MongoDB with a password ([#287](https://github.com/BananaOps/tracker/issues/287)) ([75e2d9a](https://github.com/BananaOps/tracker/commit/75e2d9afef529af7393ee9d2c0e99aeb9b1c56ba))
+* **deps:** update Go, Node and the dependencies with known vulnerabilities ([#284](https://github.com/BananaOps/tracker/issues/284)) ([0242309](https://github.com/BananaOps/tracker/commit/024230952a442e8466b6a169f2c6e740b7077779))
+* **deps:** upgrade Font Awesome to version 7 ([#294](https://github.com/BananaOps/tracker/issues/294)) ([0f7cc07](https://github.com/BananaOps/tracker/commit/0f7cc07a44818888ef55e55f797b62a8aee9ab06))
+* **drifts:** active drifts were not listed, and counted as fixed ([#308](https://github.com/BananaOps/tracker/issues/308)) ([70686fd](https://github.com/BananaOps/tracker/commit/70686fd20738b1311c93ed20c860275fb4d20196))
+* **locks:** refuse to start an event on a locked service ([#286](https://github.com/BananaOps/tracker/issues/286)) ([071b2d2](https://github.com/BananaOps/tracker/commit/071b2d20c5071c4063f95230fb1079a20677bbe2))
+* **web:** only offer the infrastructure types the API accepts ([43f5c03](https://github.com/BananaOps/tracker/commit/43f5c03d78c4edb313d33295e5046a208ae3c2a6))
+
+
+### ⚡ Performance Improvements
+
+* **api:** bound event lists and memory ([#296](https://github.com/BananaOps/tracker/issues/296)) ([4dfb2b8](https://github.com/BananaOps/tracker/commit/4dfb2b845cd05b4934072bf2f78abd9eae699f12))
+
+
+### ♻️ Code Refactoring
+
+* **web:** rebuild the creation forms, with tests ([#301](https://github.com/BananaOps/tracker/issues/301)) ([ec1ed83](https://github.com/BananaOps/tracker/commit/ec1ed83980fe81d4ab916bce9e3231c1ca4b334e))
+
+
+### 📖 Documentation
+
+* **readme:** replace dead badges with useful ones ([#310](https://github.com/BananaOps/tracker/issues/310)) ([771aea2](https://github.com/BananaOps/tracker/commit/771aea2d95b33df6e06ca5a7d1793ee32ad1a1a9))
+* **readme:** rewrite the README and replace the logo with a banner ([#309](https://github.com/BananaOps/tracker/issues/309)) ([429f69a](https://github.com/BananaOps/tracker/commit/429f69ac7ab61a07875fecaf64fe8b9253dbd5c0))
+
+
+### 👷 CI/CD
+
+* bump charts to 0.22.0 ([44d5dda](https://github.com/BananaOps/tracker/commit/44d5ddae8065122fc2b6dada50c0547b358a0c34))
+* **deps:** bump actions/create-github-app-token from 3.3.0 to 3.4.0 ([#276](https://github.com/BananaOps/tracker/issues/276)) ([b9da2d2](https://github.com/BananaOps/tracker/commit/b9da2d298ee6e3b18215d03f359add2bb55d10b0))
+
+
+### 🔧 Chores
+
+* **deps-dev:** bump @types/node from 25.9.12 to 26.6.11 in /web ([#270](https://github.com/BananaOps/tracker/issues/270)) ([0dd9428](https://github.com/BananaOps/tracker/commit/0dd9428b03957ea85292f44bd28c8f6be38c1df3))
+* remove stale files and dead code ([#285](https://github.com/BananaOps/tracker/issues/285)) ([bc35a5d](https://github.com/BananaOps/tracker/commit/bc35a5d36d48cf84d15e39af7ed1c6c70c979039))
+
 ## [0.22.0](https://github.com/BananaOps/tracker/compare/v0.21.1...v0.22.0) (2026-11-12)
 
 
