@@ -18,7 +18,7 @@ The quickest way is the manifest [`slack-app-manifest.yaml`](./slack-app-manifes
 
 To set the app up by hand, give it the bot scopes `chat:write`, `commands`, `reactions:read` and `reactions:write`, the six slash commands, and the URLs below.
 
-Either way, invite the bot to each channel.
+Either way, invite the bot to each channel. For the app icon, upload [`slack-app-icon.png`](./assets/slack-app-icon.png) under **Basic Information**, **Display Information** (Slack does not take icons from a manifest).
 
 | Setting | URL |
 |---------|-----|

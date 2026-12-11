@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Slack app icon (1024 x 1024). Render with:
+  chrome --headless --hide-scrollbars --window-size=512,512 --force-device-scale-factor=2 \
+    --screenshot=docs/assets/slack-app-icon.png "file://$PWD/docs/design-system/slack-icon/icon.html"
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/* Couleurs reprises de docs/design-system/tokens.json (Cyanotype) */
+* { margin:0; padding:0; }
+html, body { width:512px; height:512px; overflow:hidden; }
+body { background:#0A1F3A; position:relative;
+  background-image:
+    linear-gradient(rgba(159,208,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(159,208,255,.14) 1px, transparent 1px),
+    linear-gradient(rgba(159,208,255,.075) 1px, transparent 1px), linear-gradient(90deg, rgba(159,208,255,.075) 1px, transparent 1px);
+  background-size:128px 128px,128px 128px,32px 32px,32px 32px; background-position:-0.5px -0.5px; }
+svg { position:absolute; left:96px; top:96px; width:320px; height:320px; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 32 32" aria-hidden="true">
+  <path d="M27 12.5A12 12 0 1 1 19.5 4.5" fill="none" stroke="#EAF2FF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24.5" cy="7.5" r="4" fill="#FF7A3D"/>
+  <circle cx="16" cy="16" r="3.2" fill="#EAF2FF"/>
+</svg>
+</body>
+</html>
