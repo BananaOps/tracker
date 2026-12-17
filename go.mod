@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
-	github.com/go-openapi/runtime/server-middleware v0.33.5
+	github.com/go-openapi/runtime/server-middleware v0.34.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/klauspost/compress v1.20.5
 	github.com/modelcontextprotocol/go-sdk v1.9.1
