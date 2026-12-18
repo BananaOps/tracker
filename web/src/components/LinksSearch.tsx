@@ -206,21 +206,22 @@ export default function LinksSearch({ collapsed = false }: { collapsed?: boolean
       {collapsed ? (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center justify-center w-8 h-8 text-ink-2 bg-raised hover:bg-raised rounded-md transition-colors border border-rule"
+          className="btn-secondary w-control-md px-0 text-ink-2"
           title="Search links & services (Ctrl+K)"
+          aria-label="Search links and services"
         >
-          <Search className="w-3.5 h-3.5" />
+          <Search aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 px-3 h-8 text-xs text-ink-2 bg-raised hover:bg-raised rounded-md transition-all duration-150 border border-rule w-full max-w-xs"
+          className="btn-secondary w-full max-w-xs justify-start text-ink-2"
           title="Search links & services (Ctrl+K)"
         >
-          <Search className="w-3 h-3 shrink-0" />
+          <Search aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
           <span className="flex-1 text-left">Search…</span>
-          <kbd className="flex items-center gap-0.5 text-ink-2 text-[11px]">
-            <Command className="w-2.5 h-2.5" />K
+          <kbd className="flex items-center gap-0.5 text-data-sm text-muted">
+            <Command aria-hidden="true" className="w-2.5 h-2.5" />K
           </kbd>
         </button>
       )}

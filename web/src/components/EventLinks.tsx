@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faGithub, faJira } from '@fortawesome/free-brands-svg-icons'
+import { BrandIcon } from './icons/BrandIcon'
 import type { Event } from '../types/api'
 import { SlackIcon } from './icons/SlackIcon'
 import { getJiraTicketUrl, getSlackMessageUrl, parseSlackId } from '../config'
@@ -29,10 +28,10 @@ export function EventLinkCards({ event }: { event: Event }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       {links?.pullRequestLink && (
-        <LinkCard href={links.pullRequestLink} icon={<FontAwesomeIcon icon={faGithub} />} label="Pull request" detail={`#${extractPRNumber(links.pullRequestLink)}`} />
+        <LinkCard href={links.pullRequestLink} icon={<BrandIcon brand="github" />} label="Pull request" detail={`#${extractPRNumber(links.pullRequestLink)}`} />
       )}
       {links?.ticket && (
-        <LinkCard href={getJiraTicketUrl(links.ticket)} icon={<FontAwesomeIcon icon={faJira} />} label="Ticket" detail={extractTicketId(links.ticket)} />
+        <LinkCard href={getJiraTicketUrl(links.ticket)} icon={<BrandIcon brand="jira" />} label="Ticket" detail={extractTicketId(links.ticket)} />
       )}
       {slack && (
         <LinkCard href={getSlackMessageUrl(slack.channelId, slack.messageTs)} icon={<SlackIcon className="h-4 w-4" />} label="Slack thread" detail="Open in Slack" />
