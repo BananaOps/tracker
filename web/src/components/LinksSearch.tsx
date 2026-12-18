@@ -214,7 +214,7 @@ export default function LinksSearch({ collapsed = false }: { collapsed?: boolean
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 px-3 h-8 text-xs text-ink-2 bg-raised hover:bg-raised rounded-md transition-all duration-150 border border-rule w-full max-w-xs"
+          className="flex items-center gap-2 px-3 h-8 text-xs text-ink-2 bg-raised hover:bg-raised rounded-md transition-colors duration-150 border border-rule w-full max-w-xs"
           title="Search links & services (Ctrl+K)"
         >
           <Search className="w-3 h-3 shrink-0" />

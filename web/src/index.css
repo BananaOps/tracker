@@ -3,7 +3,6 @@
    --font-sans, --font-mono and --radius-xs..lg share Tailwind's theme names, and these
    values override Tailwind's defaults. */
 @import './design/tokens.css';
-@import '@fortawesome/fontawesome-svg-core/styles.css' layer(base);
 
 @custom-variant dark (&:is(.dark *));
 
