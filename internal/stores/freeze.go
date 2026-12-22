@@ -12,7 +12,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-const freezesCollection = "freezes"
+// FreezesCollection holds the change freezes.
+const FreezesCollection = "freezes"
 
 // Freeze is a period during which changes should not start. No environment or
 // no service means all of them.
@@ -89,7 +90,7 @@ func (f Freeze) Covers(service, environment string) bool {
 type FreezeStore struct{ coll *mongo.Collection }
 
 // NewFreezeStore returns the freeze store.
-func NewFreezeStore() *FreezeStore { return NewFreezeStoreFromCollection(NewClient(freezesCollection)) }
+func NewFreezeStore() *FreezeStore { return NewFreezeStoreFromCollection(NewClient(FreezesCollection)) }
 
 // NewFreezeStoreFromCollection wraps an existing collection (tests).
 func NewFreezeStoreFromCollection(coll *mongo.Collection) *FreezeStore {

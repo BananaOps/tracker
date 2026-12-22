@@ -199,6 +199,7 @@ See [CONFIGURATION.md](./CONFIGURATION.md) for a complete list of environment va
 | `HTTP_PORT` | `8080` | HTTP server port |
 | `GRPC_PORT` | `8765` | gRPC server port |
 | `DEMO_MODE` | `false` | Enable demo mode banner |
+| `DEMO_SEED` | `false` | With `DEMO_MODE=true`, replace the data with the demo dataset at every start |
 
 ### Optional Variables
 

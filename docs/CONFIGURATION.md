@@ -91,6 +91,7 @@ AUTH_OIDC_CLIENT_SECRET=<from your secret store>
 | `HOMER_URL` | - | Homer dashboard whose links are shown, see [LINKS.md](./LINKS.md) |
 | `CLARITY_PROJECT_ID` | - | Microsoft Clarity project. Empty: no analytics |
 | `DEMO_MODE` | `false` | Demo banner. Visitors can only read, unless `AUTH_ANONYMOUS_PERMISSIONS` is set |
+| `DEMO_SEED` | `false` | With `DEMO_MODE=true`: at every start, erase the events, catalog, locks and freezes and write the demo dataset, dated from now. Users, teams and API keys are kept. `tracker demo-seed` does the same on demand |
 | `BUY_ME_COFFEE_URL` | - | Link of the demo banner |
 
 ## Integrations
