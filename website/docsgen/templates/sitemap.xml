@@ -1,0 +1,9 @@
+{{define "sitemap.xml"}}<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>{{.Base}}/</loc><lastmod>{{.Release.ISODate}}</lastmod></url>
+<url><loc>{{.Base}}{{.Home.URL}}</loc><lastmod>{{.Release.ISODate}}</lastmod></url>
+{{- range .Pages}}
+<url><loc>{{$.Base}}{{.URL}}</loc><lastmod>{{$.Release.ISODate}}</lastmod></url>
+{{- end}}
+</urlset>
+{{end}}

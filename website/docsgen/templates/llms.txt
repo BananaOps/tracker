@@ -1,0 +1,33 @@
+{{define "llms.txt"}}# BananaOps Tracker
+
+> BananaOps Tracker is an open-source (Apache 2.0), self-hosted change-tracking platform for SRE and platform teams. It records deployments, operations, incidents, configuration drifts and RPA runs on one timeline, so a team can answer "what changed?" during an incident. It also provides a service catalog with dependencies, deployment locks, change freezes, overlap detection, DORA metrics and a built-in MCP server for AI agents. It runs as one container (Go backend, React interface) on MongoDB or FerretDB.
+
+Key facts:
+- Latest release: {{.Release.Version}}, {{.Release.LongDate}} ({{.Release.NotesURL}}). Pre-1.0: the API is v1alpha1.
+- License: Apache 2.0. Maintained by BananaOps and its contributors.
+- Install: Docker Compose, or the Helm chart (`helm repo add bananaops https://bananaops.github.io/tracker`). Image: `bananaops/tracker` on Docker Hub.
+- APIs: REST under `/api/v1alpha1` (Swagger UI at `/docs` on a running server), gRPC on port 8765, MCP endpoint at `/mcp`, Prometheus metrics on port 8081.
+- Integrations: GitLab webhook, Slack bot, OpenID Connect single sign-on, any CI through REST or gRPC. On the roadmap: Flux, GitHub Actions.
+
+## Product
+
+- [Home page]({{.Base}}/): What Tracker does: timeline, service catalog, locks, freezes, DORA metrics, MCP server, FAQ
+- [Live demo](https://tracker-demo.bananaops.cloud): Running instance with a month of sample deployments, incidents and drifts
+
+## Documentation
+{{range .Sections}}
+### {{.Title}}
+{{range .Pages}}
+- [{{.Title}}]({{$.Base}}{{.URL}}): {{.Description}}
+{{- end}}
+{{end}}
+## Source
+
+- [GitHub repository](https://github.com/BananaOps/tracker): Source code, issues and discussions
+- [Releases](https://github.com/BananaOps/tracker/releases): Versions and changelog
+- [Docker Hub image](https://hub.docker.com/r/bananaops/tracker): Container image tags
+
+## Optional
+
+- [Full documentation in one file]({{.Base}}/llms-full.txt): Every page above, as Markdown
+{{end}}

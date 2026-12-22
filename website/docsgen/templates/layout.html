@@ -1,0 +1,76 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{with .Title}}{{.}} · {{end}}BananaOps Tracker</title>
+{{- if .Page}}
+<meta name="description" content="{{.Page.Description}}">
+<link rel="canonical" href="{{.Canonical}}">
+<meta property="og:type" content="article"><meta property="og:url" content="{{.Canonical}}">
+<meta property="og:site_name" content="BananaOps Tracker">
+<meta property="og:title" content="{{.Page.Title}}"><meta property="og:description" content="{{.Page.Description}}">
+<meta property="og:image" content="{{.Base}}/img/og.png"><meta property="og:image:alt" content="BananaOps Tracker: deployments, incidents and drifts on one timeline">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{json .LD}}</script>
+{{- else}}
+<meta name="robots" content="noindex">
+{{- end}}
+<meta name="theme-color" content="#0A1F3A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+{{template "header" .}}
+{{end}}
+
+{{define "header"}}<header class="top">
+<div class="top-in">
+<a class="brand" href="/">
+<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M27 12.5A12 12 0 1 1 19.5 4.5" fill="none" stroke="#EAF2FF" stroke-width="3" stroke-linecap="round"></path><circle cx="24.5" cy="7.5" r="4" fill="#FF7A3D"></circle><circle cx="16" cy="16" r="3.2" fill="#EAF2FF"></circle></svg>
+TRACKER</a>
+<nav class="top-nav" aria-label="Main">
+<a href="/#features">Features</a>
+<a href="/#integrations">Integrations</a>
+<a href="/docs/"{{if .Page}} aria-current="page"{{end}}>Docs</a>
+<a class="demo" href="https://tracker-demo.bananaops.cloud">Live demo</a>
+<a class="gh" href="https://github.com/BananaOps/tracker" aria-label="BananaOps Tracker on GitHub" title="BananaOps Tracker on GitHub">{{template "github-icon"}}</a>
+</nav>
+</div>
+</header>
+{{end}}
+
+{{define "github-icon"}}<svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>{{end}}
+
+{{define "docnav"}}<ul class="docnav">
+<li><a href="/docs/"{{if eq .Page .Home}} aria-current="page"{{end}}>Overview</a></li>
+{{- range .Sections}}
+<li class="docnav-section">{{.Title}}</li>
+{{- range .Pages}}
+<li><a href="{{.URL}}"{{if eq . $.Page}} aria-current="page"{{end}}>{{.NavTitle}}</a></li>
+{{- end}}
+{{- end}}
+</ul>{{end}}
+
+{{define "footer"}}<footer class="foot">
+<div class="foot-in">
+<span>BananaOps Tracker {{.Release.Version}}, released {{.Release.LongDate}}. Built by BananaOps and its contributors. Apache License 2.0.</span>
+<nav aria-label="Footer">
+<a href="/docs/">Docs</a>
+<a href="https://github.com/BananaOps/tracker">GitHub</a>
+<a href="{{.Release.NotesURL}}">Release notes</a>
+<a href="https://github.com/BananaOps/tracker/discussions">Discussions</a>
+<a href="https://hub.docker.com/r/bananaops/tracker">Docker Hub</a>
+</nav>
+</div>
+</footer>
+</body>
+</html>
+{{end}}

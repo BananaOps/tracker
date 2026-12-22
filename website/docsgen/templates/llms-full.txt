@@ -1,0 +1,13 @@
+{{define "llms-full.txt"}}# BananaOps Tracker documentation
+
+Documentation of BananaOps Tracker {{.Release.Version}} ({{.Release.LongDate}}), an open-source, self-hosted change-tracking platform for SRE and platform teams. Each page below is also published at the URL given in its header.
+{{range .Pages}}
+
+---
+Page: {{.Title}}
+URL: {{$.Base}}{{.URL}}
+---
+
+{{.Markdown}}
+{{- end}}
+{{end}}
