@@ -1,88 +1,88 @@
-# 🤖 Serveur MCP Tracker
+# Tracker MCP server
 
-## 📖 Introduction
+## Introduction
 
-Tracker expose un serveur [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) directement dans son serveur HTTP, sur `/mcp`. Les assistants IA (Claude Code, Claude Desktop, Cursor, Kiro, etc.) peuvent ainsi interroger les events, le catalogue et les locks en langage naturel, **sans rien installer** : il suffit de pointer le client sur l'URL de Tracker.
+Tracker exposes an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server directly in its HTTP server, at `/mcp`. AI assistants (Claude Code, Claude Desktop, Cursor, Kiro, etc.) can query events, the catalog and locks in natural language, **with nothing to install**: point the client at the Tracker URL.
 
-Les outils lisent les events, le catalogue, les locks et les gels ; ils créent et font avancer les events, et posent ou lèvent les locks. Un agent peut ainsi suivre un déploiement de bout en bout. Tous respectent l'authentification de Tracker : permissions, scope par service des équipes et accès anonyme s'appliquent exactement comme sur l'API REST.
+The tools read events, the catalog, locks and freezes; they create events and move them forward, and they set or release locks. An agent can follow a deployment from end to end. All of them respect Tracker authentication: permissions, team service scope and anonymous access apply exactly as on the REST API.
 
-## 🎯 Cas d'Usage
+## Use cases
 
-### Pour les Développeurs
-- "Quels sont les déploiements en production aujourd'hui ?"
-- "Montre-moi les incidents P1 de la semaine dernière"
-- "Quelle est la version du service user-api dans le catalogue ?"
+### For developers
+- "What deployments happened in production today?"
+- "Show me last week's P1 incidents"
+- "What version of the user-api service is in the catalog?"
 
-### Pour les DevOps
-- "Y a-t-il des locks actifs en production ?"
-- "Liste les drifts ouverts sur le service payment-api"
-- "Quels déploiements ont échoué cette semaine ?"
-- "Verrouille payment-api en production pour 2 heures"
-- "Le déploiement est terminé, passe l'event en succès"
-- "Y a-t-il un gel cette semaine ?"
+### For DevOps
+- "Are there any active locks in production?"
+- "List the open drifts on the payment-api service"
+- "Which deployments failed this week?"
+- "Lock payment-api in production for 2 hours"
+- "The deployment is finished, set the event to success"
+- "Is there a freeze this week?"
 
-### Pour les Managers
-- "Résume l'activité de déploiement de ce mois"
-- "Quels services ont eu le plus d'incidents ?"
+### For managers
+- "Summarize this month's deployment activity"
+- "Which services had the most incidents?"
 
-## 🛠️ Architecture
+## Architecture
 
 ```
-Client MCP (Claude Code, Cursor, Kiro…)
+MCP client (Claude Code, Cursor, Kiro…)
         │  Streamable HTTP, POST /mcp
         │  Authorization: Bearer trk_…
         ▼
-Tracker :8080 ── auth.HTTPMiddleware (clé API, session, anonyme)
+Tracker :8080 ── auth.HTTPMiddleware (API key, session, anonymous)
         │
         ▼
-server/mcp.go ── outils MCP
-        │  appels en interne, sous le nom de la RPC
+server/mcp.go ── MCP tools
+        │  in-process calls, under the RPC name
         ▼
-Services Event / Catalog / Lock ── authz (permissions + scope)
+Event / Catalog / Lock services ── authz (permissions + scope)
         │
         ▼
      MongoDB
 ```
 
-- Transport **Streamable HTTP** en mode *stateless* : chaque requête MCP est traitée avec le contexte de sa propre requête HTTP, donc avec l'identité de l'appelant à ce moment-là (une clé révoquée ou un scope modifié s'applique à la requête suivante).
-- Les outils appellent les services gRPC en mémoire, sans passer par le réseau, sous le nom de la RPC correspondante (`ListEvents`, `GetLock`…). Aucune règle d'autorisation n'est propre au MCP.
+- **Streamable HTTP** transport in *stateless* mode: each MCP request is handled with the context of its own HTTP request, so with the caller's identity at that moment (a revoked key or a changed scope applies to the next request).
+- The tools call the gRPC services in memory, without going through the network, under the name of the matching RPC (`ListEvents`, `GetLock`…). No authorization rule is specific to MCP.
 
-## ⚙️ Activation
+## Enabling
 
-L'endpoint est activé par défaut.
+The endpoint is enabled by default.
 
-| Variable | Défaut | Description |
-|----------|--------|-------------|
-| `MCP_ENABLED` | `true` | Sert l'endpoint MCP sur `/mcp`. `false` le désactive. |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MCP_ENABLED` | `true` | Serves the MCP endpoint at `/mcp`. `false` disables it. |
 
-Il est servi sur le port HTTP de Tracker (8080), derrière le même reverse proxy que l'interface et l'API.
+It is served on the Tracker HTTP port (8080), behind the same reverse proxy as the interface and the API.
 
-## 🔐 Authentification
+## Authentication
 
-Le client présente ses identifiants dans un header HTTP, comme pour l'API REST :
+The client sends its credentials in an HTTP header, as for the REST API:
 
 ```
 Authorization: Bearer trk_...
 X-Api-Key: trk_...
 ```
 
-| Appelant | Ce qu'il voit |
-|----------|---------------|
-| Clé API d'équipe | Les permissions et le scope de l'équipe (relus à chaque requête) |
-| Clé API globale | Tout |
-| Sans identifiant | Les permissions de `AUTH_ANONYMOUS_PERMISSIONS`, sans restriction de scope |
-| Identifiant invalide ou expiré | HTTP 401 avant tout échange MCP |
+| Caller | What it sees |
+|--------|--------------|
+| Team API key | The team's permissions and scope (read again on every request) |
+| Global API key | Everything |
+| No credentials | The permissions in `AUTH_ANONYMOUS_PERMISSIONS`, with no scope restriction |
+| Invalid or expired credentials | HTTP 401 before any MCP exchange |
 
-Recommandations :
+Recommendations:
 
-- Créez une **clé API dédiée** à l'usage MCP, rattachée à une équipe dont les permissions se limitent à `event:read`, `catalog:read` et `lock:read`, plus `event:write` si l'assistant doit créer des events. Voir [Authentification](./AUTHENTICATION.md#api-keys).
-- Les events créés par une clé API ont pour propriétaire `apikey:<préfixe>` (le nom de l'utilisateur pour une session), sauf si `owner` est fourni.
-- Pour qu'une clé d'équipe isole vraiment les données de l'équipe, restreignez l'accès anonyme (`AUTH_ANONYMOUS_PERMISSIONS=`). Sinon un client sans clé voit tout ce que l'anonyme voit. Tant que `AUTH_ANONYMOUS_PERMISSIONS` n'est pas défini, l'anonyme garde les permissions transitoires, écriture comprise : un client sans clé peut alors créer des events, comme sur l'API REST.
-- Un refus (permission manquante, service hors scope) est renvoyé comme une erreur d'outil, lisible par l'assistant, par exemple `service "payment-api" is outside your scope`.
+- Create an **API key dedicated** to MCP use, attached to a team whose permissions are limited to `event:read`, `catalog:read` and `lock:read`, plus `event:write` if the assistant must create events. See [Authentication](./AUTHENTICATION.md#api-keys).
+- Events created with an API key are owned by `apikey:<prefix>` (the user's name for a session), unless `owner` is given.
+- For a team key to really isolate the team's data, restrict anonymous access (`AUTH_ANONYMOUS_PERMISSIONS=`). Otherwise a client without a key sees everything the anonymous user sees. As long as `AUTH_ANONYMOUS_PERMISSIONS` is not set, the anonymous user keeps the transitional permissions, write included: a client without a key can then create events, as on the REST API.
+- A denial (missing permission, service out of scope) is returned as a tool error the assistant can read, for example `service "payment-api" is outside your scope`.
 
-## 🔌 Configuration des Clients
+## Client configuration
 
-Remplacez `https://tracker.example.com` par l'URL de votre Tracker (`http://localhost:8080` en local).
+Replace `https://tracker.example.com` with the URL of your Tracker (`http://localhost:8080` locally).
 
 ### Claude Code
 
@@ -91,7 +91,7 @@ claude mcp add --transport http tracker https://tracker.example.com/mcp \
   --header "Authorization: Bearer trk_..."
 ```
 
-### Cursor, Kiro et clients compatibles
+### Cursor, Kiro and compatible clients
 
 ```json
 {
@@ -107,11 +107,11 @@ claude mcp add --transport http tracker https://tracker.example.com/mcp \
 }
 ```
 
-Le nom de la clé (`type`, `transport`, `serverUrl`…) varie selon les clients : reportez-vous à la documentation du vôtre pour un serveur MCP « Streamable HTTP ».
+The key name (`type`, `transport`, `serverUrl`…) varies between clients: see your client's documentation for a "Streamable HTTP" MCP server.
 
-### Clients limités au transport stdio
+### Clients limited to the stdio transport
 
-Les clients qui ne savent lancer qu'un processus local peuvent passer par un pont stdio vers HTTP, par exemple [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) :
+Clients that can only start a local process can use a stdio-to-HTTP bridge, for example [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
 
 ```json
 {
@@ -124,62 +124,62 @@ Les clients qui ne savent lancer qu'un processus local peuvent passer par un pon
 }
 ```
 
-## 🎯 Outils Disponibles
+## Available tools
 
-Toutes les réponses sont du JSON au format de l'API REST (champs en camelCase, enums par leur nom). Les listes sont paginées par le serveur MCP : `per_page` (10 par défaut, 100 au maximum) et `page` (à partir de 1) ; `totalCount` donne le nombre total d'éléments. Les events sont triés du plus récent au plus ancien, le catalogue par nom.
+All responses are JSON in the REST API format (camelCase fields, enums by name). Lists are paginated by the MCP server: `per_page` (10 by default, 100 at most) and `page` (starting at 1); `totalCount` gives the total number of items. Events are sorted from newest to oldest, the catalog by name.
 
-### 📅 Events
+### Events
 
-| Outil | Paramètres | Description |
-|-------|------------|-------------|
-| `list_events` | `per_page`, `page`, `type`, `service`, `status` | Liste les events, filtrés si un filtre est donné |
-| `today_events` | `per_page`, `page` | Events qui commencent aujourd'hui |
-| `search_events` | `source`, `type`, `priority`, `status`, `service`, `environment`, `start_date`, `end_date`, `per_page`, `page` | Recherche multi-critères, au moins un filtre requis |
-| `get_event` | `event_id` (requis) | Un event par son id ou par l'id de son message Slack |
-| `create_event` | `title`, `type`, `service`, `environment`, `status` (requis) ; `priority`, `message`, `source`, `owner`, `start_date`, `end_date`, `impact`, `pull_request_link`, `ticket`, `related_id`, `freeze_justification` | Crée un event (voir ci-dessous) |
-| `update_event` | `event_id` (requis) ; `status`, `priority`, `title`, `message`, `end_date`, `impact`, `pull_request_link`, `ticket`, `freeze_justification` | Modifie un event : seuls les champs donnés changent |
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_events` | `per_page`, `page`, `type`, `service`, `status` | Lists events, filtered if a filter is given |
+| `today_events` | `per_page`, `page` | Events that start today |
+| `search_events` | `source`, `type`, `priority`, `status`, `service`, `environment`, `start_date`, `end_date`, `per_page`, `page` | Multi-criteria search, at least one filter required |
+| `get_event` | `event_id` (required) | One event by its id or by the id of its Slack message |
+| `create_event` | `title`, `type`, `service`, `environment`, `status` (required); `priority`, `message`, `source`, `owner`, `start_date`, `end_date`, `impact`, `pull_request_link`, `ticket`, `related_id`, `freeze_justification` | Creates an event (see below) |
+| `update_event` | `event_id` (required); `status`, `priority`, `title`, `message`, `end_date`, `impact`, `pull_request_link`, `ticket`, `freeze_justification` | Updates an event: only the given fields change |
 
-Valeurs acceptées :
+Accepted values:
 
-- `type` : `deployment`, `operation`, `drift`, `incident`, `rpa_usage`
-- `priority` : `P1` à `P5`
-- `status` : `start`, `failure`, `success`, `warning`, `error`, `snapshot`, `user_update`, `recommandation`, `open`, `close`, `done`, `in_progress`, `planned`, `waiting_approval`
-- `environment` : `development`, `integration`, `TNR`, `UAT`, `recette`, `preproduction`, `production`, `mco`
-- `start_date` / `end_date` : filtrent sur la date de début de l'event, au format `YYYY-MM-DD` ou RFC 3339 (`2026-01-15T10:30:00Z`)
+- `type`: `deployment`, `operation`, `drift`, `incident`, `rpa_usage`
+- `priority`: `P1` to `P5`
+- `status`: `start`, `failure`, `success`, `warning`, `error`, `snapshot`, `user_update`, `recommandation`, `open`, `close`, `done`, `in_progress`, `planned`, `waiting_approval`
+- `environment`: `development`, `integration`, `TNR`, `UAT`, `recette`, `preproduction`, `production`, `mco`
+- `start_date` / `end_date`: filter on the event's start date, in `YYYY-MM-DD` or RFC 3339 format (`2026-01-15T10:30:00Z`)
 
-`create_event` demande la permission `event:write` sur le service. Valeurs par défaut : `priority` `P3`, `source` `mcp`, `owner` l'appelant, `start_date` maintenant. Comme sur l'API, un `deployment` ou une `operation` créé avec le statut `start` ou `in_progress` pose un lock sur le service dans son environnement, et la création échoue si ce service y est déjà verrouillé. `related_id` relie l'event à un précédent, par exemple la fin d'un déploiement à son début.
+`create_event` requires the `event:write` permission on the service. Defaults: `priority` `P3`, `source` `mcp`, `owner` the caller, `start_date` now. As on the API, a `deployment` or an `operation` created with the `start` or `in_progress` status sets a lock on the service in its environment, and creation fails if that service is already locked there. `related_id` links the event to an earlier one, for example the end of a deployment to its start.
 
-`update_event` demande la même permission. `end_date` accepte aussi `now`. Passer un déploiement à `start` ou `in_progress` pose le lock, le passer à `success`, `failure`, `done`, `close` ou `error` le libère. Pendant un gel strict, démarrer demande `freeze_justification` : l'agent doit la demander à l'utilisateur, jamais l'inventer.
+`update_event` requires the same permission. `end_date` also accepts `now`. Moving a deployment to `start` or `in_progress` sets the lock; moving it to `success`, `failure`, `done`, `close` or `error` releases it. During a strict freeze, starting requires `freeze_justification`: the agent must ask the user for it, never make it up.
 
-### 📚 Catalog
+### Catalog
 
-| Outil | Paramètres | Description |
-|-------|------------|-------------|
-| `list_catalog` | `per_page`, `page` | Services, modules, bibliothèques et conteneurs du catalogue |
-| `get_catalog_service` | `service_name` (requis) | Une entrée du catalogue avec ses versions, dépendances et liens |
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_catalog` | `per_page`, `page` | Services, modules, libraries and containers in the catalog |
+| `get_catalog_service` | `service_name` (required) | One catalog entry with its versions, dependencies and links |
 
-### 🔒 Locks
+### Locks
 
-| Outil | Paramètres | Description |
-|-------|------------|-------------|
-| `list_locks` | `per_page`, `page` | Locks actifs |
-| `get_lock` | `lock_id` (requis) | Un lock par son id |
-| `lock_service` | `service`, `environment` (requis) ; `resource`, `who`, `ttl`, `event_id` | Verrouille un service dans un environnement |
-| `unlock_service` | `lock_id` (requis) | Lève un lock |
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_locks` | `per_page`, `page` | Active locks |
+| `get_lock` | `lock_id` (required) | One lock by its id |
+| `lock_service` | `service`, `environment` (required); `resource`, `who`, `ttl`, `event_id` | Locks a service in an environment |
+| `unlock_service` | `lock_id` (required) | Releases a lock |
 
-`lock_service` et `unlock_service` demandent la permission `lock:write` sur le service. `who` vaut l'appelant par défaut. `ttl` est une durée (`30m`, `4h`, `24h`, de `1m` à `720h`) au bout de laquelle le lock disparaît ; sans elle, il reste jusqu'à `unlock_service`.
+`lock_service` and `unlock_service` require the `lock:write` permission on the service. `who` defaults to the caller. `ttl` is a duration (`30m`, `4h`, `24h`, from `1m` to `720h`) after which the lock disappears; without it, the lock stays until `unlock_service`.
 
-### ❄️ Gels
+### Freezes
 
-| Outil | Paramètres | Description |
-|-------|------------|-------------|
-| `list_freezes` | `per_page`, `page` | Gels en cours ou à venir, du plus proche au plus lointain. Pour un gel récurrent, `nextStartsAt` et `nextEndsAt` donnent la période en cours ou la prochaine |
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_freezes` | `per_page`, `page` | Current or upcoming freezes, from nearest to furthest. For a recurring freeze, `nextStartsAt` and `nextEndsAt` give the current or next period |
 
-Un gel strict refuse le démarrage d'un déploiement ou d'une opération sans justification sur les services et environnements qu'il couvre ; une liste vide les couvre tous.
+A strict freeze refuses to start a deployment or an operation without a justification on the services and environments it covers; an empty list covers them all.
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
-### Vérifier l'endpoint
+### Check the endpoint
 
 ```bash
 curl -s https://tracker.example.com/mcp \
@@ -189,29 +189,29 @@ curl -s https://tracker.example.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-| Symptôme | Cause probable |
-|----------|----------------|
-| `404` sur `/mcp` | `MCP_ENABLED=false`, ou une version de Tracker antérieure à l'endpoint MCP |
-| `401 invalid or expired credentials` | Clé API inconnue, révoquée ou mal copiée |
-| Erreur d'outil `permission denied` | La clé (ou l'anonyme) n'a pas la permission correspondante (`*:read`, `event:write`, `lock:write`) |
-| Erreur d'outil `outside your scope` | L'objet appartient à un service hors du scope de l'équipe de la clé |
-| Erreur d'outil `password change required` | Session d'un utilisateur qui doit changer son mot de passe : utilisez une clé API |
-| Listes vides | Scope d'équipe sans le service recherché, ou filtre trop restrictif |
+| Symptom | Likely cause |
+|---------|--------------|
+| `404` on `/mcp` | `MCP_ENABLED=false`, or a Tracker version older than the MCP endpoint |
+| `401 invalid or expired credentials` | Unknown, revoked or badly copied API key |
+| Tool error `permission denied` | The key (or the anonymous user) lacks the matching permission (`*:read`, `event:write`, `lock:write`) |
+| Tool error `outside your scope` | The object belongs to a service outside the scope of the key's team |
+| Tool error `password change required` | Session of a user who must change their password: use an API key |
+| Empty lists | Team scope without the requested service, or a filter that is too restrictive |
 
-## 🔄 Migration depuis le Serveur Python
+## Migrating from the Python server
 
-L'ancien serveur Python (`mcp-server/`, stdio, installé avec `uv`) a été supprimé : il appelait l'API REST sans s'authentifier et devait être installé sur chaque poste. Pour migrer :
+The old Python server (`mcp-server/`, stdio, installed with `uv`) has been removed: it called the REST API without authenticating and had to be installed on every machine. To migrate:
 
-1. Créez une clé API (voir [Authentification](#-authentification)).
-2. Remplacez dans la configuration de votre client l'entrée `uvx … tracker-mcp-server` par la configuration HTTP ci-dessus.
-3. Les noms des outils sont inchangés. Différences : `search_events` n'accepte plus `impact` ni `slack_id`, que l'API n'appliquait pas (pour retrouver un event par son message Slack, utilisez `get_event`), et `list_catalog`, `get_catalog_service`, `get_event` et `get_lock` fonctionnent désormais (le serveur Python appelait des routes qui n'existent pas).
+1. Create an API key (see [Authentication](#authentication)).
+2. In your client configuration, replace the `uvx … tracker-mcp-server` entry with the HTTP configuration above.
+3. Tool names are unchanged. Differences: `search_events` no longer accepts `impact` or `slack_id`, which the API did not apply (to find an event by its Slack message, use `get_event`), and `list_catalog`, `get_catalog_service`, `get_event` and `get_lock` now work (the Python server called routes that do not exist).
 
-## 🚀 Développement
+## Development
 
-Le code est dans `server/mcp.go`, les tests de bout en bout dans `server/mcp_test.go` (ils nécessitent `MONGO_TEST_URI`, voir [Développement](./DEVELOPMENT.md)).
+The code is in `server/mcp.go`, the end-to-end tests in `server/mcp_test.go` (they need `MONGO_TEST_URI`, see [Development](./DEVELOPMENT.md)).
 
-Pour ajouter un outil :
+To add a tool:
 
-1. Déclarez-le avec `mcp.AddTool` dans `newMCPServer`, avec une structure d'entrée dont les tags `jsonschema` décrivent les paramètres.
-2. Appelez le service avec `rpcContext(ctx, <Service>_<Rpc>_FullMethodName)` : la RPC applique elle-même permissions et scope.
-3. Marquez-le `ReadOnlyHint` s'il ne modifie rien, sinon `DestructiveHint: false` s'il ajoute ou modifie sans rien perdre (`create_event`, `update_event`, `lock_service`) ou `true` s'il retire quelque chose (`unlock_service`), et couvrez dans `mcp_test.go` le cas d'une clé d'équipe hors scope.
+1. Declare it with `mcp.AddTool` in `newMCPServer`, with an input struct whose `jsonschema` tags describe the parameters.
+2. Call the service with `rpcContext(ctx, <Service>_<Rpc>_FullMethodName)`: the RPC applies permissions and scope itself.
+3. Mark it `ReadOnlyHint` if it changes nothing, otherwise `DestructiveHint: false` if it adds or changes without losing anything (`create_event`, `update_event`, `lock_service`) or `true` if it removes something (`unlock_service`), and cover in `mcp_test.go` the case of an out-of-scope team key.

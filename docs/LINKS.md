@@ -1,51 +1,51 @@
-# 🔗 Links Page
+# Links page
 
-La page Links est un tableau de bord de liens rapides inspiré de [Homer](https://github.com/bastienwirtz/homer). Elle centralise tous vos outils et ressources en un seul endroit.
+The Links page is a quick-links dashboard inspired by [Homer](https://github.com/bastienwirtz/homer). It gathers all your tools and resources in one place.
 
-## Fonctionnalités
+## Features
 
-- **Liens personnalisés** : Ajoutez, éditez et supprimez des liens stockés en base MongoDB
-- **Intégration Homer** : Importez automatiquement les liens depuis un dashboard Homer existant
-- **Recherche rapide** : Filtrez les liens inline ou via `Ctrl+K` depuis n'importe quelle page
-- **Groupes** : Organisez vos liens par catégories
-- **Favicons automatiques** : Les icônes sont récupérées automatiquement via Google S2 API
-- **Icônes Font Awesome** : Supportées via la classe CSS (ex: `fas fa-rocket`)
+- **Custom links**: Add, edit and delete links stored in MongoDB
+- **Homer integration**: Import links automatically from an existing Homer dashboard
+- **Quick search**: Filter links inline or with `Ctrl+K` from any page
+- **Groups**: Organize your links by category
+- **Automatic favicons**: Icons are fetched automatically through the Google S2 API
+- **Font Awesome icons**: Supported through the CSS class (e.g. `fas fa-rocket`)
 
-## Ajouter des Liens Manuellement
+## Adding links manually
 
-1. Cliquer sur **Add Link** en haut à droite de la page
-2. Remplir le formulaire :
-   - **Name** : Nom affiché du lien
-   - **URL** : URL complète (ex: `https://grafana.example.com`)
-   - **Group** : Catégorie (existante ou nouvelle)
-   - **Description** : Texte secondaire optionnel
-   - **Icon** : Classe Font Awesome (ex: `fas fa-chart-bar`) ou laisser vide pour le favicon auto
-   - **Logo URL** : URL d'une image logo (prioritaire sur l'icône)
-   - **Color** : Couleur de fond de l'icône (si pas de logo/favicon)
-3. Cliquer **Save**
+1. Click **Add Link** at the top right of the page
+2. Fill in the form:
+   - **Name**: Displayed name of the link
+   - **URL**: Full URL (e.g. `https://grafana.example.com`)
+   - **Group**: Category (existing or new)
+   - **Description**: Optional secondary text
+   - **Icon**: Font Awesome class (e.g. `fas fa-chart-bar`) or leave empty for the automatic favicon
+   - **Logo URL**: URL of a logo image (takes priority over the icon)
+   - **Color**: Background color of the icon (when there is no logo or favicon)
+3. Click **Save**
 
-### Éditer / Supprimer
+### Edit / delete
 
-Au survol d'un lien personnalisé, les boutons crayon et poubelle apparaissent à droite.
+When you hover over a custom link, the pencil and bin buttons appear on the right.
 
-## Intégration Homer
+## Homer integration
 
-Homer est un dashboard de liens open source. Tracker peut importer ses liens automatiquement.
+Homer is an open source links dashboard. Tracker can import its links automatically.
 
-### Configuration Backend
+### Backend configuration
 
-Définir la variable d'environnement `HOMER_URL` avec l'URL de votre instance Homer :
+Set the `HOMER_URL` environment variable to the URL of your Homer instance:
 
 ```bash
 # .env
 HOMER_URL=http://homer.example.com
 ```
 
-Le backend expose ensuite `/api/homer-links` qui proxy le fichier `config.yml` de Homer et retourne les liens et services.
+The backend then exposes `/api/homer-links`, which proxies the Homer `config.yml` file and returns the links and services.
 
-### Configuration Frontend (développement)
+### Frontend configuration (development)
 
-En mode développement, le frontend utilise un proxy Vite pour éviter les problèmes CORS :
+In development mode, the frontend uses a Vite proxy to avoid CORS issues:
 
 ```bash
 # web/.env.local
@@ -53,7 +53,7 @@ VITE_HOMER_URL=http://homer.example.com
 ```
 
 ```typescript
-// web/vite.config.ts — proxy automatiquement configuré
+// web/vite.config.ts — proxy configured automatically
 '/homer-proxy': {
   target: process.env.VITE_HOMER_URL,
   changeOrigin: true,
@@ -61,7 +61,7 @@ VITE_HOMER_URL=http://homer.example.com
 }
 ```
 
-### Configuration Helm
+### Helm configuration
 
 ```yaml
 # values.yaml
@@ -70,12 +70,12 @@ env:
     url: "http://homer.example.com"
 ```
 
-### Format du config.yml Homer
+### Homer config.yml format
 
-Tracker supporte le format standard Homer :
+Tracker supports the standard Homer format:
 
 ```yaml
-# config.yml Homer
+# Homer config.yml
 links:
   - name: GitHub
     url: https://github.com
@@ -94,20 +94,20 @@ services:
         icon: fas fa-bell
 ```
 
-Les liens Homer sont affichés avec un badge **homer** orange pour les distinguer des liens personnalisés. Ils ne peuvent pas être édités depuis Tracker (modifier directement le `config.yml` Homer).
+Homer links are shown with an orange **homer** badge to tell them apart from custom links. They cannot be edited from Tracker (edit the Homer `config.yml` directly).
 
-## Recherche Rapide (Ctrl+K)
+## Quick search (Ctrl+K)
 
-Le raccourci `Ctrl+K` (ou `⌘K` sur Mac) ouvre une palette de recherche accessible depuis n'importe quelle page. Elle recherche simultanément dans :
+The `Ctrl+K` shortcut (or `⌘K` on Mac) opens a search palette available from any page. It searches at the same time in:
 
-- Les liens (locaux, Homer, personnalisés)
-- Les services du catalogue
+- Links (local, Homer, custom)
+- Catalog services
 
-Utiliser les flèches `↑↓` pour naviguer, `Entrée` pour ouvrir, `Échap` pour fermer.
+Use the `↑↓` arrows to move, `Enter` to open, `Esc` to close.
 
-## Icônes Font Awesome
+## Font Awesome icons
 
-Font Awesome 6 Free est chargé via CDN. Utiliser les classes CSS directement :
+Font Awesome 6 Free is loaded from a CDN. Use the CSS classes directly:
 
 ```
 fas fa-rocket       # Solid icons
@@ -115,20 +115,20 @@ fab fa-github       # Brand icons
 far fa-calendar     # Regular icons
 ```
 
-Référence complète : https://fontawesome.com/icons
+Full reference: https://fontawesome.com/icons
 
-## Architecture Technique
+## Technical architecture
 
 ```
 Frontend (Links.tsx)
-  ├── Liens locaux (config.ts)
-  ├── Liens Homer (/api/homer-links ou /homer-proxy en dev)
-  └── Liens MongoDB (/api/links)
+  ├── Local links (config.ts)
+  ├── Homer links (/api/homer-links or /homer-proxy in dev)
+  └── MongoDB links (/api/links)
 
 Backend
   ├── server/homer.go    → GET /api/homer-links (proxy Homer config.yml)
   └── server/links.go    → CRUD /api/links (MongoDB)
 
 Store
-  └── internal/stores/links.go → Collection MongoDB "links"
+  └── internal/stores/links.go → MongoDB collection "links"
 ```
