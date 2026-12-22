@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.24.0](https://github.com/BananaOps/tracker/compare/v0.23.0...v0.24.0) (2026-12-22)
+
+
+### ✨ Features
+
+* **website:** website with documentation, and a seeded demo ([#325](https://github.com/BananaOps/tracker/issues/325)) ([7c87982](https://github.com/BananaOps/tracker/commit/7c879822bdd04f0f9d375247e917490a72650914))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update golang.org/x/net to v0.64.0 and Go to 1.27.5 ([#316](https://github.com/BananaOps/tracker/issues/316)) ([aad0a37](https://github.com/BananaOps/tracker/commit/aad0a37df42033016cc9d2e63ab68dafb0f652e7))
+* **website:** apply the GEO audit of the live site ([#326](https://github.com/BananaOps/tracker/issues/326)) ([2258184](https://github.com/BananaOps/tracker/commit/2258184985f4f2bb54d041d8f731e4e421ccdbc8))
+
+
+### ⚡ Performance Improvements
+
+* **web:** drop Font Awesome and transition-all ([#323](https://github.com/BananaOps/tracker/issues/323)) ([ca9aa7d](https://github.com/BananaOps/tracker/commit/ca9aa7d05a5fe3fc75ba6963faf149f33f1386df))
+
+
+### 📖 Documentation
+
+* **auth:** add a Slack recipe for single sign-on ([#317](https://github.com/BananaOps/tracker/issues/317)) ([277c8fa](https://github.com/BananaOps/tracker/commit/277c8fac905163a5a9b0ea0aba2414d52f7e6b97))
+* **slack:** add an app icon for the Slack bot ([#315](https://github.com/BananaOps/tracker/issues/315)) ([fb2ab2f](https://github.com/BananaOps/tracker/commit/fb2ab2ff7f92d426d2a0d5d89f37362f4e30d29f))
+* **slack:** add an app manifest for the Slack bot ([#313](https://github.com/BananaOps/tracker/issues/313)) ([2925d0d](https://github.com/BananaOps/tracker/commit/2925d0de4b0c2a777f89eda3997b390814c31efb))
+
+
+### 👷 CI/CD
+
+* bump charts to 0.23.0 ([8549dca](https://github.com/BananaOps/tracker/commit/8549dca117160181a2db0dd16354b36dbdba378b))
+
 ## [0.23.0](https://github.com/BananaOps/tracker/compare/v0.22.0...v0.23.0) (2026-12-10)
 
 
