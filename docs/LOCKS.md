@@ -1,14 +1,10 @@
-# Locks Guide
+# Locks
 
-This guide covers everything you need to know about using distributed locks in Tracker.
+A lock in BananaOps Tracker reserves one service in one environment. While it is held, another lock on that service and environment is refused with HTTP 409. A pipeline takes it before it ships and releases it after, or lets it expire. A running deployment or operation holds the lock of its service by itself.
 
-## Overview
+## When to take a lock
 
-The Locks feature provides distributed locking capabilities to coordinate operations across services and prevent concurrent execution of critical tasks. This is essential for ensuring data consistency and avoiding race conditions in distributed systems.
-
-## What are Distributed Locks?
-
-Distributed locks are synchronization mechanisms that allow multiple processes or services to coordinate access to shared resources. They ensure that only one process can execute a critical section of code at a time.
+Take one around any change that must not run at the same time as another on the same service and environment.
 
 ### Common Use Cases
 
@@ -37,7 +33,7 @@ Distributed locks are synchronization mechanisms that allow multiple processes o
 
 ### Field Descriptions
 
-- **id** (string, auto-generated): Unique lock identifier (UUID)
+- **id** (string, auto-generated): Unique lock identifier (a MongoDB ObjectId)
 - **service** (string, required): Name of the locked resource or operation
 - **who** (string, required): Identifier of the lock owner (user, service, pipeline ID)
 - **environment**, **resource** (string): Where the lock applies, and what for

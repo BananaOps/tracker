@@ -1,4 +1,4 @@
-# GitLab deployments
+# Integrations: GitLab deployments
 
 GitLab tells Tracker about each deployment, with a webhook. Your pipelines do not change: the jobs that declare `environment:` are enough.
 

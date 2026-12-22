@@ -1,6 +1,6 @@
 # Contributing to Tracker
 
-Thank you for your interest in contributing to Tracker! This document provides guidelines and instructions for contributing.
+BananaOps Tracker takes contributions as GitHub pull requests: open an issue first for a large change. Follow Conventional Commits, and run the Go and frontend tests before you push.
 
 ## Table of Contents
 

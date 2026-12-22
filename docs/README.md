@@ -1,5 +1,7 @@
 # Tracker documentation
 
+Guides for BananaOps Tracker, open-source change tracking for SRE teams: events, catalog, locks and freezes, installation, GitLab, Slack and AI agents.
+
 ## Use
 
 - [User guide](./USER_GUIDE.md)
@@ -25,3 +27,4 @@
 - [Development](./DEVELOPMENT.md)
 - [Design system](./design-system/README.md)
 - [Contributing](../CONTRIBUTING.md)
+- [Changelog](../CHANGELOG.md)

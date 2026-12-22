@@ -1,6 +1,6 @@
-# Events Guide
+# Events
 
-This guide covers everything you need to know about working with events in Tracker.
+An event in BananaOps Tracker records one change on one service: a deployment, an operation, an incident, a drift or an RPA run. It carries its environment, priority, status, owner and links. Pipelines, the GitLab webhook, the Slack bot and AI agents create events through the REST, gRPC or MCP API.
 
 ## Overview
 

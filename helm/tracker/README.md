@@ -1,10 +1,10 @@
 # Tracker Helm Chart
 
-A Helm chart for deploying Tracker, an open-source deployment tracking and catalog management solution.
+This chart deploys BananaOps Tracker, open-source change tracking for SRE and platform teams, on Kubernetes, with an optional MongoDB for its data.
 
 ## Description
 
-Tracker is a comprehensive API solution for tracking deployments, managing catalogs, and handling events. This Helm chart deploys Tracker along with an optional MongoDB database for data persistence.
+Tracker puts deployments, operations, incidents and drifts on one timeline, next to a service catalog, locks and freezes. The chart runs the Tracker container (web interface, REST, gRPC and MCP) and, unless you point it to your own database, a MongoDB.
 
 ## Prerequisites
 

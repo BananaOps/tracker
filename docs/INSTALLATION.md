@@ -1,6 +1,6 @@
-# Installation Guide
+# Installation
 
-This guide covers all methods to install and run Tracker.
+BananaOps Tracker runs as one container, `bananaops/tracker`, next to MongoDB or FerretDB. Install it with Docker Compose, with Helm, or from source.
 
 ## Prerequisites
 
@@ -13,29 +13,24 @@ This guide covers all methods to install and run Tracker.
 The fastest way to get started is using Docker:
 
 ```bash
-# Pull the latest image
-docker pull bananaops/tracker:latest
+# A network so that Tracker reaches MongoDB by its name
+docker network create tracker
 
-# Run the container MongoDB
-docker run -d \
-  --name tracker-mongodb \
-  -p 27017:27017 \
-  mongo:latest
+# MongoDB
+docker run -d --name tracker-mongodb --network tracker mongo:8
 
-# Run the container Tracker
-docker run -d \
-  --name tracker \
-  -p 8080:8080 \
-  -p 8081:8081 \
-  -p 8765:8765 \
+# Tracker
+docker run -d --name tracker --network tracker \
+  -e DB_HOST=tracker-mongodb \
+  -p 8080:8080 -p 8081:8081 -p 8765:8765 \
   bananaops/tracker:latest
 ```
 
 **Access the application:**
-- 🌐 **Web UI**: http://localhost:8080
-- 📚 **API Documentation**: http://localhost:8080/docs
-- 📊 **Metrics**: http://localhost:8081/metrics
-- 🔌 **gRPC**: localhost:8765
+- **Web interface**: http://localhost:8080
+- **API documentation**: http://localhost:8080/docs
+- **Metrics**: http://localhost:8081/metrics
+- **gRPC**: localhost:8765
 
 
 
@@ -46,8 +41,6 @@ Docker Compose provides a complete setup with MongoDB:
 ### 1. Create docker-compose.yml
 
 ```yaml
-version: '3.8'
-
 services:
   mongodb:
     image: mongo:8
@@ -148,7 +141,7 @@ npm install
 npm run dev
 ```
 
-The frontend will start on `http://localhost:5173`
+The frontend starts on `http://localhost:3000` and sends `/api` to the backend on port 8080.
 
 ### Build for Production
 
@@ -174,26 +167,26 @@ The built files will be in `web/dist/`
 ### Using Helm
 
 ```bash
-# Add the Helm repository (if available)
 helm repo add bananaops https://bananaops.github.io/tracker
 helm repo update
 
-# Install Tracker
+# MongoDB is deployed with the chart by default (mongodb.enabled=true)
 helm install tracker bananaops/tracker \
-  --set mongodb.enabled=true \
   --set ingress.enabled=true \
-  --set ingress.host=tracker.example.com
+  --set 'ingress.hosts[0].host=tracker.example.com' \
+  --set 'ingress.hosts[0].paths[0].path=/' \
+  --set 'ingress.hosts[0].paths[0].pathType=Prefix'
 ```
 
 ## Environment Variables
 
-See [CONFIGURATION.md](./CONFIGURATION.md) for a complete list of environment variables.
+See [Configuration](./CONFIGURATION.md) for the complete list of environment variables.
 
 ### Essential Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DB_HOST` | `localhost` | MongoDB host |
+| `DB_HOST` | `127.0.0.1` | MongoDB host |
 | `DB_PORT` | `27017` | MongoDB port |
 | `DB_NAME` | `tracker` | Database name |
 | `HTTP_PORT` | `8080` | HTTP server port |
@@ -262,6 +255,6 @@ docker ps
 
 ## Getting Help
 
-- 🐛 [Report Issues](https://github.com/BananaOps/tracker/issues)
-- 💬 [Discussions](https://github.com/BananaOps/tracker/discussions)
-- 📖 [Documentation](https://github.com/BananaOps/tracker/tree/main/docs)
+- [Report an issue](https://github.com/BananaOps/tracker/issues)
+- [Discussions](https://github.com/BananaOps/tracker/discussions)
+- [Helm chart](../helm/tracker/README.md) for every value of the chart
