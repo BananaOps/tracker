@@ -1,0 +1,33 @@
+{{define "page.html"}}{{template "head" .}}
+<div class="docs">
+<details class="docnav-mobile">
+<summary>Documentation menu</summary>
+{{template "docnav" .}}
+</details>
+<nav class="docnav-side" aria-label="Documentation">
+{{template "docnav" .}}
+</nav>
+<main id="content" class="doc">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a>{{if .Page.Section}} <span aria-hidden="true">/</span> {{.Page.Section}}{{end}}</nav>
+<h1>{{.Page.Title}}</h1>
+<article class="prose">
+{{.Page.Body}}
+</article>
+<nav class="pager" aria-label="Previous and next pages">
+{{- with .Page.Prev}}<a class="prev" href="{{.URL}}"><span>Previous</span>{{.NavTitle}}</a>{{else}}<span></span>{{end}}
+{{- with .Page.Next}}<a class="next" href="{{.URL}}"><span>Next</span>{{.NavTitle}}</a>{{end}}
+</nav>
+<p class="edit"><a href="{{.Page.EditURL}}">Edit this page on GitHub</a> · Tracker {{.Release.Version}}</p>
+</main>
+{{- if gt (len .Page.TOC) 1}}
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+{{- range .Page.TOC}}
+<li><a href="#{{.ID}}">{{.Text}}</a></li>
+{{- end}}
+</ul>
+</nav>
+{{- end}}
+</div>
+{{template "footer" .}}{{end}}

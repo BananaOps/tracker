@@ -36,6 +36,9 @@ services:
       
       # Demo Mode Configuration
       DEMO_MODE: ${DEMO_MODE:-true}
+      # Efface puis recrée les données de démo à chaque démarrage : un
+      # redémarrage programmé dans Dokploy remet la démo à neuf (website/README.md)
+      DEMO_SEED: ${DEMO_SEED:-true}
       BUY_ME_COFFEE_URL: ${BUY_ME_COFFEE_URL:-https://www.buymeacoffee.com/bananaops}
       
       # Slack bot, see docs/SLACK.md

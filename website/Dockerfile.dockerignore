@@ -1,0 +1,10 @@
+# Context: the repository root. Only what the site is built from.
+*
+!website/docsgen/
+!website/public/
+!website/nginx.conf
+!docs/
+!helm/tracker/README.md
+!CONTRIBUTING.md
+!CHANGELOG.md
+!.release-please-manifest.json

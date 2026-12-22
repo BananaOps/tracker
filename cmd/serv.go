@@ -136,6 +136,9 @@ var serv = &cobra.Command{
 			if err := server.EnsureIndexes(ctx, db); err != nil {
 				slog.Warn("Failed to ensure database indexes", "error", err)
 			}
+			if os.Getenv("DEMO_SEED") == "true" {
+				seedDemo(ctx, db, authCfg.DemoMode)
+			}
 		}
 		mux := runtime.NewServeMux()
 

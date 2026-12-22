@@ -38,7 +38,7 @@ It ships as a single container (Go backend and React interface) on top of MongoD
 | **Service catalog** | Services, modules, libraries and containers with versions, owners, repositories and dependencies. The architecture view shows what fails with a service and which teams to notify. |
 | **Locks** | Take a lock on a service and environment before a change. A lock can expire by itself, so a forgotten one never blocks a team. |
 | **Freezes** | Hold deployments during sensitive periods, once or every week, in your own time zone. |
-| **Insights and DORA** | Event trends, top services, and the four DORA metrics for production. |
+| **Insights and DORA** | Event trends, top services, and three of the four DORA metrics for production: deployment frequency, change failure rate and time to restore. |
 | **Integrations** | Slack bot, GitLab deployment webhooks, Homer links, Prometheus metrics, and an MCP server for Claude, Cursor and other agents. |
 | **Access control** | Teams, permissions, API keys and OpenID Connect single sign-on. |
 

@@ -1,0 +1,26 @@
+{{define "home.html"}}{{template "head" .}}
+<div class="docs">
+<details class="docnav-mobile">
+<summary>Documentation menu</summary>
+{{template "docnav" .}}
+</details>
+<nav class="docnav-side" aria-label="Documentation">
+{{template "docnav" .}}
+</nav>
+<main id="content" class="doc doc-home">
+<h1>Documentation</h1>
+<p class="lead">BananaOps Tracker is an open-source, self-hosted change-tracking platform for SRE and platform teams. These guides cover how to use it, install and configure it, and integrate it with your pipelines and AI agents. They document Tracker {{.Release.Version}}.</p>
+{{- range .Sections}}
+<section>
+<h2>{{.Title}}</h2>
+<ul class="cards">
+{{- range .Pages}}
+<li><a href="{{.URL}}"><strong>{{.NavTitle}}</strong><span>{{.Description}}</span></a></li>
+{{- end}}
+</ul>
+</section>
+{{- end}}
+<p class="edit">The Swagger UI of the REST API is served at <code>/docs</code> on every running Tracker server. The design system of the web interface is documented <a href="https://github.com/BananaOps/tracker/blob/main/docs/design-system/README.md">on GitHub</a>.</p>
+</main>
+</div>
+{{template "footer" .}}{{end}}

@@ -1,0 +1,33 @@
+# Site web de Tracker, à côté de la démo (docker-compose.yml à la racine du dépôt).
+services:
+  tracker-site:
+    # Publiée par .github/workflows/website.yml à chaque changement de website/ sur main
+    image: bananaops/tracker-site:${SITE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - dokploy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.services.tracker-site.loadbalancer.server.port=8080"
+      - "traefik.http.routers.tracker-site.rule=Host(`${SITE_HOST:-tracker.bananaops.cloud}`)"
+      - "traefik.http.routers.tracker-site.entrypoints=websecure"
+      - "traefik.http.routers.tracker-site.tls=true"
+      - "traefik.http.routers.tracker-site.tls.certresolver=letsencrypt"
+      # HSTS et compression (brotli/gzip) là où le TLS se termine
+      - "traefik.http.routers.tracker-site.middlewares=tracker-site-hsts,tracker-site-compress"
+      - "traefik.http.middlewares.tracker-site-hsts.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.tracker-site-compress.compress=true"
+      - "traefik.http.routers.tracker-site-http.rule=Host(`${SITE_HOST:-tracker.bananaops.cloud}`)"
+      - "traefik.http.routers.tracker-site-http.entrypoints=web"
+      - "traefik.http.routers.tracker-site-http.middlewares=tracker-site-https"
+      - "traefik.http.middlewares.tracker-site-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.tracker-site-https.redirectscheme.permanent=true"
+
+networks:
+  dokploy-network:
+    external: true

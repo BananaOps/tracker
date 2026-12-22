@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BananaOps Tracker: open-source change tracking for SRE teams</title>
+<meta name="description" content="BananaOps Tracker puts every deployment, operation, incident and drift on one timeline. Open source, self-hosted change tracking for platform and SRE teams.">
+<link rel="canonical" href="https://tracker.bananaops.cloud/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://tracker.bananaops.cloud/"><meta property="og:site_name" content="BananaOps Tracker"><meta property="og:locale" content="en_US">
+<meta property="og:title" content="Production is down. What changed?"><meta property="og:description" content="BananaOps Tracker puts every deployment, operation, incident and drift on one timeline. Open source, self-hosted change tracking for platform and SRE teams.">
+<meta property="og:image" content="https://tracker.bananaops.cloud/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="BananaOps Tracker: deployments, incidents and drifts on one timeline">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Production is down. What changed?"><meta name="twitter:image:alt" content="BananaOps Tracker: deployments, incidents and drifts on one timeline">
+<meta name="theme-color" content="#0A1F3A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://tracker.bananaops.cloud/#website",
+   "url": "https://tracker.bananaops.cloud/",
+   "name": "BananaOps Tracker",
+   "description": "Open source, self-hosted change tracking for platform and SRE teams.",
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://tracker.bananaops.cloud/#org"
+   },
+   "about": {
+    "@id": "https://tracker.bananaops.cloud/#software"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://tracker.bananaops.cloud/#webpage",
+   "url": "https://tracker.bananaops.cloud/",
+   "name": "BananaOps Tracker: open-source change tracking for SRE teams",
+   "isPartOf": {
+    "@id": "https://tracker.bananaops.cloud/#website"
+   },
+   "mainEntity": {
+    "@id": "https://tracker.bananaops.cloud/#software"
+   },
+   "primaryImageOfPage": "https://tracker.bananaops.cloud/img/og.png",
+   "inLanguage": "en",
+   "dateModified": "{{RELEASE_DATE}}"
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://tracker.bananaops.cloud/#org",
+   "name": "BananaOps",
+   "url": "https://github.com/BananaOps",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://avatars.githubusercontent.com/u/158186689?v=4"
+   },
+   "foundingDate": "2024-01-30",
+   "sameAs": [
+    "https://github.com/BananaOps",
+    "https://hub.docker.com/u/bananaops"
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://tracker.bananaops.cloud/#software",
+   "name": "BananaOps Tracker",
+   "alternateName": "Tracker",
+   "description": "BananaOps Tracker puts every deployment, operation, incident and drift on one timeline. Open source, self-hosted change tracking for platform and SRE teams, with a service catalog, locks, deployment freezes, DORA metrics and a built-in MCP server for AI agents.",
+   "url": "https://tracker.bananaops.cloud/",
+   "applicationCategory": "DeveloperApplication",
+   "applicationSubCategory": "Change tracking and DevOps observability",
+   "operatingSystem": "Linux (Docker container, Kubernetes via Helm)",
+   "softwareVersion": "{{VERSION}}",
+   "datePublished": "{{RELEASE_DATE}}",
+   "releaseNotes": "{{RELEASE_URL}}",
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock"
+   },
+   "downloadUrl": "https://hub.docker.com/r/bananaops/tracker",
+   "installUrl": "https://tracker.bananaops.cloud/docs/installation/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://tracker.bananaops.cloud/docs/"
+   },
+   "softwareRequirements": "MongoDB or FerretDB",
+   "screenshot": [
+    {
+     "@type": "ImageObject",
+     "url": "https://tracker.bananaops.cloud/img/insights.png",
+     "caption": "Insights view: deployments, success rate, incident resolution, events per day and most active services"
+    },
+    {
+     "@type": "ImageObject",
+     "url": "https://tracker.bananaops.cloud/img/architecture.png",
+     "caption": "Architecture view: services that fail directly or in cascade with a given service"
+    }
+   ],
+   "image": "https://tracker.bananaops.cloud/img/og.png",
+   "featureList": [
+    "Single timeline of deployments, operations, incidents, drifts and RPA runs",
+    "Service catalog with dependencies, owners, versions and repositories",
+    "Impact analysis: services failing directly or in cascade, and teams to notify",
+    "Overlap detection for concurrent changes on the same service and environment",
+    "Distributed locks for pipelines, with automatic expiry",
+    "Deployment freezes, with a mandatory justification for strict freezes",
+    "DORA metrics for production: deployment frequency, change failure rate, time to restore",
+    "Built-in MCP server for Claude, Cursor and other AI agents",
+    "REST and gRPC API with Swagger",
+    "GitLab webhook, Slack bot, Prometheus metrics, OpenID Connect single sign-on"
+   ],
+   "author": {
+    "@id": "https://tracker.bananaops.cloud/#org"
+   },
+   "publisher": {
+    "@id": "https://tracker.bananaops.cloud/#org"
+   },
+   "sameAs": [
+    "https://github.com/BananaOps/tracker",
+    "https://hub.docker.com/r/bananaops/tracker"
+   ],
+   "subjectOf": {
+    "@id": "https://tracker.bananaops.cloud/#code"
+   }
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://tracker.bananaops.cloud/#code",
+   "name": "BananaOps/tracker",
+   "codeRepository": "https://github.com/BananaOps/tracker",
+   "url": "https://github.com/BananaOps/tracker",
+   "programmingLanguage": [
+    "Go",
+    "TypeScript"
+   ],
+   "runtimePlatform": [
+    "Docker",
+    "Kubernetes"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "author": {
+    "@id": "https://tracker.bananaops.cloud/#org"
+   },
+   "targetProduct": {
+    "@id": "https://tracker.bananaops.cloud/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://tracker.bananaops.cloud/#faq",
+   "isPartOf": {
+    "@id": "https://tracker.bananaops.cloud/#webpage"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is BananaOps Tracker?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "BananaOps Tracker is an open-source change-tracking platform for platform and SRE teams. It records deployments, operations, incidents, drifts and RPA runs on one timeline, keeps a catalog of the services they touch, and coordinates changes with locks and freezes. It runs as a single container on MongoDB or FerretDB, under the Apache 2.0 license."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I self-host Tracker?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Clone the GitHub repository and run DEMO_MODE=false docker compose up -d, then open localhost:8080. On Kubernetes, add the Helm repository bananaops.github.io/tracker and run helm install tracker bananaops/tracker. Before production, restrict anonymous access and create API keys for your pipelines."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How does Tracker show what changed before an incident?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Deployments, operations, incidents and drifts land on one timeline per service and environment, with owners and pull request links. When an incident opens, you see the last change on the affected service, and the architecture view shows which services fail with it, directly or in cascade, and which teams to notify."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Tracker calculate DORA metrics?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, three of the four, for production: deployment frequency, change failure rate and time to restore service. Tracker computes them from the deployment and incident events it already stores. Lead time for changes is not shown, because Tracker does not know when the code was committed."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can AI agents query Tracker?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Tracker includes an MCP server at /mcp, with nothing extra to install. Claude, Cursor and other MCP clients can read events, the service catalog, locks and freezes, and can record a change or take a lock. An agent gets only the permissions of the API key you give it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How does Tracker prevent conflicting changes?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A pipeline takes a lock on a service and environment before it ships, and locks can expire on their own. Freezes hold deployments during sensitive periods, once or every week, in your time zone. Tracker also flags two changes on the same service and environment at the same time."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Tracker work with GitHub Actions?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, through the REST API: one call from a workflow step records a deployment, and another takes or releases a lock. GitLab deployments are recorded by a webhook without changing your pipelines. A native GitHub Actions integration and Flux are on the roadmap."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<div style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 17px; line-height: 1.55; color: #B0C6E4; background-color: #0A1F3A; background-image: linear-gradient(rgba(159,208,255,.075) 1px, transparent 1px), linear-gradient(90deg, rgba(159,208,255,.075) 1px, transparent 1px); background-size: 24px 24px; overflow-x: clip">
+
+<header style="background: #08192F; border-bottom: 1px solid #1E3D66">
+<div style="max-width: 1240px; margin: 0 auto; padding: 12px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px">
+<a href="#top" style="display: flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; color: #EAF2FF; font-family: Archivo, sans-serif; font-stretch: 82%; font-weight: 700; font-size: 22px; letter-spacing: .02em">
+<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M27 12.5A12 12 0 1 1 19.5 4.5" fill="none" stroke="#EAF2FF" stroke-width="3" stroke-linecap="round"></path><circle cx="24.5" cy="7.5" r="4" fill="#FF7A3D"></circle><circle cx="16" cy="16" r="3.2" fill="#EAF2FF"></circle></svg>
+TRACKER</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; font-size: 15px; font-weight: 500">
+<a href="#features" style="display: flex; align-items: center; min-height: 44px; text-decoration: none; color: #B0C6E4">Features</a>
+<a href="#integrations" style="display: flex; align-items: center; min-height: 44px; text-decoration: none; color: #B0C6E4">Integrations</a>
+<a href="/docs/" style="display: flex; align-items: center; min-height: 44px; text-decoration: none; color: #B0C6E4">Docs</a>
+<a href="https://tracker-demo.bananaops.cloud" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #34598A; border-radius: 2px; text-decoration: none; color: #EAF2FF; font-weight: 600">Live demo</a>
+<a href="https://github.com/BananaOps/tracker" aria-label="BananaOps Tracker on GitHub" title="BananaOps Tracker on GitHub" style="display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: #EAF2FF"><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg></a>
+</nav>
+</div>
+</header>
+
+<main id="top">
+<section style="max-width: 1240px; margin: 0 auto; padding: clamp(40px, 6vw, 84px) clamp(16px, 4vw, 40px) clamp(48px, 6vw, 88px); display: flex; flex-wrap: wrap; align-items: center; gap: 48px 56px">
+<div style="flex: 1 1 380px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(46px, 6vw, 76px); line-height: .96; font-weight: 800; color: #EAF2FF">Production is down. What changed?</h1>
+<p style="margin: 26px 0 0; font-size: 20px; line-height: 1.5; max-width: 32em">Tracker puts every deployment, operation, incident and drift on one timeline. You see what moved, where, and who is impacted.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px">
+<a href="https://tracker-demo.bananaops.cloud" style="display: flex; align-items: center; min-height: 52px; padding: 0 26px; background: #F2EEE3; color: #0A1F3A; border-radius: 2px; font-weight: 700; text-decoration: none">Open the live demo</a>
+<a href="#install" style="display: flex; align-items: center; min-height: 52px; padding: 0 26px; background: #0A1F3A; border: 1px solid #34598A; color: #EAF2FF; border-radius: 2px; font-weight: 600; text-decoration: none">Install it</a>
+</div>
+<p style="margin: 26px 0 0; font-size: 15px; color: #8FA8CB">BananaOps Tracker is open source (Apache 2.0) and self-hosted: one container, on MongoDB or FerretDB. Latest release <a href="{{RELEASE_URL}}" style="color: #B0C6E4">{{VERSION}}, <time datetime="{{RELEASE_DATE}}">{{RELEASE_DATE_LONG}}</time></a>.</p>
+</div>
+
+<figure aria-label="Example timeline: payment-api v2.4.0 shipped 12 minutes before a P1 incident" style="flex: 1.35 1 520px; min-width: 0; margin: 0; background: #0D2645; border: 1px solid #34598A; border-radius: 2px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; background: rgba(255,92,92,.15); border-bottom: 1px solid rgba(255,120,120,.55); font-size: 15px; color: #EAF2FF">
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #FF5C5C; animation: pulse 1.8s ease-in-out infinite" aria-hidden="true"></span>
+<strong style="color: #FFB3A8; font-weight: 700">User impact in progress</strong><span>payment-api answers slowly</span><span style="font-family: 'Space Mono', monospace; font-size: 13px; color: #FFB3A8">T+12 min</span>
+</div>
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); font-family: 'Space Mono', monospace; font-size: 13px; color: #8FA8CB; border-bottom: 1px solid #1E3D66">
+<span style="padding: 9px 0 9px 18px">Service</span>
+<span style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))"><span style="padding: 9px 0 9px 6px; border-left: 1px solid #1E3D66">13:00</span><span style="padding: 9px 0 9px 6px; border-left: 1px solid #1E3D66">13:30</span><span style="padding: 9px 0 9px 6px; border-left: 1px solid #1E3D66">14:00</span><span style="padding: 9px 0 9px 6px; border-left: 1px solid #1E3D66">14:30</span></span>
+</div>
+<div style="position: relative">
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">payment-api</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:61.7%;width:10%;border:1px solid #FF8585;background:#FF858533;"></span>
+<span style="position:absolute;top:12px;right:calc(38.3% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap">Incident P1</span>
+</span>
+</div>
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">payment-api</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:51.7%;width:10%;border:1px solid #9FD0FF;background:#9FD0FF33;outline:2px solid #FF7A3D;outline-offset:3px;"></span>
+<span style="position:absolute;top:12px;right:calc(49.5% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap;font-weight:700">Deploy v2.4.0</span>
+</span>
+</div>
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">infra-core</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:37.5%;width:8%;border:1px solid #62E2CC;background:#62E2CC33;"></span>
+<span style="position:absolute;top:12px;left:calc(45.5% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap">Drift</span>
+</span>
+</div>
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">checkout</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:16.7%;width:10%;border:1px solid #9FD0FF;background:#9FD0FF33;"></span>
+<span style="position:absolute;top:12px;left:calc(26.7% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap">Deploy v4.12.0</span>
+</span>
+</div>
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">search</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:4.2%;width:29%;border:1px solid #C9AEFF;background:#C9AEFF33;"></span>
+<span style="position:absolute;top:12px;left:calc(33.2% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap">Reindex</span>
+</span>
+</div>
+
+<div style="display: grid; grid-template-columns: clamp(106px, 24%, 140px) minmax(0, 1fr); height: 48px; border-bottom: 1px solid #1E3D66">
+<span style="align-self: center; padding-left: 18px; font-size: 14px; font-weight: 600; color: #EAF2FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">auth</span>
+<span style="position: relative; border-left: 1px solid #1E3D66">
+<span style="position:absolute;top:11px;height:24px;box-sizing:border-box;left:76%;width:10%;border:1px solid #9FD0FF;background:#9FD0FF33;border-style:dashed;background:none;"></span>
+<span style="position:absolute;top:12px;left:calc(86% + 8px);font-size:13px;line-height:22px;color:#EAF2FF;white-space:nowrap">Next</span>
+</span>
+</div>
+
+<div style="position: absolute; inset: 0 0 0 clamp(106px, 24%, 140px); pointer-events: none" aria-hidden="true"><div style="position: absolute; left: 71.7%; top: 0; bottom: 0; width: 2px; background: #FF7A3D"></div><span style="position: absolute; left: 71.7%; top: -28px; transform: translateX(-50%); background: #FF7A3D; color: #0A1F3A; font: 700 12px/20px 'Space Mono', monospace; padding: 0 7px">14:26</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px; background: #12305A">
+<div style="flex: 1 1 260px; min-width: 0"><div style="font-size: 14px; color: #B0C6E4">Last change before the incident</div><div style="font-size: 20px; line-height: 1.35; font-weight: 700; color: #EAF2FF">payment-api v2.4.0, 12 min earlier</div></div>
+<div style="font-size: 14px; line-height: 1.5; color: #B0C6E4">Owner: payments team<br>Pull request #123</div>
+</div>
+<figcaption style="padding: 8px 18px; border-top: 1px solid #1E3D66; font-size: 13px; color: #8FA8CB">Example timeline</figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="records" style="background: #08192F; border-block: 1px solid #1E3D66">
+<h2 id="records" class="sr-only">What Tracker records</h2>
+<ul style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+
+<li style="padding: 24px 20px 24px 0">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#9FD0FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.8 2.2 4 5.3 4 9V17H8v-5.5c0-3.7 1.2-6.8 4-9zM10.2 10a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M8 12.5 5 15.5V19l3-2M16 12.5l3 3V19l-3-2M10.5 19.5c0 1.2.6 2.1 1.5 2.8.9-.7 1.5-1.6 1.5-2.8"></path></svg>
+<div style="margin-top: 10px; font-weight: 700; color: #EAF2FF">Deployments</div>
+<div style="font-size: 15px; line-height: 1.45">What shipped, to which environment, from which pull request.</div>
+</li>
+
+<li style="padding: 24px 20px 24px 0">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C9AEFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9.5h5v5h-5zM2.5 10h4.5v4H2.5zM17 10h4.5v4H17zM7 12h2.5M14.5 12H17M12 9.5V6.5M9.5 4.6a3.5 3.5 0 0 1 5 0"></path></svg>
+<div style="margin-top: 10px; font-weight: 700; color: #EAF2FF">Operations</div>
+<div style="font-size: 15px; line-height: 1.45">Maintenance and manual work, with who ran it and when.</div>
+</li>
+
+<li style="padding: 24px 20px 24px 0">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8585" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM3 3l7.2 7.2M8 2.5l4.6 4.6M2.5 8l4.6 4.6M13 14h.01M15.5 16.5h.01"></path></svg>
+<div style="margin-top: 10px; font-weight: 700; color: #EAF2FF">Incidents</div>
+<div style="font-size: 15px; line-height: 1.45">Priority, status, and whether users are impacted.</div>
+</li>
+
+<li style="padding: 24px 20px 24px 0">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#62E2CC" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 14a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15 8.5l4.5-4.5M16 4h3.5v3.5M3 14a9 4.5 0 1 0 18 0a9 4.5 0 1 0-18 0"></path></svg>
+<div style="margin-top: 10px; font-weight: 700; color: #EAF2FF">Drifts</div>
+<div style="font-size: 15px; line-height: 1.45">Infrastructure changed outside your code.</div>
+</li>
+
+<li style="padding: 24px 20px 24px 0">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F3C553" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12a2 2 0 0 1 2 2v6H4V9a2 2 0 0 1 2-2zM12 7V3.5M10 3.5h4M9 11h.01M15 11h.01M5.5 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14.5 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0"></path></svg>
+<div style="margin-top: 10px; font-weight: 700; color: #EAF2FF">RPA runs</div>
+<div style="font-size: 15px; line-height: 1.45">What your robots did, and when.</div>
+</li>
+
+</ul>
+</section>
+
+<section id="features" style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 40px)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 36px 56px">
+<div style="flex: 1 1 320px; min-width: 0">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">Know who to call before they call you</h2>
+<p style="margin: 20px 0 0; max-width: 34em">The Tracker service catalog records what each service depends on. Pick a service: Tracker shows what fails with it, directly or in cascade, and the teams to notify.</p>
+<p style="margin: 14px 0 0; max-width: 34em">Each catalog entry also keeps the version in use, the owner team and the repository. <a href="/docs/catalog/">Read the catalog guide</a></p>
+</div>
+<img loading="lazy" decoding="async" width="788" height="354" src="/img/architecture.png" alt="Architecture view: four services fail directly with auth-service, three in cascade" style="flex: 2 1 520px; min-width: 0; width: 100%; max-width: 780px; height: auto; border: 1px solid #34598A; border-radius: 2px">
+</div>
+</section>
+
+<section style="background: #EFEADD; color: #45435A">
+<div style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 7vw, 96px) clamp(16px, 4vw, 40px)">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #1B1A2E; max-width: 18em">Stop two changes from colliding</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 44px 40px; margin-top: 44px">
+<div>
+<div style="height: 168px; background: #FBF9F3; border: 1px solid #BDB39C; border-radius: 2px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px" aria-hidden="true">
+<div style="width: 68%; height: 32px; line-height: 32px; padding-left: 12px; box-sizing: border-box; background: rgba(108,51,194,.12); border: 1px solid #6C33C2; font-size: 14px; font-weight: 600; color: #1B1A2E">Database maintenance</div>
+<div style="width: 62%; margin-left: 34%; height: 32px; line-height: 32px; padding-left: 12px; box-sizing: border-box; background: rgba(36,73,216,.1); border: 1px solid #2449D8; font-size: 14px; font-weight: 600; color: #1B1A2E">catalog-api v3.0.2</div>
+<div style="width: 34%; margin-left: 34%; height: 12px; background: repeating-linear-gradient(135deg, #C81E3A 0 5px, transparent 5px 10px)"></div>
+</div>
+<h3 style="margin: 22px 0 0; font-size: 24px; line-height: 1.1; color: #1B1A2E">Overlaps</h3>
+<p style="margin: 8px 0 0">Tracker flags two changes on the same service and environment at the same time, on the timeline and in the calendar.</p>
+</div>
+<div>
+<div style="height: 168px; background: #FBF9F3; border: 1px solid #BDB39C; border-radius: 2px; padding: 20px; box-sizing: border-box; display: flex; align-items: center; gap: 18px" aria-hidden="true">
+<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1B1A2E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.5"></path></svg>
+<div style="color: #1B1A2E"><div style="font-weight: 700">payment-api</div><div style="font-size: 15px">Production, held by ci-pipeline-123</div><div style="margin-top: 6px; font: 700 13px/1.4 'Space Mono', monospace; color: #AE3C05">Releases itself in 41 min</div></div>
+</div>
+<h3 style="margin: 22px 0 0; font-size: 24px; line-height: 1.1; color: #1B1A2E">Locks</h3>
+<p style="margin: 8px 0 0">Tracker locks stop concurrent changes: a pipeline takes the lock on a service and environment before it ships. Locks can expire on their own, so a forgotten one never blocks a team. <a href="/docs/locks/" style="color: #1B1A2E; font-weight: 600">Locks guide</a></p>
+</div>
+<div>
+<div style="height: 168px; background: #FBF9F3; border: 1px solid #BDB39C; border-radius: 2px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 12px" aria-hidden="true">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 13px; font-weight: 600; color: #1B1A2E"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px"><span style="height: 44px; border: 1px solid #DCD4C2"></span><span style="height: 44px; border: 1px solid #DCD4C2"></span><span style="height: 44px; border: 1px solid #DCD4C2"></span><span style="height: 44px; border: 1px solid #DCD4C2"></span><span style="height: 44px; border: 1px solid #1B1A2E; background: linear-gradient(90deg, transparent 62%, #1B1A2E 62%)"></span><span style="height: 44px; border: 1px solid #1B1A2E; background: #1B1A2E"></span><span style="height: 44px; border: 1px solid #1B1A2E; background: #1B1A2E"></span></div>
+<div style="font-size: 14px; color: #1B1A2E">No production deployment from Friday 16:00</div>
+</div>
+<h3 style="margin: 22px 0 0; font-size: 24px; line-height: 1.1; color: #1B1A2E">Freezes</h3>
+<p style="margin: 8px 0 0">Freezes hold deployments for the holidays, a sale or every weekend, in your time zone. Strict freezes ask for a justification and keep it. <a href="/docs/freezes/" style="color: #1B1A2E; font-weight: 600">Freezes guide</a></p>
+</div>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 40px 64px">
+<div style="flex: 1.25 1 440px; min-width: 0; background: #08192F; border: 1px solid #34598A; border-radius: 2px; padding: clamp(18px, 3vw, 32px); box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; align-self: flex-end; max-width: 88%; padding: 14px 18px; background: #F2EEE3; color: #0A1F3A; font-weight: 600; border-radius: 2px">payment-api is slow. What changed in production in the last hour?</p>
+<div style="font: 13px/1.5 'Space Mono', monospace; color: #8FA8CB; overflow-wrap: anywhere">tracker: search events, service payment-api, production</div>
+<div style="color: #EAF2FF"><p style="margin: 0">One deployment: <strong>payment-api v2.4.0</strong>, shipped at 14:02 by the payments team. The incident opened 12 minutes later.</p><p style="margin: 12px 0 0">Do you want me to lock payment-api while you roll back?</p></div>
+<div style="font-size: 14px; color: #8FA8CB; border-top: 1px solid #1E3D66; padding-top: 14px">Example conversation</div>
+</div>
+<div style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">Your AI agent can ask too</h2>
+<p style="margin: 20px 0 0; max-width: 34em">Tracker has a built-in MCP server at <code style="font-family: 'Space Mono', monospace; font-size: .9em; color: #EAF2FF">/mcp</code>, with nothing more to install. Claude, Cursor and other agents read events, the catalog, locks and freezes, and can record a change or take a lock.</p>
+<p style="margin: 14px 0 0; max-width: 34em">They get the permissions of the API key you give them, and no more. <a href="/docs/mcp-server/">Connect an agent</a></p>
+</div>
+</section>
+
+<section style="background: #08192F; border-block: 1px solid #1E3D66">
+<div style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 7vw, 96px) clamp(16px, 4vw, 40px)">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 56px">
+<h2 style="flex: 1 1 380px; margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">DORA metrics, without a spreadsheet</h2>
+<p style="flex: 1 1 380px; margin: 0; max-width: 36em">Tracker computes deployment frequency, change failure rate and time to restore for production from the events it already records, next to trends and your most active services. Lead time for changes needs commit times, which Tracker does not record.</p>
+</div>
+<img loading="lazy" decoding="async" width="1164" height="689" src="/img/insights.png" alt="Insights view: deployments, success rate, incident resolution, events per day and most active services" style="display: block; width: 100%; height: auto; margin-top: 40px; border: 1px solid #34598A; border-radius: 2px">
+</div>
+</section>
+
+<section id="how-it-works" style="background: #08192F; border-block: 1px solid #1E3D66">
+<div style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 7vw, 96px) clamp(16px, 4vw, 40px)">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">How it works</h2>
+<ol style="list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 40px">
+<li style="padding: 22px 0 0; border-top: 1px solid #34598A"><span style="display: block; font: 700 13px 'Space Mono', monospace; color: #FF7A3D">01</span><strong style="display: block; margin-top: 6px; color: #EAF2FF">Send events</strong>Pipelines, the GitLab webhook, the Slack bot or an AI agent record each deployment, operation, incident or drift with one call.</li>
+<li style="padding: 22px 0 0; border-top: 1px solid #34598A"><span style="display: block; font: 700 13px 'Space Mono', monospace; color: #FF7A3D">02</span><strong style="display: block; margin-top: 6px; color: #EAF2FF">Read one timeline</strong>Tracker puts them on one timeline per service and environment, next to the service catalog, the locks and the freezes.</li>
+<li style="padding: 22px 0 0; border-top: 1px solid #34598A"><span style="display: block; font: 700 13px 'Space Mono', monospace; color: #FF7A3D">03</span><strong style="display: block; margin-top: 6px; color: #EAF2FF">Answer "what changed?"</strong>When an incident opens, you see the last change on the service, its owner and pull request, and the services that fail with it.</li>
+</ol>
+<p style="margin: 40px 0 0">One Go binary serves the web interface, the REST API, the gRPC API on port 8765 and the MCP endpoint. This call records a deployment:</p>
+<pre style="margin: 16px 0 0; padding: 20px 22px; overflow-x: auto; background: #0A1F3A; border: 1px solid #1E3D66; border-radius: 2px; font: 14px/1.7 'Space Mono', monospace; color: #EAF2FF">curl -X POST http://localhost:8080/api/v1alpha1/event \
+  -H &quot;Authorization: Bearer $TRACKER_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;title&quot;: &quot;Deploy payment-api v2.4.0&quot;,
+       &quot;attributes&quot;: {&quot;type&quot;: &quot;deployment&quot;, &quot;service&quot;: &quot;payment-api&quot;,
+         &quot;environment&quot;: &quot;production&quot;, &quot;status&quot;: &quot;success&quot;,
+         &quot;priority&quot;: &quot;P2&quot;, &quot;owner&quot;: &quot;payments&quot;}}&#x27;</pre>
+<p style="margin: 16px 0 0"><a href="/docs/events/">Every event field and route</a></p>
+</div>
+</section>
+
+<section id="integrations" style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 8vw, 104px) clamp(16px, 4vw, 40px)">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">Plugs into what you run</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 40px; margin-top: 36px">
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700"><a href="/docs/integrations/" style="color: #EAF2FF">GitLab</a></h3><div style="margin-top: 4px; font-size: 16px">A webhook records each deployment. Your pipelines stay as they are.</div></div>
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700"><a href="/docs/slack/" style="color: #EAF2FF">Slack</a></h3><div style="margin-top: 4px; font-size: 16px">Create and follow events, and get a daily digest.</div></div>
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700"><a href="/docs/mcp-server/" style="color: #EAF2FF">MCP</a></h3><div style="margin-top: 4px; font-size: 16px">An endpoint for Claude, Cursor and other agents.</div></div>
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700"><a href="/docs/api-specification/" style="color: #EAF2FF">REST and gRPC</a></h3><div style="margin-top: 4px; font-size: 16px">One call from any pipeline, with Swagger included.</div></div>
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700; color: #EAF2FF">Prometheus</h3><div style="margin-top: 4px; font-size: 16px">Metrics on port 8081 at /metrics, ready to scrape.</div></div>
+
+<div style="padding: 22px 0; border-top: 1px solid #34598A"><h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 700"><a href="/docs/authentication/" style="color: #EAF2FF">OpenID Connect</a></h3><div style="margin-top: 4px; font-size: 16px">Single sign-on, with teams and permissions.</div></div>
+
+</div>
+<p style="margin: 20px 0 0; padding: 16px 20px; border: 1px dashed #34598A; background: #0A1F3A">GitHub Actions and any other CI record events today through the REST API. Next on the roadmap: Flux and a native GitHub Actions integration. <a href="https://github.com/BananaOps/tracker/discussions">Tell us what you need</a></p>
+</section>
+
+<section id="faq" style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 8vw, 104px) clamp(16px, 4vw, 40px)">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1; font-weight: 700; color: #EAF2FF">Questions</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 0 48px; margin-top: 36px">
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">What is BananaOps Tracker?</h3>
+<p style="margin: 8px 0 0">BananaOps Tracker is an open-source change-tracking platform for platform and SRE teams. It records deployments, operations, incidents, drifts and RPA runs on one timeline, keeps a catalog of the services they touch, and coordinates changes with locks and freezes. It runs as a single container on MongoDB or FerretDB, under the Apache 2.0 license.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">How do I self-host Tracker?</h3>
+<p style="margin: 8px 0 0">Clone the GitHub repository and run DEMO_MODE=false docker compose up -d, then open localhost:8080. On Kubernetes, add the Helm repository bananaops.github.io/tracker and run helm install tracker bananaops/tracker. Before production, restrict anonymous access and create API keys for your pipelines.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">How does Tracker show what changed before an incident?</h3>
+<p style="margin: 8px 0 0">Deployments, operations, incidents and drifts land on one timeline per service and environment, with owners and pull request links. When an incident opens, you see the last change on the affected service, and the architecture view shows which services fail with it, directly or in cascade, and which teams to notify.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">Does Tracker calculate DORA metrics?</h3>
+<p style="margin: 8px 0 0">Yes, three of the four, for production: deployment frequency, change failure rate and time to restore service. Tracker computes them from the deployment and incident events it already stores. Lead time for changes is not shown, because Tracker does not know when the code was committed.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">Can AI agents query Tracker?</h3>
+<p style="margin: 8px 0 0">Yes. Tracker includes an MCP server at /mcp, with nothing extra to install. Claude, Cursor and other MCP clients can read events, the service catalog, locks and freezes, and can record a change or take a lock. An agent gets only the permissions of the API key you give it.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">How does Tracker prevent conflicting changes?</h3>
+<p style="margin: 8px 0 0">A pipeline takes a lock on a service and environment before it ships, and locks can expire on their own. Freezes hold deployments during sensitive periods, once or every week, in your time zone. Tracker also flags two changes on the same service and environment at the same time.</p>
+</div>
+<div style="padding: 22px 0; border-top: 1px solid #34598A">
+<h3 style="margin: 0; font-family: 'Hanken Grotesk', sans-serif; font-stretch: normal; text-transform: none; letter-spacing: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #EAF2FF">Does Tracker work with GitHub Actions?</h3>
+<p style="margin: 8px 0 0">Yes, through the REST API: one call from a workflow step records a deployment, and another takes or releases a lock. GitLab deployments are recorded by a webhook without changing your pipelines. A native GitHub Actions integration and Flux are on the roadmap.</p>
+</div>
+</div>
+</section>
+
+<section id="install" style="background: #FF7A3D; color: #0A1F3A">
+<div style="max-width: 1240px; margin: 0 auto; padding: clamp(56px, 7vw, 96px) clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 36px 56px">
+<div style="flex: 1 1 320px; min-width: 0">
+<h2 style="margin: 0; font-size: clamp(38px, 5vw, 60px); line-height: .96; font-weight: 800; color: #0A1F3A">Run it on your own servers</h2>
+<p style="margin: 20px 0 0; font-weight: 500; max-width: 30em">After the first start, open localhost:8080. Before production, restrict anonymous access and create your API keys.</p>
+<p style="margin: 12px 0 0; font-size: 15px; max-width: 32em">Tracker {{VERSION}} is pre-1.0: the API is v1alpha1 and can change between minor releases. Read the <a href="{{RELEASE_URL}}" style="color: #0A1F3A; font-weight: 700">release notes</a> before you upgrade.</p>
+<a href="/docs/installation/" style="display: inline-flex; align-items: center; min-height: 52px; margin-top: 26px; padding: 0 26px; background: #0A1F3A; color: #EAF2FF; border-radius: 2px; font-weight: 700; text-decoration: none">Read the docs</a>
+</div>
+<div style="flex: 1.4 1 480px; min-width: 0; background: #08192F; border-radius: 2px; color: #EAF2FF">
+<div style="display: flex; flex-wrap: wrap; border-bottom: 1px solid #1E3D66">
+<button type="button" data-tab="docker" aria-pressed="true" style="min-height: 52px; padding: 0 22px; background: none; border: 0; color: #EAF2FF; font: 600 15px 'Hanken Grotesk', sans-serif; cursor: pointer">Docker Compose</button>
+<button type="button" data-tab="helm" aria-pressed="false" style="min-height: 52px; padding: 0 22px; background: none; border: 0; color: #EAF2FF; font: 600 15px 'Hanken Grotesk', sans-serif; cursor: pointer">Kubernetes</button>
+</div>
+<pre id="docker" style="margin: 0; min-height: 84px; padding: 24px 22px; overflow-x: auto; font: 14px/1.9 'Space Mono', monospace">git clone https://github.com/BananaOps/tracker.git
+cd tracker
+DEMO_MODE=false docker compose up -d</pre>
+<pre id="helm" hidden style="margin: 0; min-height: 84px; padding: 24px 22px; overflow-x: auto; font: 14px/1.9 'Space Mono', monospace">helm repo add bananaops https://bananaops.github.io/tracker
+helm install tracker bananaops/tracker</pre>
+</div>
+</div>
+</section>
+</main>
+
+<footer style="background: #08192F">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; font-size: 15px">
+<span>BananaOps Tracker {{VERSION}}, released {{RELEASE_DATE_LONG}}. Built by BananaOps and its contributors. Apache License 2.0.</span>
+<nav aria-label="Footer" style="display: flex; flex-wrap: wrap; gap: 0 26px">
+<a href="/docs/" style="display: flex; align-items: center; min-height: 44px">Docs</a>
+<a href="https://github.com/BananaOps/tracker" style="display: flex; align-items: center; min-height: 44px">GitHub</a>
+<a href="{{RELEASE_URL}}" style="display: flex; align-items: center; min-height: 44px">Release notes</a>
+<a href="https://github.com/BananaOps/tracker/discussions" style="display: flex; align-items: center; min-height: 44px">Discussions</a>
+<a href="https://hub.docker.com/r/bananaops/tracker" style="display: flex; align-items: center; min-height: 44px">Docker Hub</a>
+</nav>
+</div>
+</footer>
+</div>
+</body>
+</html>
