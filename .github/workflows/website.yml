@@ -31,6 +31,9 @@ jobs:
       DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBSITE_WEBHOOK }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The pages are dated from their git history.
+          fetch-depth: 0
 
       # The image build runs these tests too; here they fail with a readable log.
       - name: Set up Go
@@ -42,6 +45,11 @@ jobs:
       - name: Test the site generator
         working-directory: website/docsgen
         run: go test ./...
+
+      # The image is built without the git history: save the dates for it.
+      - name: Date the pages
+        working-directory: website/docsgen
+        run: go run . -repo ../.. -write-dates dates.tsv
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
