@@ -119,10 +119,20 @@ func plainText(n ast.Node, src []byte) string {
 	})), " ")
 }
 
-// summary cuts a text at a word boundary.
+// summary keeps the whole sentences of a text that fit in max bytes, or
+// cuts the first one at a word boundary when it is longer.
 func summary(s string, max int) string {
 	if len(s) <= max {
 		return s
+	}
+	end := 0
+	for i := 0; i+1 < len(s) && i < max; i++ {
+		if (s[i] == '.' || s[i] == '!' || s[i] == '?') && s[i+1] == ' ' {
+			end = i + 1
+		}
+	}
+	if end > 0 {
+		return s[:end]
 	}
 	cut := strings.LastIndex(s[:max], " ")
 	if cut < 0 {

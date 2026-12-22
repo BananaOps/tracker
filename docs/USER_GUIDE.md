@@ -1,6 +1,6 @@
-# Tracker - User Guide
+# User guide: timeline, overlaps and insights
 
-Tracker records what happens on your infrastructure (deployments, operations, incidents, drifts, RPA runs), the services it happens on, and the locks that keep changes apart.
+BananaOps Tracker records the deployments, operations, incidents, drifts and RPA runs of your infrastructure, the services they touch and the locks that keep them apart.
 
 1. [Finding your way](#finding-your-way)
 2. [Events](#events)

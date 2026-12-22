@@ -1,6 +1,6 @@
-# Catalog Guide
+# Catalog
 
-This guide covers everything you need to know about managing your service catalog in Tracker.
+The BananaOps Tracker catalog lists your services and the components they are built from, with their owner, version and dependencies. Every event names a service of the catalog, so a deployment or an incident leads to the team that owns it and to the services that depend on it.
 
 ## Overview
 

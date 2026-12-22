@@ -17,7 +17,7 @@
 {{- with .Page.Prev}}<a class="prev" href="{{.URL}}"><span>Previous</span>{{.NavTitle}}</a>{{else}}<span></span>{{end}}
 {{- with .Page.Next}}<a class="next" href="{{.URL}}"><span>Next</span>{{.NavTitle}}</a>{{end}}
 </nav>
-<p class="edit"><a href="{{.Page.EditURL}}">Edit this page on GitHub</a> · Tracker {{.Release.Version}}</p>
+<p class="edit"><a href="{{.Page.EditURL}}">Edit this page on GitHub</a> · Updated <time datetime="{{.Page.Dates.Modified}}">{{.Page.Dates.Modified}}</time> · Tracker {{.Release.Version}}</p>
 </main>
 {{- if gt (len .Page.TOC) 1}}
 <nav class="toc" aria-label="On this page">

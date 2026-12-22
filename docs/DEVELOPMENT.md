@@ -1,11 +1,11 @@
-# Development Guide
+# Development
 
-This guide helps you set up a development environment for Tracker and contribute to the project.
+To work on BananaOps Tracker, run the Go backend on port 8080 with a local MongoDB, and the React frontend with Vite on port 3000. After changing a `.proto` file, regenerate the API code with buf.
 
 ## Prerequisites
 
 - **Go 1.26+** - [Install Go](https://go.dev/doc/install)
-- **Node.js 23+** and **npm** - [Install Node.js](https://nodejs.org/)
+- **Node.js 24+** and **npm** - [Install Node.js](https://nodejs.org/)
 - **MongoDB 7+** - [Install MongoDB](https://www.mongodb.com/docs/manual/installation/)
 - **Protocol Buffers Compiler** - [Install buf](https://buf.build/docs/cli/quickstart/)
 - **Task** (optional) - [Install Task](https://taskfile.dev/installation/)
@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Access the application at http://localhost:5173
+Access the application at http://localhost:3000
 
 ## Project Structure
 

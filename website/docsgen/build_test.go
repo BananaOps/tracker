@@ -223,3 +223,54 @@ func read(t *testing.T, dir, name string) string {
 	}
 	return string(raw)
 }
+
+func TestSummaryKeepsWholeSentences(t *testing.T) {
+	long := strings.Repeat("word ", 40)
+	for in, want := range map[string]string{
+		"Short.":                         "Short.",
+		"One sentence. " + long:          "One sentence.",
+		"First one. Second one. " + long: "First one. Second one.",
+		long:                             strings.TrimSpace(long[:strings.LastIndex(long[:160], " ")]) + "…",
+	} {
+		if got := summary(strings.TrimSpace(in), 160); got != want {
+			t.Errorf("summary(%.30q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestDates(t *testing.T) {
+	repo, site := fakeRepo(t, map[string]string{
+		"docs/README.md": "# Docs\n\n## Use\n\n- [A](./A.md)\n",
+		"docs/A.md":      "# A\n\nText.\n",
+		"dates.tsv":      "docs/A.md\t2025-01-02\t2026-03-04\n",
+	})
+	out := t.TempDir()
+	b, err := NewBuilder(repo, site, out, "https://example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.DatesFile = filepath.Join(repo, "dates.tsv")
+	if _, err := b.Build(); err != nil {
+		t.Fatal(err)
+	}
+	page := read(t, out, "docs/a/index.html")
+	for _, want := range []string{`"datePublished":"2025-01-02"`, `"dateModified":"2026-03-04"`, `<time datetime="2026-03-04">`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page has no %s", want)
+		}
+	}
+	// Without git nor a saved date, the release date.
+	if !strings.Contains(read(t, out, "sitemap.xml"), "<loc>https://example.org/docs/</loc><lastmod>2026-12-01</lastmod>") {
+		t.Error("the documentation home falls back to the release date")
+	}
+}
+
+func TestRepositoryDatesComeFromGit(t *testing.T) {
+	d, err := gitDates("../..", "docs/LOCKS.md")
+	if err != nil {
+		t.Skip("no git history:", err)
+	}
+	if d.Published > d.Modified || d.Published < "2024" {
+		t.Errorf("dates %+v", d)
+	}
+}

@@ -18,12 +18,21 @@ func main() {
 	site := flag.String("site", "../public", "static files of the landing page")
 	out := flag.String("out", "dist", "output directory")
 	base := flag.String("base", "https://tracker.bananaops.cloud", "public URL of the site, without trailing slash")
+	dates := flag.String("dates", "dates.tsv", "dates of the pages, used when the repository has no git history")
+	writeDates := flag.String("write-dates", "", "save the git dates of the pages to this file, and build nothing")
 	flag.Parse()
 
 	b, err := NewBuilder(*repo, *site, *out, *base)
 	if err != nil {
 		log.Fatal(err)
 	}
+	if *writeDates != "" {
+		if err := b.WriteDates(*writeDates); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	b.DatesFile = *dates
 	n, err := b.Build()
 	if err != nil {
 		log.Fatal(err)

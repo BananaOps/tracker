@@ -71,3 +71,4 @@ Thumbs.db
 playwright-report/
 test-results/
 website/docsgen/dist/
+website/docsgen/dates.tsv

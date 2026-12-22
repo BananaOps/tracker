@@ -47,6 +47,7 @@ type Page struct {
 	ids         map[string]bool
 	links       []link
 	Prev, Next  *Page
+	Dates       Dates
 }
 
 // Heading is an entry of the "On this page" list.
@@ -78,6 +79,14 @@ type Builder struct {
 	assets                map[string]bool        // repository paths copied under /docs/
 	tmpl                  *template.Template     // pages
 	text                  *texttemplate.Template // sitemap.xml, llms.txt: no HTML escaping
+	dates                 map[string]Dates       // repository path → dates
+	DatesFile             string                 // dates saved by -write-dates, for a build without git
+}
+
+// descriptions describe the pages whose source has no introduction to take
+// one from, such as the changelog that release-please writes.
+var descriptions = map[string]string{
+	"CHANGELOG.md": "Release notes of BananaOps Tracker: the features, fixes and breaking changes of every version, newest first.",
 }
 
 // NewBuilder reads the release and the navigation.
@@ -183,8 +192,11 @@ func (b *Builder) Build() (int, error) {
 	if err := b.copySite(); err != nil {
 		return 0, err
 	}
+	b.loadDates(b.DatesFile)
 	all := append([]*Page{b.home}, b.pages...)
 	for _, p := range all {
+		p.Dates = b.dates[p.Source]
+		p.Description = descriptions[p.Source]
 		if err := b.render(p); err != nil {
 			return 0, fmt.Errorf("%s: %w", p.Source, err)
 		}
@@ -326,6 +338,7 @@ type PageData struct {
 	Home     *Page
 	Page     *Page
 	Title    string
+	Landing  Dates
 }
 
 // Canonical is the absolute URL of the page.
@@ -352,12 +365,15 @@ func (d PageData) LD() map[string]any {
 			{
 				"@type": "TechArticle", "@id": d.Canonical() + "#article", "headline": d.Page.Title,
 				"description": d.Page.Description, "url": d.Canonical(), "inLanguage": "en",
-				"isPartOf":     map[string]string{"@id": d.Base + "/#website"},
-				"about":        map[string]string{"@id": d.Base + "/#software"},
-				"author":       map[string]string{"@id": d.Base + "/#org"},
-				"publisher":    map[string]string{"@id": d.Base + "/#org"},
-				"version":      d.Release.Version,
-				"dateModified": d.Release.ISODate(),
+				"isPartOf":         map[string]string{"@id": d.Base + "/#website"},
+				"about":            map[string]string{"@id": d.Base + "/#software"},
+				"author":           map[string]string{"@id": d.Base + "/#org"},
+				"publisher":        map[string]string{"@id": d.Base + "/#org"},
+				"version":          d.Release.Version,
+				"datePublished":    d.Page.Dates.Published,
+				"dateModified":     d.Page.Dates.Modified,
+				"image":            d.Base + "/img/og.png",
+				"mainEntityOfPage": d.Canonical(),
 			},
 			{"@type": "BreadcrumbList", "itemListElement": crumbs},
 		},
@@ -365,7 +381,7 @@ func (d PageData) LD() map[string]any {
 }
 
 func (b *Builder) pageData(p *Page, title string) PageData {
-	return PageData{Base: b.base, Release: b.release, Sections: b.sections, Pages: b.pages, Home: b.home, Page: p, Title: title}
+	return PageData{Base: b.base, Release: b.release, Sections: b.sections, Pages: b.pages, Home: b.home, Page: p, Title: title, Landing: b.dates[landingSource]}
 }
 
 func fileExists(p string) bool {
